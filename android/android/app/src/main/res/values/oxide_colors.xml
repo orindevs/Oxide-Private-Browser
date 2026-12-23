@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="oxide_ember">#FF6B2B</color>
+    <color name="oxide_ember_pressed">#E55A1F</color>
+    <color name="oxide_ember_light">#FF8533</color>
+    <color name="oxide_ember_deep">#E04F16</color>
+    <color name="oxide_ember_tint">#24FF6B2B</color>
+    <color name="oxide_ink">#0D1211</color>
+</resources>

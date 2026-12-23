@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  OX-159: allowBackup=false governs cloud backup, but Android 12+ device-to-
+  device transfer is governed separately by these rules and would otherwise
+  copy app data to a new device. Oxide is a burnable, zero-telemetry browser:
+  exclude every domain from both cloud backup and device transfer. Moving to
+  a new phone is a fresh start unless the user exports data explicitly.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </device-transfer>
+</data-extraction-rules>

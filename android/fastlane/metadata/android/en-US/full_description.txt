@@ -1,0 +1,27 @@
+Oxide Browser is a privacy-first Android browser built on Mozilla's GeckoView engine. It is designed to be 100% local: no user accounts, no server sync, no analytics, no crash-reporting SDKs, no ads, no crypto wallet and no AI features.
+
+Privacy by default
+* Zero telemetry: Oxide does not phone home with usage data.
+* Built-in shields block trackers and ads, with per-site controls and counters so you can see what was blocked.
+* Private tabs that do not write history, and a one-tap burn that wipes cookies, cache and site storage.
+* Anti-fingerprinting protections and tracking-parameter stripping.
+* HTTPS upgrading and warnings for known phishing/malware sites using locally stored lists.
+
+Tor built in
+* In-process Tor support for .onion sites and private browsing, with no separate Orbot app required. If Tor is not connected, onion traffic fails closed instead of falling back to the clear net.
+
+Your data stays on your device
+* Bookmarks, history, reading list and settings are stored locally.
+* Optional sync works only between your own devices on the same Wi-Fi network, paired with a 24-word phrase. There is no Oxide server and no account to create.
+* Password vault protected by your device biometrics, with an optional breach check that only ever sends a short hash prefix.
+* Encrypted backup and restore, and an import wizard for moving from another browser.
+
+Everyday browsing
+* Tab groups, tab grid, split view and desktop-site mode.
+* Reader mode and an offline reading list.
+* Find in page, downloads with optional metadata stripping, and local omnibox suggestions that never leave the device.
+* Extension support through Mozilla's add-on ecosystem.
+
+Please note
+* Oxide is a large download (around 300 MB for 64-bit ARM) because it bundles the full Gecko engine and Tor instead of relying on the system WebView.
+* Oxide is free and open-source software under the GPL-3.0 licence. It is under active development; please report problems through the issue tracker rather than relying on it as your only browser until a stable release is announced.

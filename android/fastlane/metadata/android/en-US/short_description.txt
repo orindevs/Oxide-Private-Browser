@@ -1,0 +1,1 @@
+Zero-telemetry privacy browser with Tor, shields and no accounts

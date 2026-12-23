@@ -1,0 +1,7 @@
+# Pinned toolchain for reproducible builds (see ../build.sh and
+# docs/ADBLOCK_RUST.md). Bump deliberately, rebuild both ABIs, re-check
+# 16 KB ELF alignment, and update the doc in the same change.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+targets = ["aarch64-linux-android", "x86_64-linux-android", "armv7-linux-androideabi"]

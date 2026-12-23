@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_private_tab"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_private"
+        android:shortcutShortLabel="@string/shortcut_new_private_tab"
+        android:shortcutLongLabel="@string/shortcut_new_private_tab_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.oxide.orin"
+            android:targetClass="org.oxide.browser.MainActivity"
+            android:data="oxide://new-private-tab" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="new_onion_tab"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_onion"
+        android:shortcutShortLabel="@string/shortcut_new_onion_tab"
+        android:shortcutLongLabel="@string/shortcut_new_onion_tab_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.oxide.orin"
+            android:targetClass="org.oxide.browser.MainActivity"
+            android:data="oxide://new-onion-tab" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="search_privately"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_search"
+        android:shortcutShortLabel="@string/shortcut_search_privately"
+        android:shortcutLongLabel="@string/shortcut_search_privately_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.oxide.orin"
+            android:targetClass="org.oxide.browser.MainActivity"
+            android:data="oxide://search" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="burn_all_data"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_burn"
+        android:shortcutShortLabel="@string/shortcut_burn_all"
+        android:shortcutLongLabel="@string/shortcut_burn_all_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.oxide.orin"
+            android:targetClass="org.oxide.browser.MainActivity"
+            android:data="oxide://burn" />
+    </shortcut>
+</shortcuts>

@@ -1,0 +1,25 @@
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+        // Mozilla's Maven server hosts GeckoView only. Limited to that one group on purpose.
+        maven {
+            url "https://maven.mozilla.org/maven2/"
+            content {
+                includeGroup "org.mozilla.geckoview"
+            }
+        }
+    }
+}
+
+rootProject.buildDir = "../build"
+subprojects {
+    project.buildDir = "${rootProject.buildDir}/${project.name}"
+}
+subprojects {
+    project.evaluationDependsOn(":app")
+}
+
+tasks.register("clean", Delete) {
+    delete rootProject.buildDir
+}

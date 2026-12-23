@@ -1,0 +1,38 @@
+[package]
+name = "oxide_adblock"
+version = "0.1.0"
+edition = "2021"
+license = "MPL-2.0"
+description = "JNI wrapper around Brave's adblock-rust engine for Oxide Browser (org.oxide.browser.AdblockRust)"
+publish = false
+
+[lib]
+name = "oxide_adblock"
+# cdylib -> liboxide_adblock.so for Android jniLibs; rlib so host `cargo test`
+# can exercise the same logic without a JVM.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Brave's adblock-rust. default-features = false is load-bearing: the crate's
+# default features include `single-thread`, which removes Send + Sync from
+# Engine. JNI calls arrive on Gecko request threads, so the engine must be
+# shareable. We re-enable the other defaults explicitly, plus css-validation
+# so procedural cosmetic selectors (:has-text(), :upward(), ...) parse.
+adblock = { version = "0.13", default-features = false, features = [
+    "embedded-domain-resolver",
+    "full-regex-handling",
+    "css-validation",
+] }
+jni = "0.21"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+# panic must stay "unwind": every JNI entry point wraps its body in
+# catch_unwind so a Rust panic can never unwind across the FFI boundary
+# (which would be UB / abort the app).
+panic = "unwind"

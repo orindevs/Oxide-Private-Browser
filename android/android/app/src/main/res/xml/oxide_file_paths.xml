@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lets Open and Share hand a saved download to another app on Android 8-9 (file:// URIs). -->
+<paths>
+    <external-files-path name="oxide_downloads" path="Download/Oxide/" />
+</paths>

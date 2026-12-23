@@ -1,0 +1,33 @@
+! Oxide baseline network filters (Phase 3.4)
+! Format: Adblock Plus network rules. Domain rules block the domain and all subdomains.
+! Extend by dropping .txt lists in filesDir/filters/ or via "Force Update All Lists" (local reload).
+||doubleclick.net^
+||googlesyndication.com^
+||googleadservices.com^
+||google-analytics.com^
+||googletagmanager.com^
+||adservice.google.com^
+||scorecardresearch.com^
+||quantserve.com^
+||hotjar.com^
+||criteo.com^
+||criteo.net^
+||taboola.com^
+||outbrain.com^
+||adnxs.com^
+||pubmatic.com^
+||rubiconproject.com^
+||openx.net^
+||amazon-adsystem.com^
+||moatads.com^
+||chartbeat.net^
+||demdex.net^
+||adsrvr.org^
+||mixpanel.com^
+||clarity.ms^
+||bat.bing.com^
+||ads.yahoo.com^
+||ad.doubleclick.net^
+||pagead2.googlesyndication.com^
+/ads/banner_
+/analytics.js?

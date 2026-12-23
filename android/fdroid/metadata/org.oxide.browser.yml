@@ -1,0 +1,81 @@
+# DRAFT ONLY - do not submit as-is.
+#
+# This is a draft of the fdroiddata metadata file for Oxide Browser. When the
+# blockers in docs/REPRODUCIBLE_BUILDS.md are resolved, copy this file into a
+# fork of https://gitlab.com/fdroid/fdroiddata as metadata/org.oxide.browser.yml,
+# replace every PLACEHOLDER, and verify with `fdroid lint` and `fdroid build`
+# in F-Droid's build container before opening a merge request.
+#
+# Known blockers at time of writing (see docs/REPRODUCIBLE_BUILDS.md):
+#   * mobile_scanner pulls in proprietary Google ML Kit on Android.
+#   * GeckoView and tor-android are large prebuilt binary dependencies.
+#   * No public source repo / release tag / signing key exists yet.
+#   * Release packaging fails without android/keystore.properties unless
+#     -PoxideAllowDebugSignedRelease=true is passed; an unsigned/F-Droid
+#     build mode still needs to be decided.
+#   * Flutter/NDK/JDK versions are not fully pinned yet.
+#
+# Store text, icon and screenshots are read from the app source repo at
+# fastlane/metadata/android/en-US/ (text present; icon/screenshots pending).
+
+Categories:
+  - Internet
+# README/LICENSE say GPL-3.0; confirm "-only" vs "-or-later" with the owner.
+License: GPL-3.0-only
+# AuthorName: PLACEHOLDER
+# AuthorEmail: PLACEHOLDER
+# WebSite: PLACEHOLDER
+# SourceCode: PLACEHOLDER (public source repository URL)
+# IssueTracker: PLACEHOLDER
+# Changelog: PLACEHOLDER
+
+# AntiFeatures to confirm with F-Droid reviewers before submission, depending
+# on final defaults: e.g. NonFreeNet for optional third-party lookups
+# (VirusTotal / Pwned Passwords, both opt-in) and add-on/filter-list downloads.
+# AntiFeatures:
+#   - NonFreeNet
+
+RepoType: git
+# Repo: PLACEHOLDER (public git URL, e.g. https://github.com/OWNER/oxide-browser.git)
+Repo: PLACEHOLDER
+
+Builds:
+  - versionName: 1.2.0
+    versionCode: 12
+    # Must be the release tag (convention v1.2.0) or full commit hash of the
+    # exact tree that builds. Tag must exist in the public repo.
+    commit: PLACEHOLDER-v1.2.0
+    # Flutter app: build from the repo root, where pubspec.yaml lives.
+    # Pin the exact Flutter version used for the release build; pubspec.yaml
+    # currently only requires >=3.47.0 (build guide used 3.50.3).
+    srclibs:
+      - flutter@stable
+    prebuild:
+      - git -C $$flutter$$ checkout -f PLACEHOLDER-FLUTTER-VERSION
+      - export PUB_CACHE=$(pwd)/.pub-cache
+      - $$flutter$$/bin/flutter config --no-analytics
+      - $$flutter$$/bin/flutter pub get --enforce-lockfile
+    scandelete:
+      - .pub-cache
+    build:
+      # ABI/versionCode scheme still to be decided (see
+      # docs/REPRODUCIBLE_BUILDS.md section 4). Example is arm64-only;
+      # --split-per-abi would need one output/versionCode per ABI.
+      # Signing: this must produce an unsigned APK for F-Droid to sign, or
+      # match the developer-signed APK bit-for-bit for reproducible builds.
+      # Current Gradle guard fails release packaging without
+      # android/keystore.properties; resolve before submitting.
+      - $$flutter$$/bin/flutter build apk --release --target-platform android-arm64
+    output: build/app/outputs/flutter-apk/app-release.apk
+
+# Developer-signed reproducible builds (enable only after a double-build
+# verification passes; see docs/REPRODUCIBLE_BUILDS.md sections 3 and 5):
+# Binaries: https://PLACEHOLDER/releases/download/v%v/app-arm64-v8a-release.apk
+# AllowedAPKSigningKeys: PLACEHOLDER-SHA256-OF-SIGNING-CERTIFICATE
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[\d.]+$
+# UpdateCheckData must point at the version line in pubspec.yaml; verify the
+# exact syntax against the fdroiddata Flutter template at submission time.
+CurrentVersion: 1.2.0
+CurrentVersionCode: 12

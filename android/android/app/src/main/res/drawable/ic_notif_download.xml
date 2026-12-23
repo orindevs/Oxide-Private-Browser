@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Download-finished notification icon (10.16). Single colour, as Android requires. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,16L7,11L8.4,9.6L11,12.2L11,4L13,4L13,12.2L15.6,9.6L17,11ZM5,18L19,18L19,20L5,20Z" />
+</vector>

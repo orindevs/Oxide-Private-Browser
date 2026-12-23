@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Oxide</string>
+    <string name="shortcut_new_private_tab">New Private Tab</string>
+    <string name="shortcut_new_private_tab_long">Open a new private tab</string>
+    <string name="shortcut_new_onion_tab">New Onion Tab</string>
+    <string name="shortcut_new_onion_tab_long">Open a new Onion (Tor) tab</string>
+    <string name="shortcut_search_privately">Search Privately</string>
+    <!-- BOOT_DEBUG (temporary, 21 Dec 2026): label for the boot log viewer. Remove before release. -->
+    <string name="shortcut_boot_logs">Boot Logs</string>
+    <string name="shortcut_search_privately_long">Search privately in Oxide</string>
+    <string name="shortcut_burn_all">Burn All Data</string>
+    <string name="shortcut_burn_all_long">Burn session and wipe all data</string>
+    <string name="tile_new_private_tab">New private tab</string>
+    <string name="widget_label">Oxide</string>
+    <string name="widget_new_private">New private tab</string>
+    <string name="widget_search">Search</string>
+    <string name="download_channel_name">Downloads</string>
+    <string name="download_done_title">Download finished</string>
+    <string name="download_open">Open</string>
+    <string name="download_quarantine_title">Download held for review</string>
+    <string name="download_blocked_title">Download blocked</string>
+</resources>

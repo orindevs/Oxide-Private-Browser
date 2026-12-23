@@ -1,0 +1,4 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Flutter needs INTERNET permission in profile mode for hot reload / tooling. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+</manifest>

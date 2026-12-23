@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  OX-158: cleartext is permitted at the platform level and enforced per
+  fetcher in app code. The previous blanket ban did not govern Gecko page
+  loads at all, but it did break every native http:// download and every
+  http://*.onion download (the cleartext check is on the target URL, not the
+  local Tor SOCKS proxy). HTTPS-Only mode, Tor routing and per-feature policy
+  (downloads, suggestions, OpenSearch, filter lists) are enforced by the
+  native fetchers that know the tab kind and proxy; they must not fetch
+  cleartext except for an explicit user action (e.g. downloading from an
+  http page the user opened with HTTPS-Only off, or an .onion address).
+  The old localhost/127.0.0.1 exception is gone: Tor SOCKS/control traffic is
+  raw sockets, which this config never governed, and the exception only
+  widened the loopback fetch surface.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

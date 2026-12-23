@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#FF6B2B</color>
+    <!-- Alternate app icons: white mark on a black tile / black mark on a white tile. -->
+    <color name="ic_launcher_bg_black_tile">#000000</color>
+    <color name="ic_launcher_bg_white_tile">#FFFFFF</color>
+    <color name="oxide_bg">#121214</color>
+    <color name="oxide_accent">#FF6B2B</color>
+</resources>

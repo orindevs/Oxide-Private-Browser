@@ -1,0 +1,1 @@
+Oxide Browser 1.2.0: GeckoView engine, built-in Tor for .onion sites, tracker/ad shields with counters, private tabs and burn, reader mode and reading list, local-only Wi-Fi sync with a 24-word phrase, biometric password vault, encrypted backup/restore and browser import. No accounts, no telemetry, no AI. Large download (~300 MB arm64) due to the bundled engine and Tor.

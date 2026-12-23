@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ system splash: ink background and the brand mark (21.1). -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:windowSplashScreenBackground">#0D1211</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_android12</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#0D1211</item>
+        <item name="android:statusBarColor">#0D1211</item>
+        <item name="android:navigationBarColor">#0D1211</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+    <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:statusBarColor">#121214</item>
+        <item name="android:navigationBarColor">#121214</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

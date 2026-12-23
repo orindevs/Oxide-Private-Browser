@@ -1,0 +1,23 @@
+# ---- 1) Font: merge into your pubspec.yaml under `flutter:` ----
+flutter:
+  fonts:
+    - family: SpaceGrotesk
+      fonts:
+        - asset: assets/fonts/SpaceGrotesk.ttf   # variable font (wght 300-700), OFL licensed
+
+  # Only if you use the SVG/PNG brand files from inside the app:
+  assets:
+    - assets/brand/svg/
+    - assets/brand/png/
+
+# ---- 2) Splash screen: add to dev_dependencies, then run
+#         dart run flutter_native_splash:create
+dev_dependencies:
+  flutter_native_splash: ^2.4.0
+
+flutter_native_splash:
+  color: "#0D1211"
+  image: assets/splash/splash_logo_512.png
+  android_12:
+    color: "#0D1211"
+    image: assets/splash/splash_android12_1152.png
