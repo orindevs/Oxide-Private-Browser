@@ -1,0 +1,44 @@
+name: oxide_browser
+description: Zero-telemetry, animated privacy browser for Android.
+publish_to: 'none'
+version: 1.2.0+12
+
+environment:
+  sdk: '>=3.14.0 <4.0.0'
+  flutter: '>=3.47.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.5.1
+  flutter_svg: ^2.0.10+1
+  shared_preferences: ^2.3.1
+  share_plus: ^10.0.0
+  mobile_scanner: ^6.0.11 # ML Kit 17.3 + CameraX 16KB-aligned (was 5.2.3/17.2, 4KB ELF)
+  qr_flutter: ^4.1.0
+  lucide_icons_flutter: ^4.0.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icons/
+    - assets/home/
+    - assets/filters/
+    - assets/bip39/
+    - assets/fonts/OFL-GoogleSansFlex.txt
+  fonts:
+    - family: GoogleSansFlex
+      fonts:
+        - asset: assets/fonts/GoogleSansFlex-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/GoogleSansFlex-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/GoogleSansFlex-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/GoogleSansFlex-Bold.ttf
+          weight: 700
