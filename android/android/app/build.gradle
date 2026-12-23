@@ -1,0 +1,169 @@
+plugins {
+    id "com.android.application"
+    id "kotlin-android"
+    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    id "dev.flutter.flutter-gradle-plugin"
+}
+
+android {
+    namespace = "org.oxide.browser"
+    compileSdk = 37
+    compileSdkMinor = 2 // GeckoView 162 / tor-android AAR metadata requires compileSdk >= 37.2
+    ndkVersion = flutter.ndkVersion
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    // BootLogger.kt reads BuildConfig.DEBUG. AGP 8.x does not generate BuildConfig unless this is on.
+    buildFeatures {
+        buildConfig = true
+    }
+
+    // XPI files stay uncompressed so Gecko can read them from the APK. (21 Dec 2026: uBlock is no longer bundled; it installs from AMO.)
+    androidResources {
+        noCompress 'xpi'
+    }
+
+    defaultConfig {
+        applicationId = "com.oxide.orin"
+        // minSdk 26 per spec (Android 8.0+)
+        minSdk = 26
+        targetSdk = flutter.targetSdkVersion
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
+        // 21 Dec 2026 (Request A, Impeller diagnosis): on/off is set at build time with -PoxideImpeller=false.
+        // Diagnosis only. The Impeller flag is deprecated in Flutter; the default stays on.
+        // Merge, do not assign a new map: Flutter's Gradle plugin sets manifestPlaceholders["applicationName"]
+        // while it is applied (before this block), and a plain assignment here would drop that key.
+        manifestPlaceholders["oxideImpeller"] = (project.findProperty("oxideImpeller") ?: "true")
+    }
+
+    signingConfigs {
+        release {
+            def ksFile = rootProject.file("keystore.properties")
+            if (ksFile.exists()) {
+                def props = new Properties()
+                ksFile.withInputStream { props.load(it) }
+                storeFile file(props.getProperty("storeFile"))
+                storePassword props.getProperty("storePassword")
+                keyAlias props.getProperty("keyAlias")
+                keyPassword props.getProperty("keyPassword")
+            }
+        }
+    }
+
+    // APK size: per-ABI splits for direct distribution; Play uses AAB anyway.
+    // Debug APKs also carry kernel_blob + Vulkan validation layer (~35MB) absent in release.
+    splits {
+        abi {
+            // Play AAB: build with -PoxideBundle=true (splits break bundleRelease)
+            enable !project.hasProperty('oxideBundle')
+            reset()
+            include 'armeabi-v7a', 'arm64-v8a', 'x86_64'
+            universalApk false
+        }
+    }
+    packaging {
+        resources {
+            excludes += ['DebugProbesKt.bin', 'META-INF/*.version']
+        }
+        jniLibs {
+            // 22 Dec 2026: drop partial x86 (ML Kit/CameraX only, no
+            // Flutter/Gecko/adblock -> would crash x86-only devices).
+            // abiFilters alone did not strip AAR libs from the bundle.
+            excludes += ['lib/x86/*.so', 'lib/x86/**/*.so']
+        }
+    }
+    buildTypes {
+        release {
+            // OX-160: never silently ship a debug-signed "release". Without
+            // android/keystore.properties the release packaging tasks fail
+            // (see below) unless -PoxideAllowDebugSignedRelease=true is passed
+            // explicitly for local testing.
+            signingConfig = rootProject.file("keystore.properties").exists() ? signingConfigs.release : signingConfigs.debug
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            // No APK build performed by the agent.
+        }
+    }
+}
+
+flutter {
+    source = "../.."
+}
+
+// Flutter's plugin sets ndk.abiFilters (armeabi-v7a, arm64-v8a, x86_64),
+// which AGP rejects alongside splits.abi filters. Clear abiFilters after
+// evaluation so the per-ABI splits above (arm64-v8a + x86_64) are the
+// single source of truth.
+afterEvaluate {
+    if (project.hasProperty('oxideBundle')) {
+        // Play AAB: exactly the ABIs we ship/test. Drops partial x86
+        // (ML Kit/CameraX only, no Flutter/Gecko -> would crash x86-only).
+        android.defaultConfig.ndk.abiFilters.clear()
+        android.defaultConfig.ndk.abiFilters.addAll(['armeabi-v7a', 'arm64-v8a', 'x86_64'])
+    } else {
+        android.defaultConfig.ndk.abiFilters.clear()
+    }
+}
+
+dependencies {
+    // GeckoView 162 (Mozilla stable). The only web engine (the Android WebView engine was removed, plan 12.25).
+    // Adds about 250 MB to the download and a large amount to the APK; see Oxide_Engine_Plan_GeckoView_WKWebView.md.
+    implementation "org.mozilla.geckoview:geckoview:162.0.20261204170453"
+    implementation "androidx.browser:browser:1.8.0"
+    implementation "androidx.swiperefreshlayout:swiperefreshlayout:1.1.0"
+    // tor-android 0.4.9.18.1 (in-process TorService used by TorProxyManager). minSdk 24+ (app minSdk is 26).
+    implementation "info.guardianproject:tor-android:0.4.9.18.1"
+    // ContextCompat.registerReceiver(..., RECEIVER_NOT_EXPORTED) needs core 1.9+.
+    implementation "androidx.core:core:1.13.1"
+    implementation "androidx.biometric:biometric:1.1.0"
+    implementation "androidx.fragment:fragment:1.8.5"
+    implementation "androidx.exifinterface:exifinterface:1.3.7"
+    implementation "androidx.documentfile:documentfile:1.0.1"
+    // Daily filter-list auto-update (FilterUpdateWorker). Plain Worker, no
+    // coroutines/ktx needed. Default WorkManager initializer via
+    // androidx.startup; no manifest entry required.
+    implementation "androidx.work:work-runtime:2.9.0"
+}
+
+// OX-160 guard: fail release packaging when signing is not configured, instead
+// of producing a debug-signed artifact that looks like a release. Checked at
+// task execution (not configuration) so debug builds and IDE sync still work.
+tasks.matching { task ->
+    task.name ==~ /(?i)(assemble|bundle|package|install).*release.*/
+}.configureEach { task ->
+    task.doFirst {
+        def ksFile = rootProject.file("keystore.properties")
+        def allowDebugSigned = (project.findProperty("oxideAllowDebugSignedRelease") ?: "false").toString().toBoolean()
+        if (!ksFile.exists()) {
+            if (!allowDebugSigned) {
+                throw new GradleException(
+                    "Release signing is not configured: android/keystore.properties is missing. " +
+                    "Refusing to produce a debug-signed release. Create keystore.properties, or pass " +
+                    "-PoxideAllowDebugSignedRelease=true for a local test build that must not be shipped.")
+            }
+            logger.warn("WARNING: building a DEBUG-SIGNED release (-PoxideAllowDebugSignedRelease=true). Do not ship it.")
+        } else {
+            def props = new Properties()
+            ksFile.withInputStream { props.load(it) }
+            ["storeFile", "storePassword", "keyAlias", "keyPassword"].each { key ->
+                if (!props.getProperty(key)) {
+                    throw new GradleException("android/keystore.properties is missing '${key}'. Refusing to build a release.")
+                }
+            }
+            if (!file(props.getProperty("storeFile")).exists()) {
+                throw new GradleException("Release keystore file '${props.getProperty("storeFile")}' does not exist. Refusing to build a release.")
+            }
+        }
+    }
+}

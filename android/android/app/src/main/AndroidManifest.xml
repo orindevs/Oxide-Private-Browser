@@ -1,0 +1,334 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Site location prompts (5.23). Requested at runtime only when a site asks. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" /> <!-- 15.9 -->
+    <!-- Background Play: partial wake lock while audio plays with the screen off. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- v41: KILL_BACKGROUND_PROCESSES removed with the automatic
+         trampoline/killBackgroundProcesses second-launch path; nothing
+         kills background processes any more. -->
+    <!-- Optional: biometrics for password vault (Phase 3) -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- BiometricPrompt on API 26-27 (minSdk 26) needs the legacy permission. -->
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" android:maxSdkVersion="27" />
+
+    <!-- OX-230: camera/mic/location/biometrics are optional site features, not
+         hardware requirements; without these the store filters the app out on
+         devices lacking that hardware. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.location.network" android:required="false" />
+    <uses-feature android:name="android.hardware.fingerprint" android:required="false" />
+
+    <application
+        android:label="Oxide"
+        android:name="${applicationName}"
+        android:icon="@mipmap/ic_launcher"
+        android:usesCleartextTraffic="true"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:supportsRtl="true"
+        android:largeHeap="true"
+        android:enableOnBackInvokedCallback="true">
+
+        <!-- 21 Dec 2026 (Request A, Impeller diagnosis only): DEPRECATED Flutter flag, kept for diagnosis.
+             Controlled by -PoxideImpeller at build time. Never move this into the activity element. -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableImpeller"
+            android:value="${oxideImpeller}" />
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:supportsPictureInPicture="false"
+            android:windowSoftInputMode="adjustResize">
+
+            <!-- Flutter normal theme -->
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme" />
+
+            <!-- No LAUNCHER filter here: the launcher entry is one of the
+                 activity-aliases below (selectable app icon), so switching
+                 icons never disables this activity or its VIEW intents. -->
+
+            <!-- Default browser / VIEW intents for http/https (RoleManager.ROLE_BROWSER) -->
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+            </intent-filter>
+
+            <!-- .onion scheme handling -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" android:host="*.onion" />
+                <data android:scheme="https" android:host="*.onion" />
+            </intent-filter>
+
+            <!-- Web search intent -->
+            <intent-filter>
+                <action android:name="android.intent.action.WEB_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+
+            <!-- Share to Oxide (10.13): text that contains a web link -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+
+        </activity>
+
+        <!-- Selectable app icons (Settings > Appearance & Themes > App icon).
+             Exactly one alias is enabled at a time; PackageManager switches
+             them with DONT_KILL_APP (MainActivity handleAppIcon). All three
+             target MainActivity, so launch behaviour is identical. -->
+        <activity-alias
+            android:name=".LauncherEmber"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:enabled="true"
+            android:label="Oxide"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherWhite"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:label="Oxide"
+            android:icon="@mipmap/ic_launcher_white"
+            android:roundIcon="@mipmap/ic_launcher_white_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherBlack"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:label="Oxide"
+            android:icon="@mipmap/ic_launcher_black"
+            android:roundIcon="@mipmap/ic_launcher_black_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+
+        <!-- Cold-restart trampoline, v41: ONLY the startup recovery screen's
+             user-tapped Restart button launches this. The automatic
+             recreated-activity trampoline+killProcess path (v32-v40) was
+             removed: MainActivity now creates normally with a fresh
+             FlutterEngine on every launch, singleTask + default
+             taskAffinity, standard FlutterFragmentActivity lifecycle.
+             Own :restart process so it survives the recovery button
+             killing the main process, then relaunches MainActivity
+             immediately from the foreground (ProcessPhoenix pattern).
+             Own taskAffinity so its CLEAR_TASK relaunch cannot clear its
+             own task; no noHistory, it finishes itself after relaunching.
+             Splash theme keeps the launch continuous. -->
+        <activity
+            android:name=".RestartActivity"
+            android:process=":restart"
+            android:taskAffinity=":restart"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@style/LaunchTheme" />
+
+        <!-- Round 3 (item 28): the boot log viewer (BootLogActivity) is declared only in the debug manifest
+             (android/app/src/debug/AndroidManifest.xml), so it is not in release builds. -->
+
+
+        <!-- Quick Settings tile: New private tab (10.15) -->
+        <service
+            android:name=".NewPrivateTabTileService"
+            android:label="@string/tile_new_private_tab"
+            android:icon="@drawable/ic_shortcut_private"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- Custom Tabs provider: other apps can discover Oxide and open links
+             in it (OxideCustomTabsService). The service is inert (no warmup,
+             prefetch or session state); the page opens via MainActivity's
+             VIEW intent, so the external-link setting decides the tab kind. -->
+        <service
+            android:name=".OxideCustomTabsService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.support.customtabs.action.CustomTabsService" />
+            </intent-filter>
+        </service>
+
+        <!-- Home-screen widget: New private tab and Search (10.18) -->
+        <receiver
+            android:name=".OxideWidgetProvider"
+            android:label="@string/widget_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/oxide_widget_info" />
+        </receiver>
+
+        <!-- 15.9: background audio for a standard tab's video, with a media notification (D7) -->
+        <service
+            android:name=".PlaybackService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <!-- Headset/Bluetooth media buttons for background audio. Exported
+             for ACTION_MEDIA_BUTTON like Chrome/Media3 receivers; the
+             receiver only acts while a standard tab is the controlled
+             background-audio tab. -->
+        <receiver
+            android:name=".MediaButtonReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Round 3 (item 3): wipes web data when the task is removed. Not foreground. stopWithTask stays false,
+             so Android still calls onTaskRemoved. -->
+        <service
+            android:name=".BurnTaskService"
+            android:enabled="true"
+            android:exported="false"
+            android:stopWithTask="false" />
+
+        <!-- Foreground service for Tor proxy + instant burn notification (Phase 3) -->
+        <!-- stopWithTask=false: swiping the task away must not silently drop
+             the private/onion notice (and its Burn Now action) while the
+             tabs' process state still exists; the service stops itself
+             after a burn or when Dart reports no private/onion tabs. -->
+        <service
+            android:name=".BurnForegroundService"
+            android:enabled="true"
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="privacy_browser_tor_proxy_and_session_burn" />
+        </service>
+
+        <!-- Don't delete the meta-data below. Used by Flutter tool. -->
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2" />
+            <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.downloads"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/oxide_file_paths" />
+        </provider>
+            <receiver android:name=".WebNotificationReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="org.oxide.browser.WEB_NOTIFICATION_CLICK" />
+                <action android:name="org.oxide.browser.WEB_NOTIFICATION_DISMISS" />
+            </intent-filter>
+        </receiver>
+    </application>
+
+    <!-- Package visibility for RoleManager / Custom Tabs / external app checks.
+         OX-150: cover the schemes external-link handling resolves, not just
+         https, or resolveActivity reports "no handler" for tel:/mailto:/etc.
+         Custom app schemes cannot be enumerated here; AppLinks must not treat
+         a null resolve as proof no handler exists (cross-batch). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="http" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+            <data android:scheme="tel" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="tel" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="mailto" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="mailto" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="sms" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="smsto" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="market" />
+        </intent>
+    </queries>
+</manifest>

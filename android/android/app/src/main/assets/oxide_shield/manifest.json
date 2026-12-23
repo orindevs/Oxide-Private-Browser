@@ -1,0 +1,38 @@
+{
+  "manifest_version": 2,
+  "name": "Oxide Shield",
+  "version": "1.1.0",
+  "description": "Blocks ads and trackers on all sites, using the app's own filter lists. Ships inside the app. Not a store extension.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "oxide-shield@oxide.browser"
+    }
+  },
+  "permissions": [
+    "webRequest",
+    "webRequestBlocking",
+    "nativeMessaging",
+    "geckoViewAddons",
+    "<all_urls>",
+    "privacy"
+  ],
+  "background": {
+    "scripts": [
+      "shield.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "cosmetics.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": false
+    }
+  ]
+}

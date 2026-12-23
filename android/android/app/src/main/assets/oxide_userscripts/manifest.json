@@ -1,0 +1,22 @@
+{
+  "manifest_version": 2,
+  "name": "Oxide Userscripts",
+  "version": "1.0.0",
+  "description": "Runs the userscripts you added in Oxide, in a sandbox. Ships inside the app. Not a store extension.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "oxide-userscripts@oxide.browser"
+    }
+  },
+  "incognito": "not_allowed",
+  "permissions": [
+    "nativeMessaging",
+    "geckoViewAddons",
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": [
+      "userscripts.js"
+    ]
+  }
+}

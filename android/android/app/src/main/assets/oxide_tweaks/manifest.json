@@ -1,0 +1,22 @@
+{
+  "manifest_version": 2,
+  "name": "Oxide Tweaks",
+  "version": "1.0.0",
+  "description": "Runs the page tweaks set in Oxide: dark mode, cookie banner hiding, paywall hiding and SponsorBlock. Ships inside the app. Not a store extension.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "oxide-tweaks@oxide.browser"
+    }
+  },
+  "incognito": "not_allowed",
+  "permissions": [
+    "nativeMessaging",
+    "geckoViewAddons",
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": [
+      "pagescripts.js"
+    ]
+  }
+}

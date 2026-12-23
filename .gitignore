@@ -1,0 +1,32 @@
+# Build output
+build/
+target/
+.dart_tool/
+.gradle/
+.kotlin/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub/
+
+# Local machine files
+local.properties
+.DS_Store
+*.log
+.idea/
+.vscode/
+*.iml
+
+# Signing material — never commit
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+.netrc
+.git-credentials
+
+# CEF binaries are downloaded by the desktop build scripts
+desktop/cef/

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round 3 (item 28): debug builds only. Merged into the debug variant; release builds do not contain this activity.
+     BOOT_DEBUG (temporary): the boot log viewer. Own process, plain Activity, not exported. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <activity
+            android:name=".BootLogActivity"
+            android:process=":bootlog"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/shortcut_boot_logs"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+    </application>
+</manifest>

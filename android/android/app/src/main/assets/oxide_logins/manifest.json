@@ -1,0 +1,35 @@
+{
+  "manifest_version": 2,
+  "name": "Oxide Logins",
+  "version": "1.0.0",
+  "description": "Fills and saves logins from the Oxide vault. Ships inside the app. Not a store extension.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "oxide-logins@oxide.browser"
+    }
+  },
+  "incognito": "not_allowed",
+  "permissions": [
+    "geckoViewAddons",
+    "nativeMessaging",
+    "tabs",
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "all_frames": false,
+      "run_at": "document_idle",
+      "js": [
+        "logins.js"
+      ]
+    }
+  ]
+}

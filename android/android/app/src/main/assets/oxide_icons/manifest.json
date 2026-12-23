@@ -1,0 +1,34 @@
+{
+  "manifest_version": 2,
+  "name": "Oxide Icons",
+  "version": "1.0.0",
+  "description": "Gets the small site icon for each tab while Tor is off. Ships inside the app. Not a store extension.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "oxide-icons@oxide.browser"
+    }
+  },
+  "incognito": "not_allowed",
+  "permissions": [
+    "nativeMessaging",
+    "geckoViewAddons",
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": [
+      "icons.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "all_frames": false,
+      "run_at": "document_idle",
+      "js": [
+        "icons_content.js"
+      ]
+    }
+  ]
+}

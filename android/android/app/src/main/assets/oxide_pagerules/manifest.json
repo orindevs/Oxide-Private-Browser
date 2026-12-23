@@ -1,0 +1,21 @@
+{
+  "manifest_version": 2,
+  "name": "Oxide Page Rules",
+  "version": "1.0.0",
+  "description": "Runs the page rules set in Oxide: fingerprint protection, site overrides, accessibility and WebRTC policy. Ships inside the app. Not a store extension.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "oxide-pagerules@oxide.browser"
+    }
+  },
+  "permissions": [
+    "nativeMessaging",
+    "geckoViewAddons",
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": [
+      "pagescripts.js"
+    ]
+  }
+}

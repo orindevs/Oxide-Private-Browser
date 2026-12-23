@@ -1,0 +1,27 @@
+# Flutter/Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub/
+build/
+flutter_*.png
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Misc
+.DS_Store
+*.log
+
+# Do not commit secrets
+**/.netrc
+**/.git-credentials
+# Signing material (OX-161): never commit or share the release key/passwords.
+**/keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pfx

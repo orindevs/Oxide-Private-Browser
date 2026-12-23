@@ -1,0 +1,24 @@
+{
+    "background": {
+        "scripts": [
+            "background.js"
+        ]
+    },
+    "browser_specific_settings": {
+        "gecko": {
+            "id": "oxide-media-sniffer@oxide.browser"
+        }
+    },
+    "description": "Finds direct media files a standard tab already loaded, so the app can offer a local download. Scans the page only when you open Download media. Ships inside the app. Not a store extension.",
+    "incognito": "not_allowed",
+    "manifest_version": 2,
+    "name": "Oxide Media Sniffer",
+    "permissions": [
+        "webRequest",
+        "nativeMessaging",
+        "geckoViewAddons",
+        "<all_urls>",
+        "tabs"
+    ],
+    "version": "1.1.0"
+}

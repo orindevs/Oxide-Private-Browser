@@ -1,0 +1,22 @@
+{
+  "manifest_version": 2,
+  "name": "Oxide Reader",
+  "version": "1.0.0",
+  "description": "Reader Mode extraction for Oxide. Ships inside the app. Not a store extension.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "oxide-reader@oxide.browser"
+    }
+  },
+  "permissions": [
+    "geckoViewAddons",
+    "nativeMessaging",
+    "tabs",
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+/local.properties
+/keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+/.gradle/
+/captures/
+/.gradletasknamecache
+**/*.iml
