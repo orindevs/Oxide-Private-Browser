@@ -1,0 +1,32 @@
+[package]
+name = "oxide-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Oxide Desktop Rust core: tabs, profiles, omnibox, local-only data layer. Engine-agnostic."
+
+[dependencies]
+# Already in the workspace Cargo.lock + offline cache (transitive via other
+# crates). Value-based (de)serialisation only: tolerant of unknown/missing
+# fields, which is what settings/import files need. No rusqlite: JSON files
+# with atomic rename are enough at browser-profile scale and keep the core
+# free of a bundled C SQLite build.
+serde_json = "1.0"
+# Update-manifest signatures (src/update.rs, docs/UPDATER.md). Ed25519
+# must never be hand-rolled; ed25519-dalek 3.0.0 is already in the
+# workspace Cargo.lock + offline cache via Arti (tor-llcrypto), so this
+# adds no new crates to the tree. default-features=false: verify-only
+# needs neither `fast` precomputed tables nor `zeroize` (no secret key
+# ever exists in the shipped core; signing is an offline release step).
+# Feature unification with Arti's batch/hazmat applies only when both
+# crates are built in one graph; oxide-core alone builds verify-only.
+ed25519-dalek = { version = "=3.0.0", default-features = false }
+# Streaming SHA-256 for artifact verification: crypto.rs is one-shot
+# only and a CEF bundle must not be buffered whole to hash it. sha2
+# 0.11.3 is already ed25519-dalek 3.0's own dependency in the lockfile.
+sha2 = { version = "=0.11.3", default-features = false }
+# Deflate for reading manifest.json out of a downloaded CRX (Web Store
+# in-tab install prompt). flate2 1.1.11 + miniz_oxide already in the
+# workspace lockfile; rust_backend avoids a C zlib build.
+flate2 = { version = "=1.1.11", default-features = false, features = ["rust_backend"] }

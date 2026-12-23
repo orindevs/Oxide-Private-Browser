@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = ["crates/oxide-core", "crates/oxide-shield", "crates/oxide-cef-spike", "crates/oxide-tor-spike", "crates/oxide-app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MPL-2.0"
+publish = false
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

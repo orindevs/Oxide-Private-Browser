@@ -1,0 +1,17 @@
+[package]
+name = "oxide-cef-spike"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Phase 0 CEF hello spike. cef feature is opt-in: it downloads the CEF distribution (~1.5 GB) at build time."
+
+[features]
+cef = ["dep:cef"]
+
+[dependencies]
+oxide-core = { path = "../oxide-core" }
+oxide-shield = { path = "../oxide-shield" }
+# Pinned to the version fetched/checked in Phase 0 (2026-12-20).
+# Bump with CEF security releases; never float.
+cef = { version = "=158.1.1+158.0.7", optional = true }
