@@ -1,0 +1,5 @@
+# Tauri 3 alpha requires Rust >= 1.95; sandbox toolchain is 1.100.1.
+# Bump deliberately with CEF bumps; record in docs/PHASE0.md.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"

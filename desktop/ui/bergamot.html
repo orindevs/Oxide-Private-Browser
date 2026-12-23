@@ -1,0 +1,109 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Oxide Bergamot translation</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#171310;color:#f3e9dc;
+margin:0;padding:40px;line-height:1.55}
+main{max-width:760px;margin:auto;background:#241b14;border:1px solid #5a3b1d;
+border-radius:20px;padding:28px}
+h1{color:#f0b35e;font-size:28px} .muted{color:#cbb9a3}
+#result{white-space:pre-wrap;background:#120e0b;border-radius:14px;padding:18px}
+</style>
+<main>
+<h1>Bergamot offline translation</h1>
+<p class="muted" id="status">Loading local engine and language pack…</p>
+<div id="result"></div>
+</main>
+<script>
+const q = new URLSearchParams(location.search);
+const token = q.get("token") || "";
+const ALIGN = {model:256, lex:64, vocab:64, srcvocab:64, trgvocab:64};
+function config(name){return `
+            beam-size: 1
+            normalize: 1.0
+            word-penalty: 0
+            max-length-break: 128
+            mini-batch-words: 1024
+            workspace: 128
+            max-length-factor: 2.0
+            skip-cost: true
+            cpu-threads: 0
+            quiet: true
+            quiet-translation: true
+            gemm-precision: ${/intgemm8\.bin$/.test(name||"") ? "int8shiftAll" : "int8shiftAlphaAll"}
+            alignment: soft
+            `;}
+async function loadEngine(){
+  await new Promise((resolve,reject)=>{
+    const s=document.createElement("script");
+    s.src="/bergamot/engine/bergamot-translator.js";
+    s.onload=resolve; s.onerror=reject; document.head.appendChild(s);
+  });
+  const wasm = await (await fetch("/bergamot/engine/bergamot-translator.wasm")).arrayBuffer();
+  return await new Promise((resolve,reject)=>{
+    const bergamot = loadBergamot({
+      INITIAL_MEMORY: 41943040,
+      print(){}, printErr(){},
+      onAbort(){ reject(new Error("engine_abort")); },
+      onRuntimeInitialized(){ Promise.resolve().then(()=>resolve(bergamot)); },
+      wasmBinary: wasm
+    });
+  });
+}
+async function loadModel(bergamot,pair){
+  const pack = await (await fetch(`/bergamot/pack/${pair}/pack.json`)).json();
+  const mem = {};
+  let modelName = "";
+  for(const f of pack.files){
+    const buf = await (await fetch(`/bergamot/pack/${pair}/${encodeURIComponent(f.name)}`)).arrayBuffer();
+    const m = new bergamot.AlignedMemory(buf.byteLength, ALIGN[f.type] || 64);
+    m.getByteArrayView().set(new Uint8Array(buf));
+    mem[f.type]=m;
+    if(f.type==="model") modelName=f.name;
+  }
+  const vocabs = new bergamot.AlignedMemoryList();
+  if(mem.vocab) vocabs.push_back(mem.vocab);
+  else { vocabs.push_back(mem.srcvocab); vocabs.push_back(mem.trgvocab); }
+  return new bergamot.TranslationModel(pack.from, pack.to, config(modelName),
+    mem.model, mem.lex || null, vocabs, null);
+}
+(async()=>{
+  const status=document.querySelector("#status");
+  try{
+    const job = await (await fetch(`/api/translate-job?token=${encodeURIComponent(token)}`)).json();
+    if(job.error) throw new Error(job.error);
+    status.textContent = `Translating locally ${job.from} → ${job.to} (${job.pairs.join(" + ")})…`;
+    const bergamot = await loadEngine();
+    const models=[];
+    for(const pair of job.pairs) models.push(await loadModel(bergamot,pair));
+    const service = new bergamot.BlockingService({cacheSize:0});
+    const chunks = job.text.split(/\n{2,}/).filter(Boolean);
+    const out=[];
+    for(let i=0;i<chunks.length;i+=24){
+      const slice=chunks.slice(i,i+24);
+      const messages=new bergamot.VectorString();
+      const options=new bergamot.VectorResponseOptions();
+      slice.forEach(t=>{messages.push_back(t);
+        options.push_back({qualityScores:false,alignment:true,html:false});});
+      const responses = models.length===1
+        ? service.translate(models[0],messages,options)
+        : service.translateViaPivoting(models[0],models[1],messages,options);
+      for(let j=0;j<responses.size();j++) out.push(responses.get(j).getTranslatedText());
+      responses.delete(); messages.delete(); options.delete();
+      status.textContent=`Translating locally… ${Math.min(i+24,chunks.length)}/${chunks.length}`;
+      await new Promise(r=>setTimeout(r,0));
+    }
+    const text=out.join("\n\n");
+    document.querySelector("#result").textContent=text;
+    status.textContent="Done — translated on this device with Bergamot. Nothing was sent to a server.";
+    await fetch("/api/translate-result",{method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({token,text,from:job.from,to:job.to})});
+  }catch(e){
+    status.textContent="Bergamot translation failed: "+(e && e.message || e);
+    await fetch("/api/translate-result",{method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({token,error:String(e && e.message || e)})}).catch(()=>{});
+  }
+})();
+</script>

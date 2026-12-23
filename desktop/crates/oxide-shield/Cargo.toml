@@ -1,0 +1,16 @@
+[package]
+name = "oxide-shield"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Oxide Shield for desktop: adblock-rust in the CEF network path (shared engine with Android)."
+
+[dependencies]
+# Same pin/features as Android oxide_adblock: default-features=false is
+# load-bearing (drops single-thread so Engine is Send+Sync for CEF IO threads).
+adblock = { version = "=0.13.9", default-features = false, features = [
+    "embedded-domain-resolver",
+    "full-regex-handling",
+    "css-validation",
+] }

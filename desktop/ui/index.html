@@ -1,0 +1,1823 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-wallpaper="ember">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oxide — Home</title>
+<link rel="icon" type="image/png" href="assets/oxide-icon.png">
+<link rel="stylesheet" href="styles.css">
+<style id="oxide-surfaces-responsive">
+/* New core-state surfaces + responsive layer. Lives in index.html (not
+   styles.css) per task scope; loaded after styles.css so it wins ties.
+   Breakpoints (em = browser font/DPI scaling, px = CSS pixels):
+   80em/1280, 70em/1120, 56.25em/900, 47.5em/760, 42.5em/680,
+   35em/560, 26.25em/420, 22.5em/360 + height + container queries. */
+:root{--oxide-pad:clamp(8px,1.6vw,18px)}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{font-size:clamp(12.5px,var(--ui-font-size,14px),22px);line-height:1.5}
+*,*::before,*::after{min-width:0}
+img,svg,video{max-width:100%}
+svg.icon{width:1.14em;height:1.14em;flex:none;flex-shrink:0}
+svg.icon-sm{width:.96em;height:.96em}
+svg.icon-lg{width:1.9em;height:1.9em}
+.menu-pop button .icon,.menu-list button .icon,.palette-item .icon,
+.note-card h3 .icon,.card h3 .icon,.shield-pop h3 .icon,.widget h3 .icon{
+  width:1.05em;height:1.05em;flex:none}
+.small{font-size:max(.8em,11px)}
+h1{font-size:clamp(1.45rem,1.1rem + 1.6vw,1.95rem);line-height:1.2;overflow-wrap:anywhere}
+h2{font-size:clamp(1.08rem,1rem + .5vw,1.3rem);overflow-wrap:anywhere}
+h3{overflow-wrap:anywhere}
+p,span,strong,small,li,dd,dt{overflow-wrap:break-word}
+.btn,.text-btn,.seg button,.chips button{max-width:100%;white-space:normal;
+  text-align:center;line-height:1.3}
+.btn .icon,.text-btn .icon{flex:none}
+input,select,textarea{max-width:100%;font-size:max(1em,13px)}
+.row{flex-wrap:wrap;column-gap:clamp(8px,2vw,16px);row-gap:6px}
+.row>span:first-child,.row>label:first-child{flex:1 1 11rem;min-width:min(11rem,100%)}
+.row>select,.row>input[type="text"],.row>input[type="number"]{flex:1 1 10rem;min-width:0}
+.row>.seg{flex:0 1 auto;flex-wrap:wrap;max-width:100%}
+.seg button{flex:1 1 auto}
+.row>.btn{flex:0 1 auto}
+.pill{white-space:normal;text-align:center;line-height:1.3;max-width:100%}
+.preset-row{flex-wrap:wrap}
+.preset-row .btn{flex:0 1 auto}
+.inline-form{flex-wrap:wrap}
+.inline-form input[type="text"],.inline-form input[type="search"],
+.inline-form select{flex:1 1 11rem;min-width:0}
+.phrase-box,.translate-result,code{overflow-wrap:anywhere;word-break:break-word}
+
+/* chrome / toolbar: omnibox yields, icons never squash */
+.chrome{left:clamp(4px,1vw,12px);right:clamp(4px,1vw,12px)}
+.tabstrip-row{gap:4px}
+.spaces-bar{flex:0 1 auto;overflow-x:auto;scrollbar-width:none;max-width:38vw}
+.spaces-bar::-webkit-scrollbar{display:none}
+.space-btn{flex:none}
+.demo-badge{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;max-width:16rem}
+.window-drag{min-width:0;flex:1}
+.tabstrip-row{-webkit-app-region:drag;app-region:drag;user-select:none}
+.tabstrip-row button,.tabstrip-row .tab,.tabstrip-row input,.tabstrip-row nav{-webkit-app-region:no-drag;app-region:no-drag}
+.window-controls{flex:none}
+.win-btn{width:clamp(30px,2.4em,42px);height:clamp(26px,1.9em,34px);flex:none}
+.toolbar{gap:clamp(3px,.45vw,6px)}
+.toolbar-divider{flex:none;width:1px;height:22px;margin:0 3px;
+  background:var(--glass-border)}
+@media (max-width:47.5em){.toolbar-divider{display:none}}
+.icon-btn{width:clamp(31px,2.25em,42px);height:clamp(31px,2.25em,42px);flex:none}
+.omnibox{flex:1 1 auto;min-width:0;height:clamp(34px,2.45em,46px)}
+.omnibox [hidden]{display:none!important}
+.omnibox input{min-width:0;text-overflow:ellipsis}
+.shield-btn{flex:none;max-width:7.5rem}
+#shield-count{overflow:hidden;text-overflow:ellipsis}
+.omni-btn,.star-btn,.vault-autofill-btn{width:clamp(29px,2.1em,38px);
+  height:clamp(29px,2.1em,38px);flex:none}
+.vault-autofill-btn{border:0;background:none;color:var(--muted);cursor:pointer;
+  display:grid;place-items:center;border-radius:50%}
+.vault-autofill-btn:hover{background:var(--hover);color:var(--text)}
+.vault-autofill-btn.ready{color:var(--amber-text);background:var(--amber-soft)}
+.vault-autofill-btn[aria-disabled="true"]{opacity:.55}
+.tab{flex:0 1 clamp(7rem,18vw,13rem);min-width:3.4rem;height:clamp(30px,2.15em,40px)}
+.tab .title{min-width:0}
+.bookmarks-bar{overflow-x:auto;max-width:100%}
+.find-bar{max-width:calc(100vw - 16px);flex-wrap:wrap}
+.find-bar input{flex:1 1 8rem;min-width:0;width:auto}
+.find-count{min-width:0;white-space:nowrap}
+
+/* popovers / panels never exceed viewport */
+.shield-pop,.menu-pop,.downloads-pop,.media-pop,.group-pop,.split-pop,
+.tab-pop,.burn-pop,.share-pop,.ctx-pop{width:min(26rem,calc(100vw - 16px));
+  max-height:calc(100dvh - var(--chrome-h) - 24px);overflow-y:auto;
+  overflow-x:hidden;overscroll-behavior:contain}
+.shield-pop{left:clamp(6px,12vw,170px)}
+.menu-pop,.downloads-pop,.media-pop,.share-pop{right:0}
+.share-pop{position:absolute;top:calc(var(--chrome-h) + 8px);z-index:66;
+  padding:14px 16px;background:var(--glass-strong);width:min(22rem,calc(100vw - 16px))}
+.qr-wrap{display:grid;place-items:center;padding:10px;background:#fff8ec;
+  border-radius:16px;margin:10px 0}
+.qr-wrap canvas{width:min(264px,70vw);height:auto;image-rendering:pixelated}
+#share-url{width:100%;margin:4px 0 10px}
+.ctx-pop{position:fixed;z-index:80;min-width:13rem}
+.menu-sep{height:1px;background:var(--border,#0002);margin:5px 8px}
+.media-pop{position:absolute;top:calc(var(--chrome-h) + 8px);z-index:65;
+  padding:12px 14px;background:var(--glass-strong)}
+.pop-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pop-head h3{display:flex;align-items:center;gap:7px;font-size:.82em;
+  letter-spacing:.08em;text-transform:uppercase}
+.pop-head h3 .icon{color:var(--amber-text)}
+.panel,.page{inset:calc(var(--chrome-h) + clamp(6px,1.5vw,16px))
+  clamp(5px,1.2vw,12px) clamp(5px,1.2vw,12px);max-width:100vw}
+.panel-body{padding:clamp(10px,2.4vw,20px) clamp(10px,3vw,24px) 30px;
+  container-type:inline-size;container-name:panel;overflow-x:hidden}
+.screen{width:min(900px,100%);max-width:100%}
+.screen-tools input[type="search"]{flex:1 1 11rem;min-width:0}
+.list-row{flex-wrap:wrap}
+.list-row .grow{flex:1 1 11rem;min-width:0}
+.list-row .meta{white-space:normal;overflow-wrap:anywhere}
+.row-actions{flex:0 1 auto;max-width:100%}
+.card,.note-card,.entity-card,.widget{padding:clamp(12px,2.4vw,18px);
+  container-type:inline-size}
+.card-grid{grid-template-columns:repeat(auto-fill,minmax(min(15.5rem,100%),1fr))}
+.choice-grid{grid-template-columns:repeat(auto-fit,minmax(min(11.5rem,100%),1fr))}
+.entity-head .grow{min-width:0}
+/* Settings menu: always a left side rail. Wide = labelled ~196px;
+   narrow/large-font = icon-only ~60px (labels via aria-label/title).
+   Never a top row (Qasim). Search expands the rail itself. */
+.settings-grid{grid-template-columns:196px minmax(0,1fr);
+  gap:clamp(12px,2.6vw,24px)}
+.settings-nav{min-width:0;flex-direction:column}
+.settings-nav button{min-width:0}
+.settings-nav button .icon{flex:none}
+.settings-main{min-width:0}
+.settings-main select,.settings-main input[type="text"]{min-width:0}
+.steps{flex-wrap:wrap}.steps li{flex:1 1 8rem;min-width:0}
+.shortcut-row{flex-wrap:wrap}
+.shortcut-action{min-width:0;overflow-wrap:anywhere}
+.palette-backdrop{padding:clamp(8px,4vh,48px) clamp(6px,3vw,24px)}
+.palette{width:min(40rem,100%);max-height:calc(100dvh - 24px);overflow:hidden}
+.palette-list{overflow-y:auto;max-height:min(62dvh,34rem)}
+.onboarding{padding:clamp(6px,3vw,24px)}
+.onboarding-card{width:min(39rem,100%);max-height:calc(100dvh - 20px);
+  padding:clamp(16px,4vw,30px);overflow-y:auto}
+.notice{max-width:min(41rem,calc(100vw - 20px));text-align:center;
+  overflow-wrap:anywhere;border-radius:16px}
+
+/* home / private */
+.home{grid-template-columns:minmax(0,1fr) minmax(16rem,21.5rem);
+  gap:clamp(14px,2.6vw,24px);
+  padding:calc(var(--chrome-h) + clamp(14px,4vh,30px)) clamp(12px,3.4vw,36px) 28px}
+.hero{min-width:0}
+.clock{font-size:clamp(2.4rem,7.5vw,4.9rem);white-space:nowrap}
+.home-date{font-size:clamp(.82rem,.8rem + .25vw,.95rem)}
+.home-customize-btn{position:absolute;right:clamp(10px,2vw,22px);bottom:16px;z-index:3}
+.home-customize{position:absolute;right:clamp(10px,2vw,22px);bottom:64px;z-index:4;
+  width:min(23.5rem,calc(100vw - 20px));max-height:min(34rem,calc(100dvh - var(--chrome-h) - 90px));
+  overflow-y:auto;padding:16px 18px}
+@media (max-width:42.5em){.home-customize{left:10px;right:10px;width:auto}}
+.greeting{font-size:clamp(.95rem,.9rem + .4vw,1.05rem);max-width:36rem}
+.search{width:min(36rem,100%)}
+.tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(6px,1.6vw,14px);
+  max-width:100%}
+.tile{flex:0 1 5.2rem;width:auto;min-width:4.2rem;overflow-wrap:anywhere}
+.widgets{min-width:0}
+.private-home{padding:calc(var(--chrome-h) + clamp(12px,4vh,34px)) clamp(8px,3vw,28px) 28px}
+.private-card{width:min(41rem,100%);padding:clamp(18px,4.5vw,36px)}
+.private-notes{grid-template-columns:repeat(auto-fit,minmax(min(10rem,100%),1fr))}
+
+/* permission banner (amber glass, wraps instead of clipping) */
+.permission-banner{position:fixed;z-index:80;
+  top:calc(var(--chrome-h) + 16px);left:50%;transform:translateX(-50%);
+  width:min(46rem,calc(100vw - 20px));max-height:calc(100dvh - var(--chrome-h) - 28px);
+  overflow-y:auto;padding:clamp(12px,2.6vw,18px);
+  background:var(--glass-strong);animation:pop-in .18s var(--ease)}
+body.content-mode .permission-banner{top:12px;max-height:calc(100dvh - 24px)}
+body.mode-chrome .permission-banner{top:calc(var(--chrome-h) + 12px);max-height:440px}
+.permission-banner:focus-visible{outline:2px solid var(--amber-text);outline-offset:2px}
+.perm-main{display:flex;gap:12px;align-items:flex-start;min-width:0}
+.perm-icon{flex:none;width:2.7em;height:2.7em;border-radius:13px;display:grid;
+  place-items:center;background:var(--amber-soft);color:var(--amber-text);
+  border:1px solid var(--glass-border)}
+.perm-icon .icon{width:1.35em;height:1.35em}
+.perm-text{flex:1 1 auto;min-width:0}
+.perm-text h2{font-size:clamp(1rem,.95rem + .4vw,1.15rem)}
+.perm-origin{font-weight:650;overflow-wrap:anywhere}
+.perm-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+  margin-top:12px;justify-content:flex-end}
+.perm-remember{display:inline-flex;align-items:center;gap:8px;flex:1 1 12rem;
+  min-width:min(12rem,100%);cursor:pointer}
+.perm-remember input{flex:none}
+
+/* media / shield lists / sync / bergamot / vault / default browser */
+.media-row,.shield-list-row,.peer-row,.pack-row{display:flex;align-items:center;
+  gap:11px;padding:10px 2px;border-top:1px solid var(--line);flex-wrap:wrap}
+.media-row:first-child,.shield-list-row:first-child,.peer-row:first-child,
+.pack-row:first-child{border-top:0}
+.media-row .grow,.shield-list-row .grow,.peer-row .grow,.pack-row .grow{
+  flex:1 1 10rem;min-width:0}
+.media-row .t,.shield-list-row .t,.peer-row .t,.pack-row .t{display:block;
+  font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.media-row .u,.shield-list-row .u,.peer-row .u,.pack-row .u{display:block;
+  color:var(--muted);font-size:max(.8em,11.5px);overflow-wrap:anywhere}
+.media-kind{flex:none;width:2.5em;height:2.5em;border-radius:11px;display:grid;
+  place-items:center;background:var(--amber-soft);color:var(--amber-text);
+  border:1px solid var(--glass-border)}
+.shield-list-row label{display:flex;align-items:center;gap:11px;flex:1 1 12rem;
+  min-width:0;cursor:pointer}
+.shield-list-row input[type="checkbox"]{flex:none}
+.surface-note{color:var(--muted);font-size:max(.82em,12px);padding:8px 2px}
+.surface-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.surface-actions .btn{flex:0 1 auto}
+.pack-progress{flex:1 1 100%;height:8px;border-radius:999px;
+  background:var(--hover);overflow:hidden}
+.pack-progress span{display:block;height:100%;background:linear-gradient(90deg,var(--ember),var(--amber))}
+.sync-join-form{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sync-join-form input{flex:1 1 12rem;min-width:0}
+.autofill-card{margin-bottom:14px}
+.default-browser-row{align-items:flex-start}
+.spinner-inline{width:1em;height:1em;flex:none;border-radius:50%;
+  border:2px solid var(--amber-soft);border-top-color:var(--amber-text);
+  animation:spin .8s linear infinite;display:inline-block;vertical-align:-2px}
+@media (prefers-reduced-motion:reduce){.spinner-inline{animation:none}}
+
+/* container queries: cards/panels collapse by their own width, so a
+   narrow split pane or large font behaves like a narrow window */
+@container panel (max-width:44rem){
+  .settings-grid{grid-template-columns:60px minmax(0,1fr);gap:12px}
+  .settings-nav{flex-direction:column;position:sticky;top:0;
+    padding-right:0;align-items:stretch}
+  .settings-nav button{justify-content:center;padding:10px 0;min-height:42px}
+  .settings-nav-label{display:none}
+  .settings-search-wrap{justify-content:center}
+  .settings-search-wrap #settings-search{display:none}
+  #settings-search-toggle{display:grid}
+  .settings-grid.search-open{grid-template-columns:196px minmax(0,1fr)}
+  .settings-grid.search-open .settings-nav button{
+    justify-content:flex-start;padding:9px 12px}
+  .settings-grid.search-open .settings-nav-label{display:block}
+  .settings-grid.search-open .settings-search-wrap{justify-content:flex-start}
+  .settings-grid.search-open .settings-search-wrap #settings-search{display:block}
+  .row>select,.row>input[type="text"],.row>input[type="number"]{flex-basis:100%}
+}
+@container (max-width:26rem){
+  .row{flex-direction:column;align-items:stretch}
+  .row>.btn,.row>.seg,.row>select,.row>input{width:100%}
+  .row>input[type="checkbox"]{width:42px;align-self:flex-start}
+  .media-row .btn,.pack-row .btn{flex:1 1 100%}
+  .shield-count{flex-wrap:wrap}
+}
+
+/* width breakpoints (em tracks font scaling + DPI) */
+@media (max-width:80em){
+  .home{grid-template-columns:minmax(0,1fr) minmax(15rem,19rem)}
+  .demo-badge{max-width:10rem}
+}
+@media (max-width:70em){
+  .space-btn .space-name{display:none}
+  .space-btn{padding:4px 7px}
+  .demo-badge{display:none}
+  .toolbar [data-act="split-ratio"]{display:none}
+}
+@media (max-width:56.25em){
+  .home{grid-template-columns:minmax(0,1fr);overflow-y:auto}
+  .widgets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(15.5rem,100%),1fr));
+    overflow:visible}
+  .settings-grid{grid-template-columns:60px minmax(0,1fr);gap:12px}
+  .settings-nav{flex-direction:column;position:sticky;top:0;
+    padding-right:0;align-items:stretch}
+  .settings-nav button{justify-content:center;padding:10px 0;min-height:42px}
+  .settings-nav-label{display:none}
+  .settings-search-wrap{justify-content:center}
+  .settings-search-wrap #settings-search{display:none}
+  #settings-search-toggle{display:grid}
+  .settings-grid.search-open{grid-template-columns:196px minmax(0,1fr)}
+  .settings-grid.search-open .settings-nav button{
+    justify-content:flex-start;padding:9px 12px}
+  .settings-grid.search-open .settings-nav-label{display:block}
+  .settings-grid.search-open .settings-search-wrap{justify-content:flex-start}
+  .settings-grid.search-open .settings-search-wrap #settings-search{display:block}
+  .shield-pop{left:6px}
+  .tab{flex-basis:9.5rem;min-width:4.6rem}
+}
+@media (max-width:47.5em){
+  .toolbar [data-act="extensions"],.toolbar [data-act="palette"],
+  .toolbar [data-act="split"]{display:none}
+  .brand-mark{display:none}
+  body.tabs-vertical:not(.mode-chrome) .brand-mark{display:grid}
+  .spaces-bar{max-width:26vw}
+  .omni-insecure{display:none}
+  .shield-btn{padding:5px 7px}
+  .perm-actions{justify-content:stretch}
+  .perm-actions .btn{flex:1 1 8rem}
+}
+@media (max-width:42.5em){
+  :root{--chrome-h:86px}
+  .chrome{left:5px;right:5px;padding:5px 7px}
+  .toolbar [data-act="reader"],.toolbar [data-act="translate"],
+  .omni-btn{display:none}
+  .vault-autofill-btn{display:grid}
+  .clock{font-size:clamp(2.1rem,13vw,3.4rem)}
+  .widgets{grid-template-columns:minmax(0,1fr)}
+  .panel,.page{inset:calc(var(--chrome-h) + 8px) 5px 5px}
+  body.content-mode .panel,body.content-mode .page{inset:5px}
+  .row{flex-wrap:wrap}
+  .settings-main select,.settings-main input[type="text"]{width:100%}
+  .tab-count{display:none}
+  .win-btn{width:29px}
+  .window-controls{gap:0;padding:1px}
+  .permission-banner{width:calc(100vw - 12px)}
+  .dl-pop-row{flex-wrap:wrap}
+  .dl-pop-row .row-actions{flex-direction:row}
+}
+@media (max-width:35em){
+  .toolbar [data-act="home"],.toolbar [data-act="private"]{display:none}
+  .spaces-bar{display:none}
+  .strip-divider{display:none}
+  .tab{min-width:2.9rem;flex-basis:6rem;padding-left:7px}
+  .tab .kind,.tab .sleep-mark,.tab .split-mark{display:none}
+  .tab:not(.active) .close{display:none}
+  .shield-btn #shield-count{display:none}
+  .search{padding-left:12px}
+  .tile{flex-basis:4.4rem;min-width:3.8rem}
+  .screen-tools .btn{flex:1 1 auto}
+  .list-row .row-actions{flex:1 1 100%;justify-content:flex-start}
+  .shortcut-row{flex-direction:column;align-items:flex-start;gap:5px}
+  .shortcut-action{text-align:left}
+  .steps{flex-direction:column}
+  .steps li{flex:none}
+  .perm-main{gap:9px}
+  .perm-icon{width:2.3em;height:2.3em}
+  .media-row .btn,.pack-row .btn{flex:1 1 100%}
+}
+@media (max-width:26.25em){
+  .toolbar [data-act="media"] .badge{display:none}
+  .icon-btn{width:30px;height:30px}
+  .omnibox{height:34px;gap:2px;padding:0 3px}
+  .star-btn,.vault-autofill-btn{width:28px;height:28px}
+  .tabstrip-row{gap:3px}
+  #tab-layout-btn{display:none}
+  .win-btn{width:26px;height:26px}
+  .panel-head{padding:10px 12px 8px}
+  .card,.note-card{padding:12px}
+  .onboarding-step h1{font-size:1.45rem}
+  .private-card{padding:18px 14px}
+  .vault-lock{padding:22px 14px}
+}
+@media (max-width:22.5em){
+  .toolbar [data-act="forward"]{display:none}
+  .shield-btn{padding:4px 6px}
+  .clock{font-size:2rem}
+  .tile i{width:48px;height:48px}
+  .perm-actions .btn{flex-basis:100%}
+}
+/* short windows: shrink hero, keep popovers/banners scrollable */
+@media (max-height:44em){
+  .hero{min-height:0;padding-top:8px;gap:10px}
+  .clock{font-size:clamp(2rem,9vh,3.6rem)}
+  .onboarding-card{max-height:calc(100dvh - 12px)}
+  .palette-list{max-height:52dvh}
+}
+@media (max-height:30em){
+  .widgets{display:none}
+  .home{grid-template-columns:minmax(0,1fr)}
+  .greeting{display:none}
+}
+@media (pointer:coarse){
+  .icon-btn{width:max(40px,2.25em);height:max(40px,2.25em)}
+  .omni-btn,.star-btn,.vault-autofill-btn{width:38px;height:38px}
+  .btn,.seg button,.row-actions button{min-height:40px}
+  .tab{height:max(38px,2.15em)}
+}
+@media (forced-colors:active){
+  .permission-banner,.media-pop{background:Canvas;color:CanvasText;
+    border:1px solid CanvasText;backdrop-filter:none;box-shadow:none}
+  .perm-icon,.media-kind{border:1px solid CanvasText;background:Canvas;color:CanvasText}
+  .pack-progress span{background:Highlight;forced-color-adjust:none}
+}
+</style>
+
+</head>
+<body>
+<a class="skip-link" href="#omnibox" id="skip-omnibox">Skip to address bar</a>
+<a class="skip-link" href="#home" id="skip-content">Skip to page content</a>
+<div class="visually-hidden" id="a11y-live" aria-live="polite" aria-atomic="true"></div>
+<!-- Oxide Desktop chrome UI. Design source: approved mockup
+     (artifact oxide-desktop-ui-mockups, 2026-12-20) — reference layout,
+     Oxide ember/amber branding, amber-glass floating chrome/widgets,
+     solid content, Lucide-style inline SVG icons (sprite below).
+     No external resources or fonts.
+     In the product this page runs in a dedicated CEF view; web content
+     runs in sibling CEF views below the chrome bar. IPC: window.oxide
+     bridge + window.oxideOnState(state) (contract in app.js / README).
+     Without the bridge it runs on clearly-labelled local demo state. -->
+
+<!-- Lucide-style icon sprite: one stroke weight/size system everywhere.
+     Usage: <svg class="icon"><use href="#i-home"/></svg> (app.js: icon()). -->
+<svg class="sprite" aria-hidden="true" focusable="false"><defs>
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+<symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+<symbol id="i-rotate-cw" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></symbol>
+<symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M14 7V5a2 2 0 1 0-4 0v2H6a2 2 0 0 0-2 2v4H2v4a2 2 0 1 0 4 0H4v2a2 2 0 0 0 2 2h4v2a2 2 0 1 0 4 0v-2h4a2 2 0 0 0 2-2v-4h2a2 2 0 1 0 0-4h-2V9a2 2 0 0 0-2-2z" transform="scale(.92) translate(1 1)"/></symbol>
+<symbol id="i-columns" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-ellipsis" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-square" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></symbol>
+<symbol id="i-copy-win" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+<symbol id="i-store" viewBox="0 0 24 24"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2 2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"/></symbol>
+<symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18z"/></symbol>
+<symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+<symbol id="i-languages" viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8.3-8.3"/><path d="m16 6 3 3"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="i-command" viewBox="0 0 24 24"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+<symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol>
+<symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol>
+<symbol id="i-hard-drive" viewBox="0 0 24 24"><path d="M22 12H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M6 16h.01"/><path d="M10 16h.01"/></symbol>
+<symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+<symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-skip-back" viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" x2="5" y1="19" y2="5"/></symbol>
+<symbol id="i-skip-forward" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" x2="19" y1="5" y2="19"/></symbol>
+<symbol id="i-pip" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><rect x="12" y="12" width="8" height="5" rx="1"/></symbol>
+<symbol id="i-package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></symbol>
+<symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+<symbol id="i-import" viewBox="0 0 24 24"><path d="M12 3v10"/><path d="m8 9 4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/><path d="M10 11v6M14 11v6"/></symbol>
+<symbol id="i-pencil" viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 1 1 4 4L8 20l-5 1 1-5z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-palette" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="7.5" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="10" r="1" fill="currentColor" stroke="none"/><path d="M12 21a2.5 2.5 0 0 1 0-5h2a4 4 0 0 0 4-4"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-oxide" viewBox="0 0 200 200"><g fill="none" stroke-width="24"><path d="M33.2 88A60 60 0 0 1 150.8 88" stroke="#FF6B2B"/><path d="M49.2 112A60 60 0 0 0 166.8 112" stroke="#E04F16"/></g></symbol>
+<symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 22c4.4 0 7-2.8 7-6.5 0-3-2-5.4-3.5-7C14 6.8 13 5 13 2c-3 2-5.5 5-5.5 8.5 0 1 .2 1.9.6 2.7C7.4 12.4 6.6 11.4 6 10c-.6 1.2-1 2.6-1 4C5 19.2 7.6 22 12 22z"/></symbol>
+<symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
+<symbol id="i-panel-right" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
+<symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+<symbol id="i-volume-x" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 6 6M22 9l-6 6"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 3h6l1 7 3 3H5l3-3z"/></symbol>
+<symbol id="i-sticky-note" viewBox="0 0 24 24"><path d="M15 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M15 3v6h6"/><path d="M8 13h8M8 17h5"/></symbol>
+<symbol id="i-bookmark-plus" viewBox="0 0 24 24"><path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/><path d="M12 7v6M9 10h6"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+<symbol id="i-panel-left" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+<symbol id="i-panel-top" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8z"/></symbol>
+<symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+<symbol id="i-smartphone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v13"/><path d="m7 8 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></symbol>
+<symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/></symbol>
+<symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></symbol>
+<symbol id="i-landmark" viewBox="0 0 24 24"><path d="m3 9 9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 21h18M3 18h18"/></symbol>
+</defs><symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path d="m3 3 18 18"/></symbol>
+<symbol id="i-accessibility" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M4 9h16M12 9v5m0 0-3 7m3-7 3 7"/></symbol>
+<symbol id="i-video" viewBox="0 0 24 24"><path d="m16 10 6-3v10l-6-3z"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></symbol>
+<symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></symbol>
+<symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4"/></symbol>
+<symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+<symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></symbol>
+<symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol>
+<symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="i-wind" viewBox="0 0 24 24"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></symbol>
+<symbol id="i-shuffle" viewBox="0 0 24 24"><path d="m18 14 4-4-4-4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h4l10-12h6"/><path d="M2 6h4l2.5 3"/><path d="m13.5 15 2.5 3h6"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol>
+<symbol id="i-menu-lines" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+<symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+</svg>
+
+<!-- Layered ember-dusk wallpaper: small low sun, hill silhouettes,
+     warm charcoal sky (no flat disc, no purple). Pure CSS/SVG. -->
+<div class="wallpaper" aria-hidden="true">
+  <svg class="hills" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" focusable="false">
+    <circle class="sun-halo" cx="1040" cy="585" r="96"/>
+    <circle class="sun" cx="1040" cy="585" r="34"/>
+    <path class="hill h1" d="M0 560 C240 470 420 610 700 545 C980 480 1180 590 1440 520 L1440 900 L0 900 Z"/>
+    <path class="hill h2" d="M0 640 C260 560 520 690 820 620 C1080 560 1260 660 1440 610 L1440 900 L0 900 Z"/>
+    <path class="hill h3" d="M0 730 C300 655 560 770 900 705 C1150 658 1300 735 1440 700 L1440 900 L0 900 Z"/>
+    <path class="hill h4" d="M0 815 C340 750 700 845 1040 795 C1240 766 1360 805 1440 790 L1440 900 L0 900 Z"/>
+  </svg>
+</div>
+
+<header class="chrome glass" id="chrome">
+  <div class="tabstrip-row">
+    <span class="brand-mark" aria-hidden="true" title="Oxide"><img src="assets/oxide-icon.png" alt="" width="22" height="22"></span>
+    <nav class="spaces-bar" id="spaces-bar" aria-label="Spaces"></nav>
+    <span class="strip-divider" aria-hidden="true"></span>
+    <button class="icon-btn strip-scroll" id="tabs-scroll-left" title="Scroll tabs left" aria-label="Scroll tabs left" hidden><svg class="icon"><use href="#i-chevron-left"/></svg></button>
+    <div class="tabstrip" id="tabstrip" role="tablist" aria-label="Tabs"></div>
+    <button class="icon-btn strip-scroll" id="tabs-scroll-right" title="Scroll tabs right" aria-label="Scroll tabs right" hidden><svg class="icon"><use href="#i-chevron-right"/></svg></button>
+    <span class="tab-count" id="tab-count" aria-hidden="true" hidden></span>
+    <button class="icon-btn" id="new-tab" title="New tab (Ctrl+T)" aria-label="New tab"><svg class="icon"><use href="#i-plus"/></svg></button>
+    <button class="icon-btn" id="tab-layout-btn" title="Vertical tabs" aria-label="Vertical tabs" aria-pressed="false"><svg class="icon"><use href="#i-panel-left"/></svg></button>
+    <span class="demo-badge" id="demo-badge" hidden>Demo data — no Oxide bridge</span>
+    <span class="window-drag" aria-hidden="true"></span>
+    <div class="window-controls" role="group" aria-label="Window">
+      <button class="win-btn" data-act="window-minimize" title="Minimize" aria-label="Minimize window"><svg class="icon"><use href="#i-minus"/></svg></button>
+      <button class="win-btn" data-act="window-maximize" id="window-maximize-btn" title="Maximize" aria-label="Maximize window"><svg class="icon"><use href="#i-square"/></svg></button>
+      <button class="win-btn win-close" data-act="window-close" title="Close" aria-label="Close window"><svg class="icon"><use href="#i-x"/></svg></button>
+    </div>
+  </div>
+  <nav class="toolbar" aria-label="Browser">
+    <button class="icon-btn" data-act="back" id="back-btn" title="Back" aria-label="Back"><svg class="icon"><use href="#i-arrow-left"/></svg></button>
+    <button class="icon-btn" data-act="forward" id="forward-btn" title="Forward" aria-label="Forward"><svg class="icon"><use href="#i-arrow-right"/></svg></button>
+    <button class="icon-btn" data-act="reload" id="reload-btn" title="Reload" aria-label="Reload"><svg class="icon"><use href="#i-rotate-cw"/></svg></button>
+    <button class="icon-btn" data-act="home" id="home-btn" title="Home" aria-label="Home"><svg class="icon"><use href="#i-home"/></svg></button>
+    <div class="omnibox" id="omnibox-wrap">
+      <button class="shield-btn" id="shield-btn" hidden title="Oxide Shield" aria-label="Oxide Shield" aria-haspopup="dialog" aria-controls="shield-pop" aria-expanded="false">
+        <svg class="icon icon-sm"><use href="#i-shield"/></svg><span id="shield-count" aria-hidden="true">0</span>
+      </button>
+      <span class="omni-state" id="omni-state" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-search"/></svg></span>
+      <span class="omni-insecure" id="omni-insecure" hidden>Not secure</span>
+      <input id="omnibox" type="text" placeholder="Search or type a URL  (Ctrl+L)" autocomplete="off" spellcheck="false" aria-label="Address and search" role="combobox" aria-expanded="false" aria-controls="omni-suggest" aria-autocomplete="list" aria-activedescendant="">
+      <button class="omni-btn" data-act="reader" hidden title="Reader view" aria-label="Reader view"><svg class="icon icon-sm"><use href="#i-book-open"/></svg></button>
+      <button class="omni-btn" data-act="translate" hidden title="Translate this page" aria-label="Translate this page"><svg class="icon icon-sm"><use href="#i-languages"/></svg></button>
+      <button class="vault-autofill-btn" id="vault-autofill-btn" type="button" hidden title="Autofill from vault" aria-label="Autofill from vault"><svg class="icon icon-sm"><use href="#i-key"/></svg></button>
+      <button class="zoom-chip" id="zoom-chip" title="Zoom — click to reset to 100%" aria-label="Reset zoom to 100 percent" hidden>100%</button>
+      <button class="omni-btn" id="share-btn" hidden title="Share this page" aria-label="Share this page" aria-haspopup="dialog" aria-controls="share-pop" aria-expanded="false"><svg class="icon icon-sm"><use href="#i-share"/></svg></button>
+      <button class="star-btn" id="bookmark-star" hidden title="Bookmark this page" aria-label="Bookmark this page" aria-pressed="false"><svg class="icon icon-sm"><use href="#i-bookmark"/></svg></button>
+      <div class="omni-suggest glass pop" id="omni-suggest" hidden role="listbox" aria-label="Switch to an open tab"></div>
+    </div>
+    <button class="icon-btn" data-act="palette" title="Command palette (Ctrl+K)" aria-label="Command palette"><svg class="icon"><use href="#i-command"/></svg></button>
+    <span class="toolbar-divider" aria-hidden="true"></span>
+    <span id="pinned-extensions" class="pinned-extensions" aria-label="Pinned extensions"></span>
+    <button class="icon-btn" data-act="extensions" id="extensions-btn" title="Extensions" aria-label="Extensions" aria-haspopup="dialog" aria-controls="ext-toolbar-pop" aria-expanded="false"><svg class="icon"><use href="#i-puzzle"/></svg></button>
+    <button class="icon-btn" data-act="media-controls" id="media-controls-btn" title="Media controls" aria-label="Media controls" aria-haspopup="dialog" aria-controls="media-controls-pop" aria-expanded="false" hidden><svg class="icon"><use href="#i-music"/></svg></button>
+    <button class="icon-btn" data-act="split" id="split-btn" title="Split view with another tab (Ctrl+\)" aria-label="Split view" aria-pressed="false"><svg class="icon"><use href="#i-columns"/></svg></button>
+    <button class="icon-btn split-ratio-btn" data-act="split-ratio" id="split-ratio-btn" title="Split ratio" aria-label="Adjust split ratio" aria-haspopup="dialog" aria-controls="split-pop" aria-expanded="false" hidden><svg class="icon icon-sm"><use href="#i-sliders"/></svg><span id="split-ratio-label">50%</span></button>
+    <button class="icon-btn badge-btn" data-act="media" id="media-btn" title="Download media on this page" aria-label="Download media on this page" aria-haspopup="dialog" aria-controls="media-pop" aria-expanded="false"><svg class="icon"><use href="#i-film"/></svg><span class="badge" id="media-badge" aria-hidden="true" hidden>0</span></button>
+    <button class="icon-btn badge-btn" data-act="downloads" id="downloads-btn" title="Downloads (Ctrl+J)" aria-label="Downloads" aria-haspopup="dialog" aria-controls="downloads-pop" aria-expanded="false"><svg class="icon"><use href="#i-download"/></svg><span class="badge" id="downloads-badge" aria-hidden="true" hidden>0</span></button>
+    <button class="icon-btn" data-act="private" title="New private window (Ctrl+Shift+N)" aria-label="New private window"><svg class="icon"><use href="#i-eye"/></svg></button>
+    <button class="icon-btn" data-act="sidepanel" id="side-panel-btn" title="Side panel (Ctrl+Shift+S)" aria-label="Side panel" aria-pressed="false" aria-controls="side-panel"><svg class="icon"><use href="#i-panel-right"/></svg></button>
+    <button class="icon-btn profile-btn" data-act="profile" id="profile-btn" title="Profile" aria-label="Profile" aria-haspopup="dialog" aria-controls="profile-pop" aria-expanded="false"><svg class="icon"><use href="#i-user"/></svg></button>
+    <button class="icon-btn" data-act="menu" id="menu-btn" title="Menu" aria-label="Menu" aria-haspopup="menu" aria-controls="menu-pop" aria-expanded="false"><svg class="icon"><use href="#i-ellipsis"/></svg></button>
+  </nav>
+
+  <nav class="bookmarks-bar" id="bookmarks-bar" aria-label="Bookmarks bar" hidden></nav>
+  <div class="find-bar glass" id="find-bar" hidden role="search" aria-label="Find in page">
+    <svg class="icon icon-sm"><use href="#i-search"/></svg>
+    <input id="find-input" type="text" placeholder="Find in page" aria-label="Find in page" autocomplete="off" spellcheck="false">
+    <span class="find-count muted small" id="find-count" aria-live="polite"></span>
+    <button class="icon-btn" id="find-prev" title="Previous match (Shift+Enter)" aria-label="Previous match"><svg class="icon icon-sm"><use href="#i-chevron-left"/></svg></button>
+    <button class="icon-btn" id="find-next" title="Next match (Enter)" aria-label="Next match"><svg class="icon icon-sm"><use href="#i-chevron-right"/></svg></button>
+    <button class="icon-btn" id="find-close" title="Close find bar (Esc)" aria-label="Close find bar"><svg class="icon icon-sm"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="shield-pop glass pop" id="shield-pop" hidden role="dialog" aria-label="Oxide Shield">
+    <h3><svg class="icon icon-sm"><use href="#i-shield"/></svg> Oxide Shield</h3>
+    <p class="shield-site" id="shield-site">This site</p>
+    <p class="muted small" id="shield-site-status">Shields are up for this site.</p>
+    <div class="shield-count"><strong id="shield-blocked">0</strong>
+      <span>trackers &amp; ads blocked on this tab</span></div>
+    <div class="row" id="shield-breakdown-row" hidden><span>Breakdown</span>
+      <span class="muted small" id="shield-breakdown"></span></div>
+    <div class="row" id="shield-week-row" hidden><span>Blocked this week</span>
+      <strong id="shield-week">—</strong></div>
+    <div class="row"><span>Protection level</span>
+      <span class="seg" id="shield-level" role="group" aria-label="Shield protection level">
+        <button aria-pressed="false" data-level="standard" class="on">Standard</button><button aria-pressed="false" data-level="aggressive">Aggressive</button>
+      </span>
+    </div>
+    <p class="muted small" id="shield-level-note"></p>
+    <label class="row"><span>Shields on this site<small class="muted block">Turning this off reloads the site without blocking.</small></span>
+      <input type="checkbox" id="shield-site-toggle" checked></label>
+    <label class="row"><span>uBlock Origin by default<small class="muted block">Installed and enabled for new profiles; turn off to rely on Shield alone.</small></span>
+      <input type="checkbox" id="shield-ublock-toggle" checked></label>
+    <p class="muted small" id="shield-ublock-status" role="status"></p>
+    <div class="row"><span>Filter lists</span>
+      <span class="muted small" id="shield-lists-pop">—</span></div>
+    <h3 style="margin-top:12px">Filter lists</h3><div id="shield-list-toggles-pop"></div>
+    <div class="preset-row"><button class="btn ghost" id="shield-settings-btn">Shield settings…</button></div>
+  </div>
+
+  <div class="downloads-pop glass pop" id="downloads-pop" hidden role="dialog" aria-label="Downloads">
+    <div class="downloads-pop-head">
+      <h3><svg class="icon icon-sm"><use href="#i-download"/></svg> Downloads</h3>
+      <button class="icon-btn" id="downloads-pop-close" title="Close downloads" aria-label="Close downloads"><svg class="icon icon-sm"><use href="#i-x"/></svg></button>
+    </div>
+    <div id="downloads-pop-list"></div>
+    <div class="preset-row downloads-pop-foot">
+      <button class="btn ghost" id="downloads-pop-clear">Clear completed</button>
+      <button class="btn primary" id="downloads-pop-open">All downloads</button>
+    </div>
+  </div>
+
+  <div class="media-pop glass pop" id="media-pop" hidden role="dialog" aria-label="Download media on this page">
+    <div class="pop-head">
+      <h3><svg class="icon icon-sm"><use href="#i-film"/></svg> Media on this page</h3>
+      <button class="icon-btn" id="media-pop-close" title="Close media" aria-label="Close media"><svg class="icon icon-sm"><use href="#i-x"/></svg></button>
+    </div>
+    <div id="media-pop-list"></div>
+    <div class="preset-row"><button class="btn ghost" id="media-pop-open">Open media panel</button></div>
+  </div>
+
+  <div class="menu-pop glass pop ext-toolbar-pop" id="ext-toolbar-pop" hidden role="dialog" aria-label="Extensions"></div>
+  <div class="menu-pop glass pop media-controls-pop" id="media-controls-pop" hidden role="dialog" aria-label="Media controls"></div>
+  <div class="menu-pop glass pop profile-pop" id="profile-pop" hidden role="dialog" aria-label="Profiles"></div>
+  <div class="menu-pop glass pop" id="menu-pop" hidden role="menu" aria-label="Oxide menu"></div>
+  <div class="group-pop glass pop" id="group-pop" hidden role="dialog" aria-label="Edit tab group"></div>
+  <div class="split-pop glass pop" id="split-pop" hidden role="dialog" aria-label="Split view ratio"></div>
+  <div class="menu-pop glass pop tab-pop" id="tab-pop" hidden role="menu" aria-label="Tab actions"></div>
+  <div class="menu-pop glass pop ctx-pop" id="ctx-pop" hidden role="menu" aria-label="Context menu"></div>
+  <div class="share-pop glass pop" id="share-pop" hidden role="dialog" aria-label="Share this page">
+    <div class="pop-head"><h3><svg class="icon icon-sm"><use href="#i-share"/></svg> Share</h3>
+      <button class="icon-btn" id="share-close" title="Close share" aria-label="Close share"><svg class="icon icon-sm"><use href="#i-x"/></svg></button></div>
+    <div class="qr-wrap"><canvas id="qr-canvas" width="264" height="264" role="img" aria-label="QR code for this page"></canvas></div>
+    <p class="muted small qr-note" id="qr-note">Scan with your phone camera to open this page.</p>
+    <input id="share-url" type="text" spellcheck="false" aria-label="Link to share">
+    <div class="preset-row">
+      <button class="btn primary" id="qr-download"><svg class="icon icon-sm"><use href="#i-download"/></svg> Download QR</button>
+      <button class="btn" id="qr-copy"><svg class="icon icon-sm"><use href="#i-copy"/></svg> Copy QR</button>
+      <button class="btn" id="share-copy-link"><svg class="icon icon-sm"><use href="#i-link"/></svg> Copy link</button>
+      <button class="btn" id="share-send-device"><svg class="icon icon-sm"><use href="#i-send"/></svg> Send to device</button>
+    </div>
+  </div>
+  <div class="shield-pop glass pop burn-pop" id="burn-pop" hidden role="dialog" aria-label="Burn browsing data">
+    <h3><svg class="icon icon-sm"><use href="#i-flame"/></svg> Burn browsing data</h3>
+    <p class="muted small">Clears data on this device only. Bookmarks, vault and settings are kept. Private windows are never recorded.</p>
+    <label class="row"><span>History</span><input type="checkbox" id="burn-history" checked></label>
+    <label class="row"><span>Cookies &amp; site data</span><input type="checkbox" id="burn-cookies" checked></label>
+    <label class="row"><span>Cache</span><input type="checkbox" id="burn-cache" checked></label>
+    <label class="row"><span>Download list</span><input type="checkbox" id="burn-downloads"></label>
+    <div class="preset-row"><button class="btn ghost" id="burn-cancel">Cancel</button>
+    <button class="btn danger" id="burn-confirm">Burn now</button></div>
+  </div>
+</header>
+
+<!-- Site permission prompt: rendered by app.js only when the core pushes
+     state.permissionPrompt; absent state = no banner, nothing faked. -->
+<section class="permission-banner glass" id="permission-banner" hidden
+         role="alertdialog" aria-modal="false" tabindex="-1"
+         aria-labelledby="permission-title" aria-describedby="permission-desc">
+  <div class="perm-main">
+    <span class="perm-icon" aria-hidden="true"><svg class="icon"><use href="#i-shield" id="permission-icon-use"/></svg></span>
+    <div class="perm-text">
+      <h2 id="permission-title">Site permission</h2>
+      <p class="muted" id="permission-desc"></p>
+    </div>
+  </div>
+  <div class="perm-actions">
+    <label class="perm-remember"><input type="checkbox" id="permission-remember">
+      <span>Remember this choice for this site</span></label>
+    <button class="btn" id="permission-block" type="button">Block</button>
+    <button class="btn primary" id="permission-allow" type="button">Allow</button>
+  </div>
+</section>
+
+<!-- Web Store install prompt: Oxide's own permission dialog for the
+     in-tab store install (state.pendingExtension from the core). -->
+<section class="permission-banner glass" id="ext-install-banner" hidden
+         role="alertdialog" aria-modal="false" tabindex="-1"
+         aria-labelledby="ext-install-title" aria-describedby="ext-install-desc">
+  <div class="perm-main">
+    <span class="perm-icon entity-icon" id="ext-install-icon" aria-hidden="true"><svg class="icon"><use href="#i-puzzle"/></svg></span>
+    <div class="perm-text">
+      <h2 id="ext-install-title">Add extension?</h2>
+      <p class="muted" id="ext-install-desc"></p>
+      <ul class="muted" id="ext-install-perms" style="margin:6px 0 0;padding-left:18px"></ul>
+    </div>
+  </div>
+  <div class="perm-actions">
+    <button class="btn" id="ext-install-cancel" type="button">Cancel</button>
+    <button class="btn primary" id="ext-install-confirm" type="button">Add to Oxide</button>
+  </div>
+</section>
+
+<!-- Standard Home -->
+<main class="home" id="home">
+  <div class="home-stage">
+  <button type="button" class="weather-pill glass" id="weather-pill" hidden></button>
+  <section class="hero" aria-label="Home">
+    <div class="clock" id="clock">--:--</div>
+    <p class="greeting" id="greeting">Your browser, your rules.</p>
+    <p class="home-date" id="home-date"></p>
+    <form class="search glass" id="home-search">
+      <img class="search-logo" src="assets/oxide-icon.png" alt="" aria-hidden="true">
+      <input type="text" id="home-search-input" placeholder="Search or enter address" aria-label="Search or enter address" autocomplete="off">
+      <button type="button" class="search-tool" id="home-search-mic" title="Voice search" aria-label="Voice search"><svg class="icon"><use href="#i-mic"/></svg></button>
+      <button type="button" class="search-tool" id="home-search-scan" title="Scan a QR code" aria-label="Scan a QR code"><svg class="icon"><use href="#i-scan"/></svg></button>
+      <button type="submit" aria-label="Search"><svg class="icon icon-sm"><use href="#i-arrow-right"/></svg></button>
+    </form>
+    <div class="tiles" id="tiles" role="group" aria-label="Pinned shortcuts"></div>
+    <form class="shortcut-add-form" id="shortcut-add-form" hidden>
+      <input type="text" id="shortcut-add-name" placeholder="Name" aria-label="Shortcut name" maxlength="40">
+      <input type="text" id="shortcut-add-url" placeholder="example.com" aria-label="Shortcut address" spellcheck="false">
+      <button class="btn primary" type="submit">Pin shortcut</button>
+      <button class="btn ghost" type="button" id="shortcut-add-cancel">Cancel</button>
+    </form>
+    <section class="top-sites" id="top-sites" aria-label="Top sites"></section>
+  </section>
+  <aside class="widgets" aria-label="Home widgets">
+    <article class="widget glass concept-widget" id="widget-weather">
+      <div class="cw-head"><h3>Weather</h3><svg class="icon cw-head-icon" aria-hidden="true"><use href="#i-moon"/></svg></div>
+      <div class="cw-temp" id="weather-temp">—</div>
+      <p class="cw-cond" id="weather-cond">Weather is off</p>
+      <div class="cw-chart" id="weather-chart" role="img" aria-label="Hourly temperature"></div>
+      <div class="cw-hours" id="weather-hours"></div>
+      <div class="cw-foot">
+        <span class="cw-place"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wind"/></svg><span id="weather-place">No location</span></span>
+        <span id="weather-hilo"></span>
+        <button type="button" class="cw-add-location" id="weather-add-location" hidden>Add location</button>
+      </div>
+    </article>
+    <article class="widget glass concept-widget" id="widget-focus">
+      <div class="cw-head"><h3>Focus</h3><span class="cw-head-badge"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-target"/></svg></span></div>
+      <div class="focus-top">
+        <div class="focus-ring" id="focus-ring" role="img" aria-label="Focus progress">
+          <svg viewBox="0 0 84 84" aria-hidden="true"><circle class="ring-track" cx="42" cy="42" r="36"/><circle class="ring-fill" id="focus-ring-fill" cx="42" cy="42" r="36"/></svg>
+          <span id="focus-pct">0%</span>
+        </div>
+        <div class="focus-meta">
+          <p class="focus-session" id="focus-session">Deep work session</p>
+          <p class="focus-today" id="focus-today">0m focused today</p>
+          <div class="focus-actions">
+            <button type="button" class="focus-resume" id="focus-resume"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-play"/></svg><span>Resume</span></button>
+            <button type="button" class="focus-newtask" id="focus-newtask"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>New task</button>
+          </div>
+        </div>
+      </div>
+      <div class="focus-tasks" id="focus-tasks"></div>
+      <form class="focus-add" id="focus-add-form" hidden>
+        <input type="text" id="focus-add-input" placeholder="New task" aria-label="New task" maxlength="80">
+        <button type="submit" class="btn primary">Add</button>
+      </form>
+    </article>
+    <article class="widget glass concept-widget" id="widget-nowplaying">
+      <div class="cw-head"><h3>Now Playing</h3><button type="button" class="cw-menu" id="nowplaying-menu" title="Media controls" aria-label="Media controls"><svg class="icon" aria-hidden="true"><use href="#i-menu-lines"/></svg></button></div>
+      <span class="np-thumb" id="np-thumb" aria-hidden="true"><img id="np-art" alt="" hidden><svg class="icon" id="np-thumb-icon"><use href="#i-music"/></svg></span>
+      <p class="np-title" id="np-title">Nothing playing</p>
+      <p class="np-artist" id="np-artist">Media from your tabs will appear here</p>
+      <input type="range" class="np-seek" id="np-seek" min="0" max="0" step="1" value="0"
+        aria-label="Seek" disabled>
+      <div class="np-times"><span id="np-pos">0:00</span><span id="np-dur">0:00</span></div>
+      <div class="np-controls">
+        <button type="button" id="np-shuffle" title="Shuffle" aria-label="Shuffle"><svg class="icon"><use href="#i-shuffle"/></svg></button>
+        <button type="button" id="np-prev" title="Previous" aria-label="Previous track"><svg class="icon"><use href="#i-skip-back"/></svg></button>
+        <button type="button" class="np-play" id="np-play" title="Play" aria-label="Play"><svg class="icon"><use href="#i-play"/></svg></button>
+        <button type="button" id="np-next" title="Next" aria-label="Next track"><svg class="icon"><use href="#i-skip-forward"/></svg></button>
+        <button type="button" id="np-heart" title="Like" aria-label="Like" aria-pressed="false"><svg class="icon"><use href="#i-heart"/></svg></button>
+      </div>
+    </article>
+  </aside>
+  <nav class="home-dock glass" aria-label="Home">
+    <button type="button" class="dock-active" id="home-shield-btn"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-shield"/></svg>Shield</button>
+    <span class="dock-divider" aria-hidden="true"></span>
+    <button type="button" id="home-widgets-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="home-customize"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-grid"/></svg>Widgets</button>
+    <button type="button" data-open="bookmarks"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-bookmark"/></svg>Bookmarks</button>
+    <button type="button" data-open="history"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-history"/></svg>History</button>
+    <button type="button" id="home-customize-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="home-customize"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"/></svg>Customize</button>
+  </nav>
+  <section class="home-customize glass" id="home-customize" role="dialog"
+    aria-label="Customize Home" hidden>
+    <div class="pop-head"><h3><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg>Wallpaper</h3>
+      <button class="icon-btn" id="home-customize-close" type="button" aria-label="Close Customize Home"><svg class="icon"><use href="#i-x"/></svg></button></div>
+    <div class="wallpaper-grid" id="wallpaper-grid" role="group" aria-label="Home wallpaper"></div>
+    <div class="wallpaper-actions" id="wallpaper-actions"></div>
+    <p class="muted small">Your own photo stays in this profile on this device — never uploaded.</p>
+    <h3 class="home-customize-sub">Show on Home</h3>
+    <div id="home-widget-toggles"></div>
+    <h3 class="home-customize-sub">Weather</h3>
+    <label class="home-widget-toggle"><span>Location label</span>
+      <input type="text" id="weather-location-input" placeholder="e.g. your town" maxlength="40" aria-label="Weather location label"></label>
+    <p class="muted small">Oxide makes no weather requests and has no weather source connected, so the Weather card stays honest instead of inventing a forecast. The label is stored on this device only.</p>
+    <h3 class="home-customize-sub">Shortcuts</h3>
+    <p class="muted small">Use the + tile on Home to add a shortcut; hover a shortcut to edit or unpin it. Everything here is saved on this device only.</p>
+  </section>
+  </div>
+</main>
+
+<!-- Private home -->
+<main class="private-home" id="private-home" hidden>
+  <section class="private-card glass">
+    <div class="private-icon" aria-hidden="true"><svg class="icon icon-lg"><use href="#i-eye"/></svg></div>
+    <h1>Private browsing</h1>
+    <p class="muted">Pages you visit in a private window are not saved to history,
+      and cookies and site data from this window are cleared when you close it.</p>
+    <form class="search glass" id="private-search">
+      <svg class="icon search-icon" aria-hidden="true"><use href="#i-search"/></svg>
+      <input type="text" id="private-search-input" placeholder="Search privately" aria-label="Search privately" autocomplete="off">
+      <button type="submit" aria-label="Search"><svg class="icon icon-sm"><use href="#i-arrow-right"/></svg></button>
+    </form>
+    <div class="private-notes">
+      <div><strong>Not saved</strong><span>History, searches, cookies and site data from this window.</span></div>
+      <div><strong>Still saved</strong><span>Bookmarks you add and files you download stay on this device.</span></div>
+      <div><strong>Not hidden</strong><span>Your network and the sites you visit can still see your IP address. Private browsing is not anonymity.</span></div>
+    </div>
+  </section>
+</main>
+
+<!-- Web page placeholder (product: sibling CEF view occupies this area) -->
+<section class="page" id="page" hidden>
+  <div class="page-placeholder">
+    <h2 id="page-title" tabindex="-1">Page</h2>
+    <p class="muted" id="page-url"></p>
+    <p>Web content renders here in the CEF view (Phase 1 wiring).</p>
+  </div>
+</section>
+
+<!-- Internal screens. Panels overlay the content area; tabs and the
+     active page are untouched, so closing a panel returns to the page. -->
+<section class="panel" id="panel" hidden role="dialog" aria-modal="false" aria-labelledby="panel-title">
+  <div class="panel-head">
+    <h2 id="panel-title" tabindex="-1">Panel</h2>
+    <button class="icon-btn" id="panel-close" aria-label="Close panel" title="Close (Esc)"><svg class="icon"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="panel-body">
+
+    <div class="screen" id="screen-history" hidden>
+      <div class="screen-tools">
+        <input type="search" id="history-search" placeholder="Search history" aria-label="Search history">
+        <button class="btn danger-ghost" id="history-clear">Clear all history</button>
+      </div>
+      <p class="muted small">History is stored only on this device. Private windows are never recorded here.</p>
+      <div id="history-list"></div>
+    </div>
+
+    <div class="screen" id="screen-bookmarks" hidden>
+      <div class="screen-tools">
+        <input type="search" id="bookmarks-search" placeholder="Search bookmarks" aria-label="Search bookmarks">
+        <button class="btn" id="bookmark-add-current">Bookmark current page</button>
+      </div>
+      <div class="chips" id="bookmark-folders" role="group" aria-label="Bookmark folders"></div>
+      <div id="bookmarks-list"></div>
+    </div>
+
+    <div class="screen" id="screen-downloads" hidden>
+      <div class="screen-tools">
+        <span class="muted small">Files are saved on this device.</span>
+        <button class="btn ghost" id="downloads-clear">Clear completed</button>
+      </div>
+      <article class="note-card">
+        <h3><svg class="icon icon-sm"><use href="#i-download"/></svg> Getrix handoff</h3>
+        <p class="muted">Downloads can be handed to <strong>Getrix</strong>, the Oxide download
+          manager, for pause/resume and faster multi-connection transfers. Turn it on in
+          Settings → Downloads, or send a single file with “Send to Getrix” below. If Getrix
+          is not installed or not running, Oxide downloads the file itself — nothing is
+          uploaded anywhere either way.</p>
+        <label class="row"><span>Send new downloads to Getrix</span>
+          <input type="checkbox" id="downloads-getrix-toggle"></label>
+      </article>
+      <div id="downloads-full-list"></div>
+    </div>
+
+    <div class="screen chrome-settings" id="screen-settings" hidden>
+      <div class="chrome-page-head">
+        <h2><svg class="icon"><use href="#i-settings"/></svg> Settings</h2>
+        <label class="chrome-search"><svg class="icon icon-sm"><use href="#i-search"/></svg>
+          <input type="search" id="settings-search" placeholder="Search settings" aria-label="Search settings"></label>
+        <span class="chrome-head-spacer"></span>
+      </div>
+      <div class="settings-grid">
+        <nav class="settings-nav" aria-label="Settings sections">
+          <button data-scroll="set-you" aria-label="You &amp; Oxide" title="You &amp; Oxide"><svg class="icon icon-sm"><use href="#i-user"/></svg><span class="settings-nav-label">You &amp; Oxide</span></button>
+          <button data-scroll="set-passwords" aria-label="Autofill and passwords" title="Autofill and passwords"><svg class="icon icon-sm"><use href="#i-key"/></svg><span class="settings-nav-label">Autofill and passwords</span></button>
+          <button data-scroll="set-privacy" aria-label="Privacy and security" title="Privacy and security"><svg class="icon icon-sm"><use href="#i-shield"/></svg><span class="settings-nav-label">Privacy and security</span></button>
+          <button data-scroll="set-performance" aria-label="Performance" title="Performance"><svg class="icon icon-sm"><use href="#i-gauge"/></svg><span class="settings-nav-label">Performance</span></button>
+          <button data-scroll="set-appearance" aria-label="Appearance" title="Appearance"><svg class="icon icon-sm"><use href="#i-palette"/></svg><span class="settings-nav-label">Appearance</span></button>
+          <button data-scroll="set-search-section" aria-label="Search engine" title="Search engine"><svg class="icon icon-sm"><use href="#i-search"/></svg><span class="settings-nav-label">Search engine</span></button>
+          <button data-scroll="set-general" aria-label="On startup &amp; default browser" title="On startup &amp; default browser"><svg class="icon icon-sm"><use href="#i-home"/></svg><span class="settings-nav-label">On startup &amp; default browser</span></button>
+          <button data-scroll="set-languages" aria-label="Languages" title="Languages"><svg class="icon icon-sm"><use href="#i-languages"/></svg><span class="settings-nav-label">Languages</span></button>
+          <button data-scroll="set-downloads" aria-label="Downloads" title="Downloads"><svg class="icon icon-sm"><use href="#i-download"/></svg><span class="settings-nav-label">Downloads</span></button>
+          <button data-scroll="set-accessibility" aria-label="Accessibility" title="Accessibility"><svg class="icon icon-sm"><use href="#i-accessibility"/></svg><span class="settings-nav-label">Accessibility</span></button>
+          <button data-scroll="set-system" aria-label="System" title="System"><svg class="icon icon-sm"><use href="#i-monitor"/></svg><span class="settings-nav-label">System</span></button>
+          <button data-scroll="set-reset" aria-label="Reset settings" title="Reset settings"><svg class="icon icon-sm"><use href="#i-rotate-cw"/></svg><span class="settings-nav-label">Reset settings</span></button>
+          <button data-scroll="set-extensions" aria-label="Extensions" title="Extensions"><svg class="icon icon-sm"><use href="#i-puzzle"/></svg><span class="settings-nav-label">Extensions</span></button>
+          <button data-scroll="set-about" aria-label="About Oxide" title="About Oxide"><svg class="icon icon-sm"><use href="#i-info"/></svg><span class="settings-nav-label">About Oxide</span></button>
+          <button data-scroll="set-tabs" aria-label="Tabs &amp; navigation" title="Tabs &amp; navigation"><svg class="icon icon-sm"><use href="#i-layers"/></svg><span class="settings-nav-label">Tabs &amp; navigation</span></button>
+          <button data-scroll="set-site" aria-label="Site settings" title="Site settings"><svg class="icon icon-sm"><use href="#i-globe"/></svg><span class="settings-nav-label">Site settings</span></button>
+          <button data-scroll="set-fingerprint" aria-label="Identity Shield" title="Identity Shield"><svg class="icon icon-sm"><use href="#i-eye-off"/></svg><span class="settings-nav-label">Identity Shield</span></button>
+          <button data-scroll="set-translate" aria-label="Translate" title="Translate"><svg class="icon icon-sm"><use href="#i-languages"/></svg><span class="settings-nav-label">Translate</span></button>
+          <button data-scroll="set-sync" aria-label="LAN sync" title="LAN sync"><svg class="icon icon-sm"><use href="#i-wifi"/></svg><span class="settings-nav-label">LAN sync</span></button>
+          <button data-scroll="set-shortcuts" aria-label="Keyboard shortcuts" title="Keyboard shortcuts"><svg class="icon icon-sm"><use href="#i-command"/></svg><span class="settings-nav-label">Keyboard shortcuts</span></button>
+          <button data-scroll="set-data" aria-label="Data &amp; import" title="Data &amp; import"><svg class="icon icon-sm"><use href="#i-folder"/></svg><span class="settings-nav-label">Data &amp; import</span></button>
+        </nav>
+        <div class="settings-main">
+          <article class="card" id="set-you">
+            <h3><svg class="icon" aria-hidden="true"><use href="#i-oxide"/></svg> You &amp; Oxide</h3>
+            <div class="row"><span>Local profile<small class="muted block" id="profile-status">No account. Profiles are separate local folders — history, bookmarks, extensions and settings stay apart, and nothing syncs to a server.</small></span>
+              <span class="pill muted-pill" id="profile-current">Default</span></div>
+            <div id="profile-list"></div>
+            <form class="inline-form" id="profile-create-form">
+              <input type="text" id="profile-name" maxlength="40" placeholder="New profile name — e.g. Work, Personal" aria-label="New profile name">
+              <button class="btn" type="submit">Add profile</button>
+            </form>
+            <div class="row"><span>Sync between your devices<small class="muted block">Same-Wi-Fi LAN sync with a 24-word phrase. No Oxide account, no server.</small></span>
+              <button class="btn" data-scroll-to="set-sync">LAN sync…</button></div>
+            <div class="row"><span>Import bookmarks and settings</span>
+              <button class="btn" data-open="import">Import…</button></div>
+          </article>
+
+          <article class="card" id="set-general">
+            <h3>On startup &amp; default browser</h3>
+            <label class="row"><span>On startup</span>
+              <select id="set-startup">
+                <option value="home">Open Home</option>
+                <option value="restore">Restore previous session</option>
+              </select></label>
+            <label class="row"><span>Homepage</span>
+              <input type="text" id="set-homepage" spellcheck="false" aria-label="Homepage"></label>
+            <label class="row"><span>Show Home button</span>
+              <input type="checkbox" id="set-home-button"></label>
+            <label class="row"><span>Check if Oxide is the default browser<small class="muted block">Oxide never changes the OS default without your click.</small></span>
+              <input type="checkbox" data-set="checkDefaultBrowser"></label>
+            <div class="row default-browser-row"><span>Default browser<small class="muted block" id="default-browser-status" role="status">Not reported by this build yet.</small></span>
+              <button class="btn" id="default-browser-btn" type="button">Make Oxide default</button></div>
+            <label class="row"><span>Language</span>
+              <select data-set="language"><option value="en">English</option><option value="ar">Arabic</option><option value="ur">Urdu</option><option value="es">Spanish</option><option value="fr">French</option><option value="de">German</option></select></label>
+          </article>
+
+          <article class="card" id="set-search-section">
+            <h3>Search engine</h3>
+            <label class="row"><span>Search engine</span>
+              <select data-set="searchEngine"><option value="duckduckgo">DuckDuckGo</option><option value="brave">Brave Search</option><option value="startpage">Startpage</option><option value="searxng">SearXNG</option><option value="google">Google</option><option value="bing">Bing</option><option value="custom">Custom…</option></select></label>
+            <label class="row"><span>Custom search URL<small class="muted block">Use %s where the query goes. Only used when Custom is selected.</small></span>
+              <input type="text" data-set="customSearchUrl" spellcheck="false" placeholder="https://example.com/search?q=%s"></label>
+            <label class="row"><span>Address-bar suggestions<small class="muted block">Local only: your open tabs, bookmarks and history on this device. Nothing is sent to a search engine while you type. Never in private tabs.</small></span>
+              <input type="checkbox" data-set="searchSuggestions"></label>
+          </article>
+
+          <article class="card" id="set-performance">
+            <h3>Performance</h3>
+            <p class="muted small">Oxide optimises without sleeping your tabs by default. Memory use per tab is in the task manager (menu → Task manager).</p>
+            <label class="row"><span>Memory saver — sleep inactive tabs<small class="muted block">Off by default (your choice). Sleeping tabs reload when you return to them.</small></span>
+              <input type="checkbox" data-set="tabSleeping"></label>
+            <label class="row"><span>Sleep after (minutes)</span>
+              <input type="number" data-set="tabSleepAfterMinutes" data-num="1"></label>
+            <label class="row"><span>Preload pages for faster browsing<small class="muted block">DNS prefetch and prerender of likely next pages. Off in private/Tor tabs.</small></span>
+              <input type="checkbox" data-set="preloadPages" checked></label>
+            <label class="row"><span>Energy saver<small class="muted block">Reduces background activity and animation when on battery.</small></span>
+              <input type="checkbox" data-set="energySaver"></label>
+          </article>
+
+          <article class="card" id="set-appearance">
+            <h3>Appearance</h3>
+            <div class="row"><span>Theme</span>
+              <span class="seg" id="set-theme" role="group" aria-label="Theme">
+                <button aria-pressed="false" data-theme-choice="dark">Dark</button><button aria-pressed="false" data-theme-choice="light">Light</button><button aria-pressed="false" data-theme-choice="system">System</button>
+              </span></div>
+            <div class="row"><span>Tab layout<small class="muted block">Vertical tabs put the tab strip in a left rail; narrow windows collapse it to icons.</small></span>
+              <span class="seg" id="set-tab-layout" role="group" aria-label="Tab layout">
+                <button aria-pressed="false" data-tab-layout="top">Top</button><button aria-pressed="false" data-tab-layout="vertical">Vertical</button>
+              </span></div>
+            <label class="row"><span>Amber glass intensity<small class="muted block">Glass on floating chrome only; content stays solid for readability.</small></span>
+              <select data-set="glassIntensity"><option value="solid">Solid</option><option value="subtle">Subtle</option><option value="vivid">Vivid</option></select></label>
+            <label class="row"><span>Show bookmarks bar</span>
+              <input type="checkbox" data-set="showBookmarksBar"></label>
+            <label class="row"><span>Font size</span>
+              <input type="number" data-set="fontSize" data-num="1"></label>
+            <label class="row"><span>Default page zoom (%)</span>
+              <input type="number" data-set="defaultZoom" data-num="1"></label>
+            <div class="row"><span>Toolbar buttons<small class="muted block">Show or hide toolbar buttons. Command palette, split view, download media and private window live in the menu by default — pin any of them back here. The menu button always stays, so nothing can get lost. Saved on this device.</small></span>
+              <button class="btn ghost" id="toolbar-reset" type="button">Reset toolbar</button></div>
+            <div class="toolbar-customise" id="toolbar-customise"></div>
+            <div class="row wallpaper-row"><span>Home wallpaper<small class="muted block">Calm inbuilt scenes, or upload your own photo — stored locally in this profile, never uploaded. Widgets, clock and shortcuts are in Customize on Home.</small></span></div>
+            <div class="wallpaper-grid settings-wallpapers" id="settings-wallpaper-grid" role="group" aria-label="Home wallpaper"></div>
+            <div class="wallpaper-actions" id="settings-wallpaper-actions"></div>
+            <div class="row"><span>Home shortcuts &amp; Top Sites<small class="muted block">Pinned shortcuts live on Home; Top Sites come from your local history only. Reset restores the default pins and un-hides Top Sites.</small></span>
+              <button class="btn ghost" id="ntp-reset" type="button">Reset Home</button></div>
+          </article>
+
+          <article class="card" id="set-tabs">
+            <h3>Tabs &amp; navigation</h3>
+            <p class="muted small">Tab layout is in Appearance above (Top / Vertical). Auto tab sleeping is off by default — Oxide optimises without sleeping your tabs.</p>
+            <label class="row"><span>Warn before closing multiple tabs</span>
+              <input type="checkbox" data-set="warnCloseMultipleTabs"></label>
+            <label class="row"><span>Auto-sleep inactive tabs<small class="muted block">Off by default. Manual sleep is always in the tab menu.</small></span>
+              <input type="checkbox" data-set="tabSleeping"></label>
+            <label class="row"><span>Sleep after (minutes)</span>
+              <input type="number" data-set="tabSleepAfterMinutes" data-num="1"></label>
+          </article>
+
+          <article class="card" id="set-privacy">
+            <h3>Privacy and security</h3>
+            <div class="row"><span>Shield protection</span>
+              <span class="seg" id="set-shield-level" role="group" aria-label="Shield protection level">
+                <button aria-pressed="false" data-level="standard">Standard</button><button aria-pressed="false" data-level="aggressive">Aggressive</button>
+              </span></div>
+            <label class="row"><span>uBlock Origin by default<small class="muted block">On by default. When uBlock is active, Shield stands down so the two engines don't double-block.</small></span>
+              <input type="checkbox" id="set-ublock-default" checked></label>
+            <p class="muted small" id="set-ublock-status" role="status"></p>
+            <label class="row"><span>Block third-party cookies</span>
+              <input type="checkbox" id="set-third-party-cookies"></label>
+            <label class="row"><span>Send Global Privacy Control (Sec-GPC)</span>
+              <input type="checkbox" id="set-gpc"></label>
+            <label class="row"><span>Clear history when Oxide closes</span>
+              <input type="checkbox" id="set-clear-on-exit"></label>
+            <label class="row"><span>HTTPS-only mode<small class="muted block">Upgrades http sites to https (except local/intranet/.onion).</small></span>
+              <input type="checkbox" data-set="httpsOnly"></label>
+            <label class="row"><span>Send “Do Not Track” (DNT)</span>
+              <input type="checkbox" data-set="doNotTrack"></label>
+            <label class="row"><span>Cosmetic filtering &amp; scriptlets<small class="muted block">Hides leftover ad slots. Injection proof on desktop is still owed — see About → known limits.</small></span>
+              <input type="checkbox" data-set="cosmeticFiltering"></label>
+            <label class="row"><span>Auto-reject cookie-consent banners</span>
+              <input type="checkbox" data-set="cookieConsentAutoReject"></label>
+            <label class="row"><span>Phishing protection (local list)<small class="muted block">Local Phishing.Database list, like Android. No browsing data is sent to a safe-browsing service.</small></span>
+              <input type="checkbox" data-set="phishingProtection"></label>
+            <label class="row"><span>Secure DNS (DNS-over-HTTPS)<small class="muted block">Seeded into Chromium profile preferences before startup (CEF refuses live DoH pref changes); provider changes apply fully on next launch.</small></span>
+              <select data-set="dohProvider"><option value="off">Off (system DNS)</option><option value="quad9">Quad9</option><option value="cloudflare">Cloudflare</option><option value="mullvad">Mullvad</option><option value="adguard">AdGuard</option><option value="controld">Control D</option><option value="nextdns">NextDNS</option><option value="google">Google (weakest privacy)</option><option value="custom">Custom…</option></select></label>
+            <label class="row"><span>Custom DoH URL</span>
+              <input type="text" data-set="dohCustomUrl" spellcheck="false" placeholder="https://dns.example/dns-query"></label>
+            <label class="row"><span>Tor prewarm<small class="muted block">Off by default: your network can see Tor use. Real Tor on desktop is still gated on the RDP proof.</small></span>
+              <input type="checkbox" data-set="torPrewarm"></label>
+            <div class="row"><span>Filter lists<small class="muted block">Turn individual Shield lists on or off. Changes apply to new page loads.</small></span></div>
+            <div id="shield-list-toggles-settings"></div>
+            <div class="row"><span>Containers<small class="muted block">Isolated cookies &amp; storage per container (Work, Banking…)</small></span>
+              <button class="btn" data-open="containers">Manage…</button></div>
+            <p class="muted small">No account, no server sync, no telemetry. Your data stays on this device.</p>
+          </article>
+
+          <article class="card" id="set-fingerprint">
+            <h3>Identity Shield</h3>
+            <p class="muted small">Sites see a chosen device, not yours — the same mock section as Oxide on Android. Applies on page reload, in standard and private tabs. Cookies, your IP address, network details and mouse movement are never mocked; use a VPN or Tor for your IP.</p>
+            <label class="row"><span>Identity Shield<small class="muted block">Mock device, screen, graphics, fonts, battery and more. Shield also blocks known fingerprinter scripts.</small></span>
+              <input type="checkbox" data-set="fingerprintProtection"></label>
+            <div class="row"><span>Preset<small class="muted block" id="identity-preset-desc">Balanced mocks device, screen, graphics, fonts and battery. Language and time stay yours.</small></span>
+              <span class="seg" id="set-identity-preset" role="group" aria-label="Identity Shield preset">
+                <button aria-pressed="false" data-identity-preset="balanced">Balanced</button><button aria-pressed="false" data-identity-preset="maximum">Maximum</button><button aria-pressed="false" data-identity-preset="custom">Custom</button>
+              </span></div>
+            <label class="row"><span>Device model<small class="muted block">One consistent identity: system, screen, graphics, processor and memory all describe the same machine. Phone models are here too, like Android.</small></span>
+              <select data-set="identityDeviceId" id="set-identity-device"><option value="windows_laptop">Windows laptop</option><option value="windows_desktop">Windows desktop PC</option><option value="macbook_air">MacBook Air (M2)</option><option value="macbook_pro">MacBook Pro (M3)</option><option value="linux_laptop">Linux laptop</option><option value="chromebook">Chromebook</option><option value="pixel_8">Google Pixel 8 (phone)</option><option value="pixel_7">Google Pixel 7 (phone)</option><option value="galaxy_s24">Samsung Galaxy S24 (phone)</option><option value="galaxy_s23">Samsung Galaxy S23 (phone)</option><option value="galaxy_a54">Samsung Galaxy A54 (phone)</option><option value="redmi_note_13">Xiaomi Redmi Note 13 (phone)</option><option value="oneplus_12">OnePlus 12 (phone)</option><option value="generic_android">Generic Android phone</option></select></label>
+            <label class="row"><span>Mock device model</span>
+              <input type="checkbox" data-set="fpDeviceModel" data-identity-switch="1"></label>
+            <label class="row"><span>Mock screen size<small class="muted block">Only the reported size changes; page layout keeps your real window.</small></span>
+              <input type="checkbox" data-set="fpScreen" data-identity-switch="1"></label>
+            <label class="row"><span>Custom screen width (0 = device)</span>
+              <input type="number" data-set="identityScreenWidth" data-num="1" min="0" max="10000"></label>
+            <label class="row"><span>Custom screen height (0 = device)</span>
+              <input type="number" data-set="identityScreenHeight" data-num="1" min="0" max="10000"></label>
+            <label class="row"><span>Custom pixel ratio (0 = device)</span>
+              <input type="number" data-set="identityScreenDpr" data-num="1" min="0" max="8" step="0.125"></label>
+            <label class="row"><span>Mock language<small class="muted block">Page language, date/number formats and the language sent to sites.</small></span>
+              <input type="checkbox" data-set="fpLanguage" data-identity-switch="1"></label>
+            <label class="row"><span>Language</span>
+              <select data-set="identityLanguage" id="set-identity-language"><option value="en-US">English (United States)</option><option value="en-GB">English (United Kingdom)</option><option value="en-AU">English (Australia)</option><option value="en-CA">English (Canada)</option><option value="en-IN">English (India)</option><option value="en-PK">English (Pakistan)</option><option value="ar-AE">Arabic (UAE)</option><option value="ar-SA">Arabic (Saudi Arabia)</option><option value="ar-EG">Arabic (Egypt)</option><option value="ur-PK">Urdu (Pakistan)</option><option value="hi-IN">Hindi (India)</option><option value="bn-BD">Bengali (Bangladesh)</option><option value="pa-IN">Punjabi (India)</option><option value="ta-IN">Tamil (India)</option><option value="te-IN">Telugu (India)</option><option value="ml-IN">Malayalam (India)</option><option value="mr-IN">Marathi (India)</option><option value="gu-IN">Gujarati (India)</option><option value="kn-IN">Kannada (India)</option><option value="de-DE">German (Germany)</option><option value="fr-FR">French (France)</option><option value="es-ES">Spanish (Spain)</option><option value="es-MX">Spanish (Mexico)</option><option value="pt-BR">Portuguese (Brazil)</option><option value="pt-PT">Portuguese (Portugal)</option><option value="it-IT">Italian (Italy)</option><option value="nl-NL">Dutch (Netherlands)</option><option value="pl-PL">Polish (Poland)</option><option value="ru-RU">Russian (Russia)</option><option value="uk-UA">Ukrainian (Ukraine)</option><option value="tr-TR">Turkish (Türkiye)</option><option value="fa-IR">Persian (Iran)</option><option value="ps-AF">Pashto (Afghanistan)</option><option value="id-ID">Indonesian (Indonesia)</option><option value="ms-MY">Malay (Malaysia)</option><option value="th-TH">Thai (Thailand)</option><option value="vi-VN">Vietnamese (Vietnam)</option><option value="fil-PH">Filipino (Philippines)</option><option value="zh-CN">Chinese (Simplified, China)</option><option value="zh-TW">Chinese (Traditional, Taiwan)</option><option value="zh-HK">Chinese (Traditional, Hong Kong)</option><option value="ja-JP">Japanese (Japan)</option><option value="ko-KR">Korean (South Korea)</option><option value="sv-SE">Swedish (Sweden)</option><option value="da-DK">Danish (Denmark)</option><option value="nb-NO">Norwegian Bokmål (Norway)</option><option value="fi-FI">Finnish (Finland)</option><option value="cs-CZ">Czech (Czechia)</option><option value="sk-SK">Slovak (Slovakia)</option><option value="hu-HU">Hungarian (Hungary)</option><option value="ro-RO">Romanian (Romania)</option><option value="bg-BG">Bulgarian (Bulgaria)</option><option value="hr-HR">Croatian (Croatia)</option><option value="sr-RS">Serbian (Serbia)</option><option value="el-GR">Greek (Greece)</option><option value="he-IL">Hebrew (Israel)</option><option value="sw-KE">Swahili (Kenya)</option><option value="ha-NG">Hausa (Nigeria)</option><option value="yo-NG">Yoruba (Nigeria)</option><option value="am-ET">Amharic (Ethiopia)</option><option value="ne-NP">Nepali (Nepal)</option><option value="si-LK">Sinhala (Sri Lanka)</option><option value="km-KH">Khmer (Cambodia)</option><option value="my-MM">Burmese (Myanmar)</option><option value="ka-GE">Georgian (Georgia)</option><option value="az-AZ">Azerbaijani (Azerbaijan)</option><option value="kk-KZ">Kazakh (Kazakhstan)</option><option value="uz-UZ">Uzbek (Uzbekistan)</option></select></label>
+            <label class="row"><span>Canvas protection<small class="muted block">Adds invisible noise so canvas drawings cannot identify you.</small></span>
+              <input type="checkbox" data-set="fpCanvas" data-identity-switch="1"></label>
+            <label class="row"><span>Graphics (WebGL) protection<small class="muted block">Reports the chosen device graphics card, shortens the extension list.</small></span>
+              <input type="checkbox" data-set="fpWebgl" data-identity-switch="1"></label>
+            <label class="row"><span>Font protection<small class="muted block">Sites can only detect common fonts, not your installed list.</small></span>
+              <input type="checkbox" data-set="fpFonts" data-identity-switch="1"></label>
+            <label class="row"><span>Audio protection<small class="muted block">Tiny noise in audio measurements, including offline rendering.</small></span>
+              <input type="checkbox" data-set="fpAudio" data-identity-switch="1"></label>
+            <label class="row"><span>Processor &amp; memory<small class="muted block">Reports the chosen device core count and memory size.</small></span>
+              <input type="checkbox" data-set="fpHardware" data-identity-switch="1"></label>
+            <label class="row"><span>Battery<small class="muted block">Sites see a calm answer: plugged in, full. Your real charge stays private.</small></span>
+              <input type="checkbox" data-set="fpBattery" data-identity-switch="1"></label>
+            <label class="row"><span>Browser details<small class="muted block">Platform, touch points and related values match the chosen device.</small></span>
+              <input type="checkbox" data-set="fpNavigator" data-identity-switch="1"></label>
+            <label class="row"><span>Hide installed extensions<small class="muted block">Removes extension traces from page timing lists. What an extension draws into a page can still be noticed.</small></span>
+              <input type="checkbox" data-set="fpHideExtensions" data-identity-switch="1"></label>
+            <label class="row"><span>Camera &amp; microphone list<small class="muted block">One generic camera, microphone and speaker, no device names or ids.</small></span>
+              <input type="checkbox" data-set="fpMediaDevices" data-identity-switch="1"></label>
+            <label class="row"><span>Speech voices<small class="muted block">One generic voice instead of your installed voice list.</small></span>
+              <input type="checkbox" data-set="fpSpeechVoices" data-identity-switch="1"></label>
+            <label class="row"><span>UTC time zone<small class="muted block">Sites see UTC instead of your local time zone.</small></span>
+              <input type="checkbox" data-set="fpTimezoneUtc" data-identity-switch="1"></label>
+            <label class="row"><span>Block motion sensors<small class="muted block">Motion and orientation listeners never fire.</small></span>
+              <input type="checkbox" data-set="blockMotionSensors" data-identity-switch="1"></label>
+            <label class="row"><span>Location<small class="muted block">Fake location lives here, like Android. Fake and Block never ask for your real location.</small></span>
+              <select data-set="locationMode" id="set-location-mode"><option value="block">Block</option><option value="ask">Ask me</option><option value="fake">Fake location</option></select></label>
+            <label class="row"><span>Fake location city</span>
+              <select id="set-mock-city"><option value="25.2048,55.2708">Dubai, United Arab Emirates</option><option value="24.4539,54.3773">Abu Dhabi, United Arab Emirates</option><option value="25.2854,51.5310">Doha, Qatar</option><option value="24.7136,46.6753">Riyadh, Saudi Arabia</option><option value="52.5200,13.4050">Berlin, Germany</option><option value="48.8566,2.3522">Paris, France</option><option value="52.3676,4.9041">Amsterdam, Netherlands</option><option value="1.3521,103.8198">Singapore</option><option value="35.6762,139.6503">Tokyo, Japan</option><option value="24.8607,67.0011">Karachi, Pakistan</option><option value="28.6139,77.2090">Delhi, India</option><option value="47.3769,8.5417">Zurich, Switzerland</option><option value="51.5074,-0.1278">London, United Kingdom</option><option value="40.7128,-74.0060">New York, United States</option><option value="34.0522,-118.2437">Los Angeles, United States</option><option value="41.8781,-87.6298">Chicago, United States</option><option value="43.6532,-79.3832">Toronto, Canada</option><option value="-33.8688,151.2093">Sydney, Australia</option><option value="custom">Custom coordinates…</option></select></label>
+            <label class="row"><span>Fake latitude</span>
+              <input type="number" data-set="mockLatitude" data-num="1" min="-90" max="90" step="0.0001"></label>
+            <label class="row"><span>Fake longitude</span>
+              <input type="number" data-set="mockLongitude" data-num="1" min="-180" max="180" step="0.0001"></label>
+            <label class="row"><span>WebRTC policy<small class="muted block">Video-call IP leak protection. Enforced via Chromium WebRTC IP-handling policy; changes apply fully on next launch.</small></span>
+              <select data-set="webrtcPolicy"><option value="default_public_only">Default public interface only</option><option value="disabled">Disabled</option><option value="allow_all">Allow all (leaks local IPs)</option></select></label>
+            <div class="row"><span>Identity self-test<small class="muted block">Opens a local test page showing what sites can read with your current settings.</small></span>
+              <button class="btn" id="identity-self-test" type="button">Run self-test</button></div>
+            <p class="muted small">Honest limits: a determined site can still detect script-level mocking, background workers are not covered, and your real window size still drives layout. No telemetry, no AI, no VPN, no crypto wallet, no accounts — by design, not as toggles.</p>
+          </article>
+
+          <article class="card" id="set-site">
+            <h3>Site settings</h3>
+            <p class="muted small">Defaults for every site. When a site asks, Oxide shows a permission banner with Allow / Block and a remember choice; these defaults decide what happens before you are asked.</p>
+            <label class="row"><span>Notifications</span>
+              <select data-set="siteNotifications"><option value="ask">Ask</option><option value="block">Block</option><option value="allow">Allow</option></select></label>
+            <label class="row"><span>Camera</span>
+              <select data-set="siteCamera"><option value="ask">Ask</option><option value="block">Block</option><option value="allow">Allow</option></select></label>
+            <label class="row"><span>Microphone</span>
+              <select data-set="siteMicrophone"><option value="ask">Ask</option><option value="block">Block</option><option value="allow">Allow</option></select></label>
+            <label class="row"><span>Location</span>
+              <select data-set="siteLocation"><option value="ask">Ask</option><option value="block">Block</option><option value="allow">Allow</option></select></label>
+            <label class="row"><span>Pop-ups</span>
+              <select data-set="sitePopups"><option value="ask">Ask</option><option value="block">Block</option><option value="allow">Allow</option></select></label>
+            <label class="row"><span>JavaScript</span>
+              <select data-set="siteJavascript"><option value="allow">Allow</option><option value="block">Block</option></select></label>
+            <label class="row"><span>Images</span>
+              <select data-set="siteImages"><option value="allow">Allow</option><option value="block">Block</option></select></label>
+            <label class="row"><span>Clipboard</span>
+              <select data-set="siteClipboard"><option value="ask">Ask</option><option value="block">Block</option><option value="allow">Allow</option></select></label>
+            <label class="row"><span>Automatic downloads</span>
+              <select data-set="siteAutoDownloads"><option value="ask">Ask</option><option value="block">Block</option><option value="allow">Allow</option></select></label>
+            <label class="row"><span>Media autoplay</span>
+              <input type="checkbox" data-set="mediaAutoplay"></label>
+          </article>
+
+          <article class="card" id="set-passwords">
+            <h3>Autofill and passwords</h3>
+            <div class="row"><span>Local vault<small class="muted block" id="set-vault-status">Encrypted on this device, unlocked by your master password.</small></span>
+              <button class="btn" data-open="vault">Open vault…</button></div>
+            <div class="row"><span>Autofill<small class="muted block" id="set-vault-autofill-status" role="status">Autofill status not reported yet.</small></span>
+              <button class="btn" id="set-vault-autofill-btn" type="button">Autofill this page</button></div>
+            <label class="row"><span>Offer to save passwords</span>
+              <input type="checkbox" data-set="offerSavePasswords" checked></label>
+            <label class="row"><span>Autofill passwords</span>
+              <input type="checkbox" data-set="autofillPasswords" checked></label>
+            <label class="row"><span>Payment methods &amp; addresses<small class="muted block">Stored only in the local vault, never uploaded.</small></span>
+              <button class="btn" data-open="vault">Manage…</button></div>
+            <label class="row"><span>Check passwords against known breaches<small class="muted block">Opt-in. Only a 5-character hash prefix leaves this device (Pwned Passwords), never the password.</small></span>
+              <input type="checkbox" data-set="pwnedPasswordCheck"></label>
+          </article>
+
+          <article class="card" id="set-system">
+            <h3>System</h3>
+            <label class="row"><span>Use hardware acceleration when available<small class="muted block">Applies on restart.</small></span>
+              <input type="checkbox" data-set="hardwareAcceleration" checked></label>
+            <label class="row"><span>Continue running background apps when Oxide is closed<small class="muted block">Recorded now; CEF has no tray mode yet, so this is not claimed as working.</small></span>
+              <input type="checkbox" data-set="backgroundRunning"></label>
+            <label class="row"><span>Proxy<small class="muted block">System proxy, no proxy, or a manual proxy server. Applies on restart. Tor tabs always use Tor, never this proxy.</small></span>
+              <select data-set="proxyMode"><option value="system">Use system proxy</option><option value="none">No proxy</option><option value="manual">Manual proxy</option></select></label>
+            <label class="row"><span>Proxy server</span>
+              <input type="text" data-set="proxyServer" spellcheck="false" placeholder="host:port"></label>
+            <label class="row"><span>Proxy bypass list</span>
+              <input type="text" data-set="proxyBypass" spellcheck="false" placeholder="localhost, 127.0.0.1"></label>
+            <div class="row"><span>Open proxy settings in your OS</span>
+              <span class="muted small">Use your system network settings</span></div>
+          </article>
+
+          <article class="card" id="set-reset">
+            <h3>Reset settings</h3>
+            <div class="row"><span>Restore settings to their original defaults<small class="muted block">Bookmarks, history, vault and extensions are kept.</small></span>
+              <button class="btn danger-ghost" id="set-reset-2">Reset settings</button></div>
+            <div class="row"><span>Replay onboarding</span>
+              <button class="btn ghost" id="set-replay-onboarding-2">Replay</button></div>
+          </article>
+
+          <article class="card" id="set-extensions">
+            <h3>Extensions</h3>
+            <div class="row"><span>Installed extensions<small class="muted block">Chrome Web Store opens in an Oxide tab — Add to Oxide installs here. uBlock Origin Lite is on by default; Shield stands down when it is active.</small></span>
+              <button class="btn" data-open="extensions">Manage…</button></div>
+            <label class="row"><span>Developer mode<small class="muted block">Shows Load unpacked, Load packed, Pack extension and Update on the Extensions page.</small></span>
+              <input type="checkbox" data-set="developerMode" id="set-developer-mode"></label>
+            <label class="row"><span>Allow extensions in private tabs<small class="muted block">Off by default. Extensions never run in Tor tabs.</small></span>
+              <input type="checkbox" data-set="extensionsInPrivate"></label>
+          </article>
+
+          <article class="card" id="set-translate">
+            <h3>Translate</h3>
+            <div class="row"><span>Translation engine</span>
+              <span class="seg" id="set-translate-provider" role="group" aria-label="Translation engine">
+                <button aria-pressed="false" data-provider="bergamot">Local (Bergamot)</button><button aria-pressed="false" data-provider="google">Google</button>
+              </span></div>
+            <p class="muted small"><strong>Privacy:</strong> Google Translate is on by default —
+              page text is sent to Google to translate, and it is never used in private/Tor tabs.
+              Choose Local (Bergamot) to keep translation on this device with downloaded models.</p>
+            <div id="bergamot-packs"></div>
+          </article>
+
+          <article class="card" id="set-languages">
+            <h3>Languages</h3>
+            <label class="row"><span>Preferred languages<small class="muted block">Sent as Accept-Language, most preferred first. Comma-separated codes, e.g. en-US, en, ur.</small></span>
+              <input type="text" data-set="acceptLanguages" spellcheck="false" placeholder="en-US, en"></label>
+            <label class="row"><span>Spell check</span>
+              <input type="checkbox" data-set="spellcheckEnabled" checked></label>
+            <label class="row"><span>Spell-check languages<small class="muted block">Comma-separated codes. Empty uses your display language.</small></span>
+              <input type="text" data-set="spellcheckLanguages" spellcheck="false" placeholder="en"></label>
+            <div class="row"><span>Translate pages<small class="muted block">Google Translate is on by default; local Bergamot models are the private choice. Never in private/Tor tabs.</small></span>
+              <button class="btn" data-scroll-to="set-translate">Translate…</button></div>
+          </article>
+
+          <article class="card" id="set-downloads">
+            <h3>Downloads</h3>
+            <label class="row"><span>Download folder</span>
+              <input type="text" id="set-download-dir" spellcheck="false" aria-label="Download folder"></label>
+            <label class="row"><span>Ask where to save each file</span>
+              <input type="checkbox" id="set-ask-download"></label>
+            <label class="row"><span>Send downloads to Getrix</span>
+              <input type="checkbox" id="set-getrix"></label>
+            <label class="row"><span>Bundled Getrix extension<small class="muted block">Ships with Oxide and loads by default; sends downloads/media to the Getrix app. Applies on restart.</small></span>
+              <input type="checkbox" data-set="getrixExtensionEnabled" checked></label>
+            <label class="row"><span>Clear download list when Oxide closes</span>
+              <input type="checkbox" data-set="clearDownloadsOnExit"></label>
+            <p class="muted small">Getrix is a separate local app. The bundled extension is
+              included with Oxide, but handing downloads to Getrix still needs the Getrix app
+              installed and running; if it is not, Oxide downloads files itself.</p>
+          </article>
+
+          <article class="card" id="set-sync">
+            <h3><svg class="icon icon-sm"><use href="#i-wifi"/></svg> LAN sync</h3>
+            <p class="muted small">Pair with Oxide on another device on the same Wi-Fi, or move an
+              encrypted sync bundle file yourself. There is no Oxide account and no server —
+              pairing and sync stay on your local network, and the status below says which
+              transport this build actually reports.</p>
+            <div id="sync-body"></div>
+          </article>
+
+          <article class="card" id="set-accessibility">
+            <h3>Accessibility</h3>
+            <label class="row"><span>Reduce motion<small class="muted block">Also honours your OS reduced-motion setting.</small></span>
+              <input type="checkbox" data-set="reduceMotion"></label>
+            <label class="row"><span>Font size</span>
+              <input type="number" data-set="fontSize" data-num="1"></label>
+            <label class="row"><span>Default page zoom (%)</span>
+              <input type="number" data-set="defaultZoom" data-num="1"></label>
+            <p class="muted small">Keyboard: Ctrl+K palette, F6 regions, Ctrl+Tab / Ctrl+1–9 tabs. Full list under Keyboard shortcuts. Screen-reader passes (NVDA/VoiceOver) are still owed.</p>
+          </article>
+
+          <article class="card" id="set-shortcuts" tabindex="-1">
+            <h3>Keyboard shortcuts</h3>
+            <div id="settings-shortcut-list"></div>
+            <div class="preset-row"><button class="btn ghost" data-open="shortcuts">Open oxide://shortcuts</button></div>
+          </article>
+
+          <article class="card" id="set-data">
+            <h3>Data &amp; import</h3>
+            <div class="row"><span>Import bookmarks and history</span>
+              <button class="btn" data-open="import">Import…</button></div>
+            <div class="row"><span>Clear browsing history</span>
+              <button class="btn danger-ghost" id="set-clear-history">Clear history</button></div>
+            <div class="row"><span>Replay onboarding</span>
+              <button class="btn ghost" id="set-replay-onboarding">Replay</button></div>
+            <label class="row"><span>Keep history for (days, 0 = forever)</span>
+              <input type="number" data-set="historyRetentionDays" data-num="1"></label>
+            <label class="row"><span>Clear cookies when Oxide closes<small class="muted block">Saved now; cookie clearing on exit uses the same CEF path as Burn and is not yet wired to close.</small></span>
+              <input type="checkbox" data-set="clearCookiesOnExit"></label>
+            <div class="row"><span>Export bookmarks<small class="muted block">Standard HTML bookmarks file, saved locally.</small></span>
+              <button class="btn" id="set-export-bookmarks">Export…</button></div>
+            <div class="row"><span>Reset settings to defaults</span>
+              <button class="btn danger-ghost" id="set-reset">Reset</button></div>
+          </article>
+
+          <article class="card" id="set-about">
+            <h3><img src="assets/oxide-icon.png" alt="" width="28" height="28" style="vertical-align:-7px;border-radius:7px"> About Oxide</h3>
+            <div class="row"><span>Version</span><span id="set-version" class="muted">developer preview</span></div>
+            <div class="row"><span>Engine</span><span class="muted">Chromium (CEF) + Rust core + adblock-rust Shield</span></div>
+            <p class="muted small">Oxide is AI-free, 100% local, with no accounts, no server sync, no telemetry, no VPN and no crypto wallet. Sync is same-Wi-Fi only with a 24-word phrase.</p>
+            <p class="muted small">Known limits: Web Store install proof, real Tor, H.264/Widevine, macOS and signed updates are still gated — this is a developer preview, not a public beta.</p>
+            <div class="row"><span>Updates<small class="muted block">Signed-manifest updater core is built; release key and hosting are not live yet, so Oxide does not check for updates today.</small></span>
+              <button class="btn" disabled>Check for updates</button></div>
+            <div class="row"><span>Privacy Policy<small class="muted block">How Oxide handles your data — local only, no telemetry, no accounts. Effective 21 December 2026.</small></span>
+              <button class="btn" data-open="privacy" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-shield"/></svg> Read policy</button></div>
+            <div class="row"><span>Publisher</span><span class="muted">Orin Developers · qashi@orindevelopers.com</span></div>
+          </article>
+          <p class="muted settings-no-results" id="settings-no-results" hidden>No settings match your search.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen" id="screen-import" hidden>
+      <ol class="steps" id="import-steps">
+        <li data-step="1" class="on">Choose browser</li>
+        <li data-step="2">Choose what to import</li>
+        <li data-step="3">Import</li>
+      </ol>
+      <div class="import-step" id="import-step-1">
+        <p class="muted">Import from a browser already on this device. Nothing leaves this device.</p>
+        <div class="choice-grid" id="import-sources" role="radiogroup" aria-label="Import source"></div>
+        <div class="wizard-foot">
+          <button class="btn ghost" data-import-cancel>Cancel</button>
+          <button class="btn primary" id="import-next-1">Continue</button>
+        </div>
+      </div>
+      <div class="import-step" id="import-step-2" hidden>
+        <p class="muted">From <strong id="import-source-name">—</strong>. Existing Oxide data is kept; duplicates are skipped.</p>
+        <label class="check-card"><input type="checkbox" id="import-bookmarks" checked>
+          <span><strong>Bookmarks</strong><small>Folders and saved pages</small></span></label>
+        <label class="check-card"><input type="checkbox" id="import-history" checked>
+          <span><strong>History</strong><small>Visited pages, stored locally only</small></span></label>
+        <label class="check-card"><input type="checkbox" id="import-search">
+          <span><strong>Search engine</strong><small>Use the same default search engine</small></span></label>
+        <label class="check-card"><input type="checkbox" id="import-passwords">
+          <span><strong>Saved passwords</strong><small>Read locally and stored in Oxide's local vault — never uploaded</small></span></label>
+        <div class="wizard-foot">
+          <button class="btn ghost" id="import-back-2">Back</button>
+          <button class="btn primary" id="import-start">Start import</button>
+        </div>
+      </div>
+      <div class="import-step" id="import-step-3" hidden>
+        <p id="import-status">Importing…</p>
+        <div class="progress" role="progressbar" aria-label="Import progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="import-progress">
+          <span id="import-progress-bar" style="width:0%"></span>
+        </div>
+        <p class="muted small" id="import-detail"></p>
+        <div class="wizard-foot">
+          <button class="btn ghost" id="import-cancel-running">Cancel import</button>
+          <button class="btn primary" id="import-done" hidden>Done</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen" id="screen-menu" hidden>
+      <div class="menu-list" id="menu-list"></div>
+      <p class="muted small" id="menu-screen-foot">Oxide Desktop</p>
+    </div>
+
+    <div class="screen" id="screen-shield" hidden>
+      <article class="card">
+        <h3><svg class="icon icon-sm"><use href="#i-shield"/></svg> Oxide Shield</h3>
+        <p class="muted" id="shield-screen-site">This site</p>
+        <div class="row"><span>Trackers &amp; ads blocked on this tab</span>
+          <strong id="shield-screen-blocked">0</strong></div>
+        <div class="row"><span>Protection</span>
+          <span class="seg" id="shield-screen-level" role="group" aria-label="Shield protection level">
+            <button aria-pressed="false" data-level="standard">Standard</button><button aria-pressed="false" data-level="aggressive">Aggressive</button>
+          </span></div>
+        <p class="muted small" id="shield-screen-status">Shields are up for this site.</p>
+        <div class="row" id="shield-screen-breakdown-row" hidden><span>Breakdown</span>
+          <span class="muted small" id="shield-screen-breakdown"></span></div>
+        <label class="row"><span>Shields on this site</span>
+          <input type="checkbox" id="shield-screen-toggle" checked></label>
+        <label class="row"><span>uBlock Origin by default<small class="muted block">Installed and enabled for new profiles; turn off to rely on Shield alone.</small></span>
+          <input type="checkbox" id="shield-screen-ublock" checked></label>
+        <p class="muted small" id="shield-screen-ublock-status" role="status"></p>
+        <div class="row"><span>Filter lists</span>
+          <strong id="shield-lists-status">—</strong></div>
+        <div id="shield-list-toggles-screen"></div>
+        <p class="muted small">Lists update daily in the background (downloaded at
+          runtime, never bundled). Turning Shield off reloads the site without blocking.
+          More options in Settings → Privacy &amp; Shield.</p>
+      </article>
+    </div>
+
+    <div class="screen chrome-extensions" id="screen-extensions" hidden>
+      <div class="chrome-page-head">
+        <h2><svg class="icon"><use href="#i-puzzle"/></svg> Extensions</h2>
+        <label class="chrome-search"><svg class="icon icon-sm"><use href="#i-search"/></svg>
+          <input type="search" id="extensions-search" placeholder="Search extensions" aria-label="Search extensions"></label>
+        <label class="dev-mode-toggle"><span>Developer mode</span>
+          <input type="checkbox" id="developer-mode" aria-label="Developer mode"></label>
+      </div>
+      <div class="dev-toolbar" id="dev-toolbar" hidden>
+        <button class="btn" id="ext-load-unpacked" type="button">Load unpacked</button>
+        <button class="btn" id="ext-load-packed" type="button">Load packed</button>
+        <button class="btn" id="ext-pack" type="button">Pack extension</button>
+        <button class="btn" id="ext-update" type="button">Update</button>
+        <span class="muted small">Developer extensions load on restart in Oxide (CEF).</span>
+      </div>
+      <form class="inline-form ext-path-form" id="extension-install-form" hidden>
+        <input type="text" id="extension-install-input" spellcheck="false"
+               placeholder="/path/to/extension-folder, .zip or .crx" aria-label="Path to extension folder or packed file">
+        <button class="btn primary" type="submit" id="extension-install-submit">Load</button>
+        <button class="btn ghost" type="button" id="extension-install-cancel">Cancel</button>
+      </form>
+      <article class="note-card" id="extensions-status"></article>
+      <div id="extension-details" hidden></div>
+      <div id="extensions-list"></div>
+      <p class="muted small">Get more extensions from the
+        <button class="text-btn" id="ext-open-store" type="button">Chrome Web Store</button>
+        — it opens in an Oxide tab with Add to Oxide.</p>
+    </div>
+
+    <div class="screen" id="screen-containers" hidden>
+      <p class="muted">Containers keep cookies and site storage separate — stay signed in to
+        work and personal accounts at once, and stop sites linking the two. Container tabs
+        carry a coloured marker in the tab strip.</p>
+      <div id="containers-list"></div>
+      <article class="card">
+        <h3>New container</h3>
+        <form class="inline-form" id="container-create-form">
+          <input type="text" id="container-name" placeholder="Name — e.g. Work, Banking, Shopping"
+                 aria-label="Container name" maxlength="40">
+          <span class="swatches" id="container-colors" role="radiogroup" aria-label="Container colour"></span>
+          <button class="btn primary" type="submit">Create</button>
+        </form>
+      </article>
+    </div>
+
+    <div class="screen" id="screen-spaces" hidden>
+      <p class="muted">Spaces are separate tab sets for separate parts of your day — switch from
+        the spaces bar at the left of the tab strip. Tabs stay where you left them.</p>
+      <div id="spaces-list"></div>
+      <article class="card">
+        <h3>New space</h3>
+        <form class="inline-form" id="space-create-form">
+          <input type="text" id="space-name" placeholder="Name — e.g. Work, Research, Personal"
+                 aria-label="Space name" maxlength="40">
+          <button class="btn primary" type="submit">Create space</button>
+        </form>
+      </article>
+    </div>
+
+    <div class="screen" id="screen-groups" hidden>
+      <p class="muted">Rename and recolour tab groups. Right-click a group chip in the tab
+        strip for the same editor as a popover.</p>
+      <div id="groups-list"></div>
+    </div>
+
+    <div class="screen" id="screen-split" hidden>
+      <p class="muted">Two tabs side by side. Drag the divider, use the slider, or pick a preset.</p>
+      <div id="split-body"></div>
+    </div>
+
+    <div class="screen" id="screen-reader" hidden>
+      <div id="reader-body"></div>
+    </div>
+
+    <div class="screen" id="screen-translate" hidden>
+      <div id="translate-body"></div>
+    </div>
+
+    <div class="screen" id="screen-vault" hidden>
+      <div id="vault-body"></div>
+    </div>
+
+    <div class="screen" id="screen-media" hidden>
+      <article class="card">
+        <h3><svg class="icon icon-sm"><use href="#i-film"/></svg> Download media</h3>
+        <p class="muted small" id="media-screen-status" role="status"></p>
+        <div id="media-screen-list"></div>
+      </article>
+    </div>
+
+    <div class="screen" id="screen-shortcuts" hidden>
+      <div class="screen-tools">
+        <input type="search" id="shortcuts-search" placeholder="Search shortcuts" aria-label="Search shortcuts">
+        <span class="muted small" id="shortcuts-count" aria-live="polite"></span>
+      </div>
+      <p class="muted small">On macOS, <kbd>Ctrl</kbd> below means <kbd>Cmd</kbd> too.
+        In a plain-browser demo the host browser may intercept some of these
+        (Ctrl+T/W) before Oxide sees them; in the app they are routed by the shell,
+        including when a web page has focus.</p>
+      <div id="shortcuts-list"></div>
+    </div>
+
+    <div class="screen" id="screen-reading" hidden>
+      <div class="screen-tools">
+        <span class="muted small">Saved on this device only. Private pages are never added.</span>
+        <button class="btn" id="reading-add-current">Add current page</button>
+      </div>
+      <div id="reading-list"></div>
+    </div>
+
+    <div class="screen" id="screen-notes" hidden>
+      <p class="muted small">Notes and clippings stay on this device. Clipping saves the
+        page title and address — Oxide does not read page content into a note for you;
+        paste any text you want to keep.</p>
+      <div class="note-composer">
+        <textarea id="notes-text" placeholder="Write a note…" aria-label="New note"></textarea>
+        <div class="preset-row">
+          <button class="btn primary" id="notes-save" type="button">Save note</button>
+          <button class="btn" id="notes-clip" type="button">Clip current page</button>
+        </div>
+      </div>
+      <div id="notes-list" class="side-section"></div>
+    </div>
+
+
+    <div class="screen" id="screen-privacy" hidden>
+      <article class="card privacy-doc" aria-labelledby="privacy-title">
+        <header class="privacy-head">
+          <span class="privacy-badge" aria-hidden="true"><svg class="icon"><use href="#i-shield"/></svg></span>
+          <div>
+            <h3 id="privacy-title">Privacy Policy</h3>
+            <p class="muted">Oxide Browser for Desktop · Orin Developers</p>
+            <p class="muted small">Effective 21 December 2026 · Also available any time at <strong>oxide://privacy</strong></p>
+          </div>
+        </header>
+        <p class="privacy-summary"><strong>The short version:</strong> Oxide is a local-only
+          browser. Orin Developers does not run accounts or a sync server for Oxide, does not
+          collect telemetry or analytics, and does not sell or share your browsing data. Your
+          data stays on your device unless a feature below clearly sends something somewhere —
+          and those cases are named in this policy, not hidden.</p>
+
+        <h4>1. Who we are and what this covers</h4>
+        <p>This policy covers Oxide Browser for Desktop, published by <strong>Orin
+          Developers</strong>. It explains what data Oxide stores, what it never collects, and
+          the limited cases where using a feature involves a third party. It does not cover
+          websites you visit, search engines, extensions, or other apps — each of those has
+          its own privacy policy.</p>
+
+        <h4>2. What Oxide does not do</h4>
+        <ul>
+          <li>No telemetry, analytics, crash reporting, or usage statistics are sent to us.</li>
+          <li>No Oxide accounts, no server sync, and no cloud copy of your browsing data.</li>
+          <li>No advertising, ad tracking, or sale/share of personal data.</li>
+          <li>No built-in AI assistant, VPN, or crypto wallet.</li>
+        </ul>
+        <p>Because we do not receive your browsing data, we cannot read it, sell it, or hand
+          it over. If you email us, we receive only what you choose to put in that email.</p>
+
+        <h4>3. Data stored on your device</h4>
+        <p>To work as a browser, Oxide stores the following locally, in your Oxide profile
+          folder on this device:</p>
+        <ul>
+          <li>History, bookmarks, open/restore-session tabs, reading list, and notes.</li>
+          <li>Settings, site permissions, Shield exceptions, containers, spaces, and profiles.</li>
+          <li>Cookies and website storage for sites you visit, separated per profile and container.</li>
+          <li>Downloads list and the files you download, in the folder you choose.</li>
+          <li>Passwords, payment methods, and addresses you save, in the local vault. The
+            vault is encrypted on this device and unlocked with your master password; it is
+            never uploaded. If you forget the master password, we cannot recover it for you.</li>
+          <li>Cached site icons (favicons), fetched from the sites themselves and cached
+            locally — never from a third-party favicon service, and never for private,
+            container, or Tor tabs.</li>
+        </ul>
+        <p>Private tabs are not added to history. Anyone with access to your unlocked device
+          or profile folder may be able to see locally stored data, so protect your device
+          account as you would for any browser.</p>
+
+        <h4>4. Same-Wi-Fi sync</h4>
+        <p>Sync is optional and local-network only. When you pair devices on the same Wi-Fi
+          using your 24-word phrase, the data you choose to sync is encrypted with that phrase
+          and transferred between your devices — there is no Oxide server in between. Devices
+          on your local network can see that a device is present on the network (for example
+          its local IP address and a pairing announcement), but not the encrypted contents.
+          Anyone who learns your 24-word phrase could pair with your devices, so keep it
+          secret. If you export an encrypted sync bundle file and move it yourself, whoever
+          holds that file holds the encrypted bundle; its protection depends on your phrase.</p>
+
+        <h4>5. Websites, search, and DNS</h4>
+        <p>When you visit a website, that site — and the network between you and it — can see
+          things any browser reveals: your IP address, the pages and resources you request,
+          cookies the site sets, and standard browser information. Oxide's Shield blocks known
+          ads and trackers and blocks third-party cookies by default, but no browser can make
+          a site you visit unaware that you visited it.</p>
+        <p>Searches go to the search engine you choose in Settings, which receives your query
+          and your IP address under its own policy. Address-bar suggestions are generated
+          locally from your tabs, bookmarks, and history; nothing is sent to a search engine
+          while you type, and suggestions are never used in private tabs.</p>
+        <p>If you enable Secure DNS (DNS-over-HTTPS), the provider you choose can see the
+          domain names your device looks up. With it off, your system DNS provider (often your
+          ISP) can. Your ISP or network operator can generally see which servers your device
+          connects to, even when page contents are encrypted with HTTPS.</p>
+
+        <h4>6. Translation</h4>
+        <p><strong>Google Translate is on by default.</strong> Nothing is sent to Google until
+          you tap Translate; when you do, the page text being translated and your IP address
+          are sent to Google so it can return the translation, under Google's privacy policy.
+          Google Translate is never used in private or Tor tabs.</p>
+        <p>The private alternative is local translation with Bergamot models: after you
+          download a language pack, translation happens on this device and page text is not
+          sent anywhere. Downloading a language pack does contact the pack's host, which sees
+          your IP address and which pack was requested. You can switch engines any time in
+          Settings → Translate.</p>
+
+        <h4>7. uBlock Origin Lite and extensions</h4>
+        <p><strong>uBlock Origin Lite is on by default</strong> for new profiles. It is
+          installed from the Chrome Web Store, so Google can see the install request (including
+          your IP address and the extension being installed) under Google's policies, and the
+          extension itself is third-party software under its own terms. When uBlock is active,
+          Oxide's built-in Shield stands down so the two do not double-block. You can turn
+          uBlock off in Settings → Privacy and security and rely on Shield alone.</p>
+        <p>Any extension you install — from the Chrome Web Store or loaded yourself — runs
+          under its developer's privacy policy and the permissions it was granted. Depending
+          on those permissions, an extension may be able to read or change page content,
+          observe requests, or contact its developer's servers. Oxide shows extension
+          permissions, keeps extensions out of Tor tabs, and keeps them out of private tabs
+          unless you allow it, but Oxide cannot control what an extension you installed does
+          with its permissions. Only install extensions you trust, and remove ones you do not
+          use. The bundled Getrix extension, when enabled, hands downloads to the Getrix app
+          on your own device.</p>
+
+        <h4>8. Filter lists, safety lists, and updates</h4>
+        <p>Shield filter lists and the local phishing list are downloaded from their public
+          hosts and refreshed in the background (daily for filter lists). Those hosts see your
+          IP address and which list file was requested; your browsing history and the sites you
+          visit are not sent. Phishing checks run against the downloaded list on your device —
+          no browsing data is sent to a safe-browsing service.</p>
+        <p>If you turn on the optional password breach check, only a 5-character prefix of a
+          hash of the password leaves this device (the Pwned Passwords range service), never
+          the password itself. This build does not check for Oxide updates automatically; if
+          an update check is added in a future version, this policy will say what it sends
+          before it ships.</p>
+
+        <h4>9. Tor</h4>
+        <p>Tor is opt-in and off by default (including Tor prewarm, because your network can
+          see that Tor is being used). Where Tor is wired up in your build and you open a Tor
+          tab, your traffic is routed through the Tor network: the first relay can see your IP
+          address but not your destination; the exit relay can see the destination server but
+          not who you are; and your ISP or network can see that you are connecting to Tor, but
+          not the sites you visit through it. For plain-HTTP sites, the exit relay can also see
+          the unencrypted content, so prefer HTTPS and .onion addresses. Tor does not make you
+          anonymous if you sign in to accounts or share identifying information, and extensions
+          never run in Tor tabs.</p>
+
+        <h4>10. Crash reports and diagnostics</h4>
+        <p>Oxide sends no crash reports, diagnostics, or logs to us or anyone else. Any local
+          logs stay on your device. If you contact support and choose to attach logs or
+          screenshots, check them first for anything personal — sending them is entirely your
+          choice.</p>
+
+        <h4>11. Children</h4>
+        <p>Oxide is a general-purpose browser and is not directed at children under 13 (or the
+          minimum age in your country). We do not knowingly collect personal data from anyone,
+          including children, because Oxide does not collect it at all. Parents and guardians
+          should supervise children's browsing as they would with any browser.</p>
+
+        <h4>12. Your control over your data</h4>
+        <p>Because your data lives on your device, you control it directly:</p>
+        <ul>
+          <li>Clear history, cookies, and site data in Settings, use Burn to clear browsing
+            data, or set Oxide to clear history when it closes.</li>
+          <li>Delete individual history items, bookmarks, downloads, vault entries, profiles,
+            containers, and extensions at any time.</li>
+          <li>Export your bookmarks to a standard file, and delete the whole Oxide profile
+            folder — or uninstall Oxide — to remove locally stored data entirely.</li>
+          <li>Turn off uBlock, switch translation to local Bergamot models, change your search
+            engine or DNS provider, and remove extensions whenever you like.</li>
+        </ul>
+        <p>There is no account or server copy for us to access, correct, export, or delete on
+          your behalf. For data held by a website, search engine, Google (Translate/Web
+          Store), an extension developer, or another third party named above, use that party's
+          own privacy controls and contact them directly. If you believe Oxide itself has
+          handled data contrary to this policy, contact us using the address below.</p>
+
+        <h4>13. Changes to this policy</h4>
+        <p>If this policy changes, the updated version will ship inside Oxide at
+          oxide://privacy with a new effective date, and material changes will be noted in the
+          release information for that version. Continuing to use Oxide after a change takes
+          effect means the updated policy applies.</p>
+
+        <h4>14. Contact</h4>
+        <p>Questions about this policy or Oxide's privacy behaviour:
+          <strong>Orin Developers</strong> ·
+          <a href="mailto:qashi@orindevelopers.com">qashi@orindevelopers.com</a></p>
+        <p class="muted small privacy-foot">© 2026 Orin Developers. Oxide Browser for Desktop
+          privacy policy, effective 21 December 2026.</p>
+      </article>
+    </div>
+
+    <div class="screen" id="screen-palette" hidden>
+      <p class="muted">The command palette opens over the page — press <kbd>Ctrl+K</kbd>.</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- Side panel: bookmarks / reading list / history / notes / tools.
+     Overlay in the combined + content views; mode=sidepanel fills a
+     core-hosted side view; mode=chrome asks the core via the optional
+     oxide.toggleSidePanel(open, section) bridge (see app.js). -->
+<aside class="side-panel glass" id="side-panel" hidden aria-label="Side panel">
+  <div class="side-panel-head">
+    <h2 id="side-panel-title" tabindex="-1"><svg class="icon"><use href="#i-panel-right"/></svg> Side panel</h2>
+    <button class="icon-btn" id="side-panel-close" title="Close side panel (Esc)" aria-label="Close side panel"><svg class="icon"><use href="#i-x"/></svg></button>
+  </div>
+  <nav class="side-panel-tabs" role="tablist" aria-label="Side panel sections">
+    <button role="tab" data-side-section="bookmarks" aria-selected="true"><svg class="icon icon-sm"><use href="#i-bookmark"/></svg>Bookmarks</button>
+    <button role="tab" data-side-section="reading" aria-selected="false"><svg class="icon icon-sm"><use href="#i-book-open"/></svg>Reading list</button>
+    <button role="tab" data-side-section="history" aria-selected="false"><svg class="icon icon-sm"><use href="#i-history"/></svg>History</button>
+    <button role="tab" data-side-section="notes" aria-selected="false"><svg class="icon icon-sm"><use href="#i-sticky-note"/></svg>Notes</button>
+    <button role="tab" data-side-section="tools" aria-selected="false"><svg class="icon icon-sm"><use href="#i-sliders"/></svg>Tools</button>
+  </nav>
+  <div class="side-panel-body">
+    <div class="side-section" data-side-body="bookmarks">
+      <div id="side-bookmarks-list" class="side-list"></div>
+      <button class="text-btn" data-open="bookmarks">Open all bookmarks</button>
+    </div>
+    <div class="side-section" data-side-body="reading" hidden>
+      <button class="btn" id="side-reading-add" type="button">Add current page</button>
+      <div id="side-reading-list" class="side-list"></div>
+      <button class="text-btn" data-open="reading">Open reading list</button>
+    </div>
+    <div class="side-section" data-side-body="history" hidden>
+      <div id="side-history-list" class="side-list"></div>
+      <button class="text-btn" data-open="history">Open all history</button>
+    </div>
+    <div class="side-section" data-side-body="notes" hidden>
+      <div class="note-composer">
+        <textarea id="side-note-text" placeholder="Write a note…" aria-label="New note"></textarea>
+        <div class="preset-row">
+          <button class="btn primary" id="side-note-save" type="button">Save note</button>
+          <button class="btn" id="side-note-clip" type="button">Clip current page</button>
+        </div>
+      </div>
+      <div id="side-notes-list" class="side-section"></div>
+      <button class="text-btn" data-open="notes">Open all notes</button>
+    </div>
+    <div class="side-section" data-side-body="tools" hidden>
+      <div class="side-tools" id="side-tools"></div>
+      <p class="muted small">Everything here runs locally. Copy link puts the
+        current address on your clipboard; QR codes are generated on this
+        device, and Send to device uses your paired Wi-Fi sync — no server.</p>
+    </div>
+  </div>
+</aside>
+
+<!-- Tab hover preview: title/URL + only what the core reports
+     (memory/thumbnail are honest "not reported" until it does). -->
+<div class="tab-preview glass" id="tab-preview" hidden role="tooltip"></div>
+
+<!-- Command palette (Ctrl+K): actions, tabs, bookmarks, history -->
+<div class="palette-backdrop" id="palette-backdrop" hidden>
+  <section class="palette glass pop" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="palette-search">
+      <svg class="icon" aria-hidden="true"><use href="#i-command"/></svg>
+      <input type="text" id="palette-input" placeholder="Type a command, tab, bookmark or search…  (tab: · cmd: · &gt;)"
+             aria-label="Command palette" autocomplete="off" spellcheck="false"
+             role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-activedescendant="">
+      <span class="pill" id="palette-filter" hidden></span>
+      <kbd>Esc</kbd>
+    </div>
+    <div class="palette-list" id="palette-list" role="listbox" aria-label="Commands"></div>
+    <p class="palette-foot muted small">Arrow keys navigate · <kbd>Enter</kbd> run · <kbd>tab:</kbd> tabs · <kbd>cmd:</kbd> or <kbd>&gt;</kbd> commands · <kbd>bm:</kbd> bookmarks · <kbd>hist:</kbd> history</p>
+  </section>
+</div>
+
+<!-- Onboarding: 6 screens, "Your browser, your rules" -->
+<section class="onboarding" id="onboarding" hidden role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+  <div class="onboarding-card glass">
+    <div class="onboarding-head">
+      <span class="brand"><img src="assets/oxide-icon.png" alt="" width="24" height="24"> Oxide</span>
+      <button class="text-btn" id="onboarding-skip">Skip</button>
+    </div>
+
+    <div class="onboarding-step" data-ob-step="1">
+      <img src="assets/oxide-icon.png" alt="Oxide logo" width="84" height="84" style="border-radius:20px">
+      <h1 id="onboarding-title">Your browser, your rules.</h1>
+      <p class="muted">Welcome to Oxide. Fast, private browsing with no account,
+        no ads, no news feed and no telemetry — everything stays on this device.</p>
+      <ul class="ob-points">
+        <li><span class="ob-icon" aria-hidden="true"><svg class="icon"><use href="#i-lock"/></svg></span><span class="ob-point-text"><strong>Local only</strong><span>No account and no server sync. Your data is yours.</span></span></li>
+        <li><span class="ob-icon" aria-hidden="true"><svg class="icon"><use href="#i-shield"/></svg></span><span class="ob-point-text"><strong>Shield built in</strong><span>Ads and trackers blocked by default.</span></span></li>
+        <li><span class="ob-icon" aria-hidden="true"><svg class="icon"><use href="#i-ban"/></svg></span><span class="ob-point-text"><strong>Nothing extra</strong><span>No AI assistant, no crypto wallet, no sponsored content.</span></span></li>
+      </ul>
+    </div>
+
+    <div class="onboarding-step" data-ob-step="2" hidden>
+      <h1>Choose your shield</h1>
+      <p class="muted">How strongly should Oxide block ads and trackers? You can change this any time in Settings.</p>
+      <div class="choice-grid" id="ob-shield" role="radiogroup" aria-label="Shield level">
+        <button class="choice" data-ob-shield="standard" role="radio" aria-checked="true">
+          <span class="ob-icon" aria-hidden="true"><svg class="icon"><use href="#i-shield"/></svg></span><strong>Standard</strong><span>Blocks ads and known trackers. Sites work as expected. Recommended.</span>
+        </button>
+        <button class="choice" data-ob-shield="aggressive" role="radio" aria-checked="false">
+          <span class="ob-icon" aria-hidden="true"><svg class="icon"><use href="#i-zap"/></svg></span><strong>Aggressive</strong><span>Blocks more, including some first-party ads. A few sites may break.</span>
+        </button>
+      </div>
+      <label class="row ob-row"><span class="ob-label"><span class="ob-icon" aria-hidden="true"><svg class="icon"><use href="#i-puzzle"/></svg></span><span>uBlock Origin Lite<small class="muted block">On by default. Oxide installs it from the Chrome Web Store in an Oxide tab and Shield stands down once it is active. Turn off to use Shield alone.</small></span></span>
+        <input type="checkbox" id="ob-ublock" checked></label>
+    </div>
+
+    <div class="onboarding-step" data-ob-step="3" hidden>
+      <h1>Make it yours</h1>
+      <p class="muted">Pick a theme and search engine, and bring your bookmarks over if you like.</p>
+      <div class="row ob-row"><span class="ob-label"><span class="ob-icon" aria-hidden="true"><svg class="icon"><use href="#i-palette"/></svg></span><span>Theme</span></span>
+        <span class="seg" id="ob-theme" role="group" aria-label="Theme">
+          <button aria-pressed="false" data-ob-theme="dark" class="on"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-moon"/></svg>Dark</button><button aria-pressed="false" data-ob-theme="light"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sun"/></svg>Light</button><button aria-pressed="false" data-ob-theme="system"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-monitor"/></svg>System</button>
+        </span></div>
+      <label class="row ob-row"><span class="ob-label"><span class="ob-icon" aria-hidden="true"><svg class="icon"><use href="#i-search"/></svg></span><span>Search engine</span></span>
+        <select id="ob-search">
+          <option value="duckduckgo">DuckDuckGo</option>
+          <option value="brave">Brave Search</option>
+          <option value="startpage">Startpage</option>
+          <option value="google">Google</option>
+          <option value="bing">Bing</option>
+        </select></label>
+      <label class="row ob-row"><span class="ob-label"><span class="ob-icon" aria-hidden="true"><svg class="icon"><use href="#i-user"/></svg></span><span>Profile name<small class="muted block">Local only, no account. Profiles keep history, bookmarks, extensions and settings separate.</small></span></span>
+        <input type="text" id="ob-profile" maxlength="40" placeholder="Default" autocomplete="off"></label>
+    </div>
+
+    <div class="onboarding-step" data-ob-step="4" hidden>
+      <h1>Translate &amp; sync</h1>
+      <p class="muted">Both are optional and changeable any time in Settings.</p>
+      <div class="row ob-row"><span class="ob-label"><span class="ob-icon" aria-hidden="true"><svg class="icon"><use href="#i-languages"/></svg></span><span>Page translation</span></span>
+        <span class="seg" id="ob-translate" role="group" aria-label="Translation engine">
+          <button aria-pressed="false" data-ob-translate="google" class="on"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-globe"/></svg>Google</button><button aria-pressed="false" data-ob-translate="bergamot"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-hard-drive"/></svg>Local models</button>
+        </span></div>
+      <p class="muted small">Google Translate is on by default: page text goes to Google only when you tap Translate, never in private/Tor tabs. Choose local models for full privacy — language packs download on demand and translation stays on this device.</p>
+      <label class="row ob-row"><span class="ob-label"><span class="ob-icon" aria-hidden="true"><svg class="icon"><use href="#i-refresh-cw"/></svg></span><span>Same-Wi-Fi sync<small class="muted block">Sync with Oxide on your phone over your own Wi-Fi with a 24-word phrase. No account, no server. Pair later in Settings → LAN sync.</small></span></span>
+        <input type="checkbox" id="ob-sync"></label>
+    </div>
+
+    <div class="onboarding-step" data-ob-step="5" hidden>
+      <h1>Finish setup</h1>
+      <p class="muted">Make Oxide your default browser and bring your data over — or skip both.</p>
+      <div class="row ob-row"><span class="ob-label"><span class="ob-icon" aria-hidden="true"><svg class="icon"><use href="#i-circle-check"/></svg></span><span>Default browser<small class="muted block">Windows will ask you to confirm in Default apps.</small></span></span>
+        <button class="btn" id="ob-default" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-globe"/></svg>Make Oxide default</button></div>
+      <label class="row ob-row"><span class="ob-label"><span class="ob-icon" aria-hidden="true"><svg class="icon"><use href="#i-import"/></svg></span><span>Import bookmarks &amp; history after setup</span></span>
+        <input type="checkbox" id="ob-import"></label>
+    </div>
+
+    <div class="onboarding-step" data-ob-step="6" hidden>
+      <h1>You're protected</h1>
+      <p class="muted">Shield is on, your data stays on this device, and private windows
+        leave no history behind. The rest is up to you.</p>
+      <ul class="ob-points" id="ob-summary"></ul>
+    </div>
+
+    <div class="onboarding-foot">
+      <div class="dots" id="ob-dots" aria-hidden="true"><span class="on"></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="wizard-foot">
+        <button class="btn ghost" id="ob-back" hidden>Back</button>
+        <button class="btn primary" id="ob-next">Continue</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="notice glass" id="notice" hidden role="status" aria-live="polite" aria-atomic="true"></div>
+
+<input type="file" id="wallpaper-file" accept="image/*" hidden aria-label="Upload a wallpaper image">
+<script src="qr.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

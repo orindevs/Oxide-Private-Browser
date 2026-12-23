@@ -1,0 +1,35 @@
+[package]
+name = "oxide-tor-spike"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Phase 0 Arti Tor spike: real Tor circuit + local SOCKS5 endpoint for the CEF Tor context."
+
+[dependencies]
+# Pinned 2026-12-20 (current crates.io release). Bump deliberately; never float.
+# default-features=false drops native-tls (OpenSSL) in favour of rustls;
+# onion-service-client is NOT in arti-client defaults and is required for .onion.
+arti-client = { version = "=0.49.0", default-features = false, features = [
+    "tokio",
+    "rustls",
+    "compression",
+    "onion-service-client",
+] }
+# Only for naming TorClient<PreferredRuntime> in signatures; already in
+# arti-client's tree with these exact features, so no extra compile cost.
+tor-rtcompat = { version = "=0.49.0", default-features = false, features = ["tokio", "rustls"] }
+# Only for naming ProxyProtocol (outbound CONNECT/SOCKS proxy for guard
+# connections); already in arti-client's tree.
+tor-chanmgr = { version = "=0.49.0", default-features = false }
+# Arti's rustls feature deliberately does not pick a crypto provider;
+# the application must install one (ring) before bootstrap.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+anyhow = "1"
+futures = { version = "0.3", default-features = false, features = ["std"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "time"] }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "ansi", "std"] }
+# Windows link fix (RDP proof 2026-12-21): Arti pulls rusqlite without
+# bundled SQLite, so MSVC link fails LNK1181 sqlite3.lib. Enabling
+# bundled here unifies features for the whole build.
+rusqlite = { version = "0.42", features = ["bundled"] }

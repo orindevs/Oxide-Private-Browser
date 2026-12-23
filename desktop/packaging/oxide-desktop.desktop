@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Oxide Desktop
+GenericName=Web Browser
+Comment=Private, local-first web browser with built-in Shield ad/tracker blocking
+# Inside the AppImage, Exec resolves to AppDir/usr/bin/oxide-desktop (a copy
+# of AppRun); appimaged/AppImageLauncher rewrite this on integration.
+Exec=oxide-desktop %U
+Icon=oxide-desktop
+Terminal=false
+Categories=Network;WebBrowser;
+Keywords=browser;privacy;shield;adblock;
+MimeType=text/html;text/xml;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
+StartupNotify=true
+StartupWMClass=oxide-app

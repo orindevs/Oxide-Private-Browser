@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Oxide Desktop AppImage entry point. Also installed verbatim as
+# usr/bin/oxide-desktop inside the AppDir so the .desktop Exec resolves.
+#
+# Layout it expects (staged by scripts/package-appimage.sh):
+#   <AppDir>/AppRun
+#   <AppDir>/usr/bin/oxide-desktop          (copy of this file)
+#   <AppDir>/usr/lib/oxide-desktop/oxide-app + CEF runtime + ui/
+#
+# The AppImage mount is read-only, so the profile lives outside it:
+#   ${OXIDE_PROFILE:-${XDG_DATA_HOME:-~/.local/share}/oxide-desktop}
+# Explicit --profile / --ui-dir arguments always win over these defaults.
+set -eu
+
+SELF="$(readlink -f "$0")"
+HERE="$(dirname "$SELF")"
+# usr/bin/oxide-desktop -> AppDir root is two levels up; AppRun is at root.
+if [ "$(basename "$HERE")" = "bin" ] && [ "$(basename "$(dirname "$HERE")")" = "usr" ]; then
+  HERE="$(dirname "$(dirname "$HERE")")"
+fi
+APP_DIR="$HERE/usr/lib/oxide-desktop"
+
+# CEF loads libcef.so and its helpers from next to oxide-app; LD_LIBRARY_PATH
+# is inherited by the CEF subprocesses oxide-app re-execs (--type=...).
+export LD_LIBRARY_PATH="$APP_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+PROFILE="${OXIDE_PROFILE:-${XDG_DATA_HOME:-$HOME/.local/share}/oxide-desktop}"
+mkdir -p "$PROFILE"
+
+have_profile=0; have_ui=0
+for a in "$@"; do
+  case "$a" in
+    # oxide-app only parses the space form ("--profile <dir>").
+    --profile) have_profile=1 ;;
+    --ui-dir)  have_ui=1 ;;
+  esac
+done
+[ "$have_profile" = 1 ] || set -- --profile "$PROFILE" "$@"
+[ "$have_ui" = 1 ]      || set -- --ui-dir "$APP_DIR/ui" "$@"
+
+exec "$APP_DIR/oxide-app" "$@"
