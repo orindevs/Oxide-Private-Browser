@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.ipify.org; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Oxide Identity Check — what websites can see</title>
+<meta name="description" content="Real-time check of the device, screen, language, canvas, WebGL, audio, font and battery details a website can read from your browser. Runs locally, sends nothing.">
+<style>
+:root{--bg:#121214;--card:#1C1C1F;--card2:#242428;--line:#2c2c30;--text:#F4F4F6;--muted:#9E9EA8;--accent:#FF8533;--accent2:#E04F16;--good:#3ddc84;--warn:#ffc24b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.55}
+main{max-width:880px;margin:0 auto;padding:32px 18px 64px}
+h1{font-size:30px;margin:6px 0 4px}
+h2{font-size:18px;color:var(--accent);margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:0 0 16px}
+.how{background:linear-gradient(135deg,rgba(255,133,51,.16),rgba(224,79,22,.06));border-color:rgba(255,133,51,.45)}
+.how ol{margin:8px 0 0;padding-left:20px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:9px 16px;font:inherit;font-size:14px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff;font-weight:600}
+.live{display:inline-flex;align-items:center;gap:7px;color:var(--good);font-size:13px;font-weight:600}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--good);animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top;word-break:break-word}
+td.k{color:var(--muted);width:38%;white-space:nowrap}
+td.v{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+tr.changed td{background:rgba(255,133,51,.14)}
+tr.changed td.k{color:var(--accent)}
+.badge{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted);margin-left:6px;vertical-align:middle}
+.badge.never{color:var(--warn);border-color:rgba(255,194,75,.5)}
+.note{color:var(--muted);font-size:13px;margin:10px 0 0}
+#diffOut{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;margin:12px 0 0}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:28px}
+a{color:var(--accent)}
+@media (max-width:560px){td.k{white-space:normal;width:34%}h1{font-size:25px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="live"><span class="dot"></span> LIVE — values update every 2 seconds</div>
+  <h1>Oxide Identity Check</h1>
+  <p class="sub">Everything a website can read about your device, in real time. This page runs 100% locally — nothing is sent anywhere. Change <strong>Settings → Identity Shield</strong> in Oxide, come back, and watch the values change.</p>
+
+  <section class="card how">
+    <h2>How to test your mock identity</h2>
+    <ol>
+      <li>Tap <strong>Save snapshot</strong> below.</li>
+      <li>Open Oxide <strong>Settings → Identity Shield</strong> and switch preset (Balanced / Maximum / Custom) or device model.</li>
+      <li>Come back to this tab — changed rows flash orange, and <strong>Compare with snapshot</strong> lists exactly what changed.</li>
+    </ol>
+    <div class="row" style="margin-top:14px">
+      <button class="primary" id="snapBtn">Save snapshot</button>
+      <button id="diffBtn">Compare with snapshot</button>
+      <button id="copyBtn">Copy all as JSON</button>
+      <button id="dlBtn">Download JSON</button>
+    </div>
+    <p class="note" id="snapNote">No snapshot saved yet. Snapshots stay in this page only — reload clears them.</p>
+    <div id="diffOut" aria-live="polite"></div>
+  </section>
+
+  <div id="sections"></div>
+
+  <section class="card">
+    <h2>Checks that need your tap</h2>
+    <p class="note" style="margin-top:0">These are never run automatically. Location asks for permission first. The IP check contacts <code>api.ipify.org</code> — that is the only network request this page can make, and only when you tap it. Oxide never mocks your IP address; use a VPN or Tor for that.</p>
+    <div class="row" style="margin-top:12px">
+      <button id="geoBtn">Check location</button>
+      <button id="ipBtn">Check public IP</button>
+      <button id="rtcBtn">Check WebRTC IP leak</button>
+    </div>
+    <table style="margin-top:10px"><tbody id="tapRows">
+      <tr><td class="k">Location</td><td class="v" id="geoOut">not checked</td></tr>
+      <tr><td class="k">Public IP</td><td class="v" id="ipOut">not checked</td></tr>
+      <tr><td class="k">WebRTC candidates</td><td class="v" id="rtcOut">not checked</td></tr>
+    </tbody></table>
+  </section>
+
+  <footer>
+    Made in Love with Pineapple 🍍<br>
+    © 2026 Orin Developers · <a href="privacy.html">Privacy policy</a> · <a href="https://github.com/orindevs/Oxide-Private-Browser">Oxide on GitHub</a>
+  </footer>
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const state = {};        // key -> current string value
+const rowEls = {};       // key -> <tr>
+let snapshot = null;
+
+const SECTIONS = [
+  ["Browser identity", [
+    ["userAgent", "User agent"],
+    ["uaData", "Client hints (UA-CH)"],
+    ["platform", "Platform"],
+    ["vendor", "Vendor"],
+    ["product", "Product"],
+    ["appVersion", "App version"],
+    ["buildID", "Build ID"],
+    ["webdriver", "Automation flag (webdriver)"],
+    ["plugins", "Plugins"],
+    ["mimeTypes", "MIME types"],
+    ["pdfViewer", "PDF viewer built in"],
+    ["cookiesEnabled", "Cookies enabled", "never"],
+    ["doNotTrack", "Do Not Track"],
+    ["globalPrivacyControl", "Global Privacy Control"],
+    ["referrer", "Referrer"],
+    ["historyLength", "History length"],
+  ]],
+  ["Language & time", [
+    ["language", "Language"],
+    ["languages", "Languages list"],
+    ["intlLocale", "Intl locale"],
+    ["timezone", "Time zone"],
+    ["utcOffset", "UTC offset"],
+    ["localTime", "Local time (live)"],
+    ["dateFormat", "Date format sample"],
+    ["numberFormat", "Number format sample"],
+  ]],
+  ["Screen & device", [
+    ["screen", "Screen size"],
+    ["availScreen", "Available screen"],
+    ["viewport", "Viewport (live)"],
+    ["dpr", "Device pixel ratio"],
+    ["colorDepth", "Colour depth"],
+    ["orientation", "Orientation"],
+    ["touchPoints", "Touch points"],
+    ["pointer", "Pointer type"],
+    ["hover", "Hover capable"],
+    ["cores", "CPU cores"],
+    ["deviceMemory", "Device memory"],
+    ["colorScheme", "Prefers colour scheme"],
+    ["reducedMotion", "Prefers reduced motion"],
+    ["contrast", "Prefers contrast"],
+  ]],
+  ["Graphics fingerprint", [
+    ["canvasHash", "Canvas hash"],
+    ["webglVendor", "WebGL vendor"],
+    ["webglRenderer", "WebGL renderer"],
+    ["webglHash", "WebGL hash"],
+    ["webglExtensions", "WebGL extensions"],
+    ["webgpu", "WebGPU available"],
+  ]],
+  ["Audio, fonts & voices", [
+    ["audioHash", "Audio fingerprint hash"],
+    ["fonts", "Detected fonts"],
+    ["voices", "Speech voices"],
+    ["mediaDevices", "Media devices (kinds)"],
+  ]],
+  ["Battery & network", [
+    ["battery", "Battery"],
+    ["connection", "Network connection"],
+    ["online", "Online"],
+  ]],
+  ["Storage & permissions", [
+    ["storage", "Storage estimate"],
+    ["permissions", "Permission states"],
+    ["extensionTraces", "Extension / injected traces"],
+  ]],
+];
+
+function buildTables() {
+  const wrap = $("sections");
+  for (const [title, rows] of SECTIONS) {
+    const sec = document.createElement("section");
+    sec.className = "card";
+    const h = document.createElement("h2");
+    h.textContent = title;
+    sec.appendChild(h);
+    const table = document.createElement("table");
+    const tbody = document.createElement("tbody");
+    for (const [key, label, badge] of rows) {
+      const tr = document.createElement("tr");
+      const tdK = document.createElement("td"); tdK.className = "k"; tdK.textContent = label;
+      if (badge === "never") {
+        const b = document.createElement("span");
+        b.className = "badge never"; b.textContent = "never mocked";
+        tdK.appendChild(b);
+      }
+      const tdV = document.createElement("td"); tdV.className = "v"; tdV.textContent = "…";
+      tr.append(tdK, tdV);
+      tbody.appendChild(tr);
+      rowEls[key] = tr;
+    }
+    table.appendChild(tbody);
+    sec.appendChild(table);
+    if (title === "Battery & network") {
+      const p = document.createElement("p");
+      p.className = "note";
+      p.textContent = "Your IP address and network details are never mocked by Oxide — a VPN or Tor tab covers those. Cookies are never mocked either; private tabs and Burn handle them.";
+      sec.appendChild(p);
+    }
+    wrap.appendChild(sec);
+  }
+}
+
+function setVal(key, value) {
+  const v = value === undefined || value === null || value === "" ? "—" : String(value);
+  const tr = rowEls[key];
+  if (!tr) return;
+  if (state[key] !== undefined && state[key] !== v) {
+    tr.classList.add("changed");
+    setTimeout(() => tr.classList.remove("changed"), 4000);
+  }
+  state[key] = v;
+  tr.children[1].textContent = v;
+}
+
+async function hashText(text) {
+  try {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+  } catch (e) {
+    let h1 = 0x811c9dc5;
+    for (let i = 0; i < text.length; i++) { h1 ^= text.charCodeAt(i); h1 = Math.imul(h1, 0x01000193); }
+    return "fnv-" + (h1 >>> 0).toString(16);
+  }
+}
+
+function canvasFingerprint() {
+  const c = document.createElement("canvas");
+  c.width = 280; c.height = 60;
+  const x = c.getContext("2d");
+  x.textBaseline = "top";
+  x.font = "16px Arial";
+  x.fillStyle = "#f60"; x.fillRect(120, 1, 62, 20);
+  x.fillStyle = "#069"; x.fillText("Oxide 🍍 fingerprint", 2, 15);
+  x.fillStyle = "rgba(102,204,0,.7)"; x.fillText("Oxide 🍍 fingerprint", 4, 17);
+  x.beginPath(); x.arc(240, 30, 18, 0, Math.PI * 2); x.fillStyle = "rgba(255,133,51,.6)"; x.fill();
+  return c.toDataURL();
+}
+
+function webglInfo() {
+  const c = document.createElement("canvas");
+  const gl = c.getContext("webgl2") || c.getContext("webgl");
+  if (!gl) return null;
+  const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+  const vendor = dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR);
+  const renderer = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+  const exts = (gl.getSupportedExtensions() || []).sort();
+  const params = [
+    gl.getParameter(gl.VERSION), gl.getParameter(gl.SHADING_LANGUAGE_VERSION),
+    gl.getParameter(gl.MAX_TEXTURE_SIZE), gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),
+    gl.getParameter(gl.MAX_VERTEX_ATTRIBS), gl.getParameter(gl.MAX_VARYING_VECTORS),
+    gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS), gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS),
+    gl.getParameter(gl.ALIASED_LINE_WIDTH_RANGE), gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE),
+  ].join("|");
+  return { vendor, renderer, exts, params };
+}
+
+async function audioFingerprint() {
+  const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  if (!AC) return "not available";
+  const ctx = new AC(1, 44100, 44100);
+  const osc = ctx.createOscillator();
+  osc.type = "triangle"; osc.frequency.value = 10000;
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -50; comp.knee.value = 40; comp.ratio.value = 12;
+  comp.attack.value = 0; comp.release.value = 0.25;
+  osc.connect(comp); comp.connect(ctx.destination);
+  osc.start(0);
+  const buf = await ctx.startRendering();
+  const data = buf.getChannelData(0);
+  let sum = 0;
+  for (let i = 4500; i < data.length; i++) sum += Math.abs(data[i]);
+  return hashText(String(sum));
+}
+
+const FONT_CANDIDATES = ["Arial","Arial Black","Calibri","Cambria","Comic Sans MS","Consolas","Courier New","Georgia","Helvetica","Helvetica Neue","Impact","Lucida Console","Menlo","Monaco","Palatino","Roboto","Segoe UI","Tahoma","Times New Roman","Trebuchet MS","Verdana","DejaVu Sans","Liberation Sans","Noto Sans","Ubuntu","Cantarell","Fira Sans","Inter","Open Sans","Lato","Montserrat","Source Sans Pro","PT Sans","Playfair Display","Merriweather","Apple SD Gothic Neo","Malgun Gothic","Microsoft YaHei","PingFang SC","Hiragino Sans","Noto Sans CJK SC"];
+function detectedFonts() {
+  const c = document.createElement("canvas");
+  const x = c.getContext("2d");
+  const text = "mmmmmmmmmmlliWQ@123";
+  const bases = ["monospace", "sans-serif", "serif"];
+  const baseWidths = {};
+  for (const b of bases) { x.font = "72px " + b; baseWidths[b] = x.measureText(text).width; }
+  const found = [];
+  for (const f of FONT_CANDIDATES) {
+    for (const b of bases) {
+      x.font = "72px '" + f + "'," + b;
+      if (x.measureText(text).width !== baseWidths[b]) { found.push(f); break; }
+    }
+  }
+  return found;
+}
+
+function extensionTraces() {
+  const traces = [];
+  const known = ["__oxideAF","__oxideRTC","__oxideTZ","__oxideSiteGuard","__REACT_DEVTOOLS_GLOBAL_HOOK__","__VUE_DEVTOOLS_GLOBAL_HOOK__","ethereum","solana","web3"];
+  for (const k of known) if (k in window) traces.push(k);
+  try {
+    const resources = performance.getEntriesByType("resource")
+      .map(r => r.name)
+      .filter(n => /^(chrome|moz|safari-web|safari)-extension:/.test(n));
+    if (resources.length) traces.push(resources.length + " extension resource(s)");
+  } catch (e) {}
+  return traces.length ? traces.join(", ") : "none detected";
+}
+
+async function collectSlow() {
+  setVal("canvasHash", await hashText(canvasFingerprint()));
+  const gl = webglInfo();
+  if (gl) {
+    setVal("webglVendor", gl.vendor);
+    setVal("webglRenderer", gl.renderer);
+    setVal("webglExtensions", gl.exts.length + " extensions");
+    setVal("webglHash", await hashText(gl.vendor + "|" + gl.renderer + "|" + gl.params + "|" + gl.exts.join(",")));
+  } else {
+    setVal("webglVendor", "WebGL blocked / unavailable");
+    setVal("webglRenderer", "—"); setVal("webglExtensions", "—"); setVal("webglHash", "—");
+  }
+  setVal("webgpu", "gpu" in navigator ? "yes" : "no");
+  try { setVal("audioHash", await audioFingerprint()); } catch (e) { setVal("audioHash", "blocked"); }
+  const fonts = detectedFonts();
+  setVal("fonts", fonts.length ? fonts.length + ": " + fonts.join(", ") : "none of the tested fonts detected");
+  setVal("extensionTraces", extensionTraces());
+
+  if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+    try {
+      const he = await navigator.userAgentData.getHighEntropyValues(
+        ["platform","platformVersion","architecture","bitness","model","uaFullVersion","fullVersionList","wow64"]);
+      setVal("uaData", JSON.stringify(he));
+    } catch (e) { setVal("uaData", "present, high-entropy denied"); }
+  } else {
+    setVal("uaData", "not exposed by this browser");
+  }
+
+  if (navigator.getBattery) {
+    try {
+      const b = await navigator.getBattery();
+      const show = () => setVal("battery",
+        Math.round(b.level * 100) + "% · " + (b.charging ? "charging" : "not charging") +
+        (b.chargingTime !== Infinity ? " · full in " + b.chargingTime + "s" : "") +
+        (b.dischargingTime !== Infinity ? " · empty in " + b.dischargingTime + "s" : ""));
+      show();
+      b.onlevelchange = show; b.onchargingchange = show;
+    } catch (e) { setVal("battery", "blocked"); }
+  } else setVal("battery", "not exposed by this browser");
+
+  if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+    try {
+      const devs = await navigator.mediaDevices.enumerateDevices();
+      const kinds = {};
+      for (const d of devs) kinds[d.kind] = (kinds[d.kind] || 0) + 1;
+      setVal("mediaDevices", Object.entries(kinds).map(([k, v]) => k + " ×" + v).join(", ") || "none");
+    } catch (e) { setVal("mediaDevices", "blocked"); }
+  } else setVal("mediaDevices", "not available");
+
+  const showVoices = () => {
+    const v = speechSynthesis ? speechSynthesis.getVoices() : [];
+    setVal("voices", v.length ? v.length + ": " + v.slice(0, 8).map(x => x.name + " (" + x.lang + ")").join(", ") + (v.length > 8 ? "…" : "") : "none exposed");
+  };
+  if ("speechSynthesis" in window) { showVoices(); speechSynthesis.onvoiceschanged = showVoices; }
+  else setVal("voices", "not available");
+
+  if (navigator.storage && navigator.storage.estimate) {
+    try {
+      const est = await navigator.storage.estimate();
+      const mb = n => n === undefined ? "?" : (n / 1048576).toFixed(1) + " MB";
+      setVal("storage", "used " + mb(est.usage) + " of " + mb(est.quota));
+    } catch (e) { setVal("storage", "blocked"); }
+  } else setVal("storage", "not available");
+
+  if (navigator.permissions && navigator.permissions.query) {
+    const names = ["geolocation","notifications","camera","microphone","clipboard-read","persistent-storage"];
+    const out = [];
+    for (const n of names) {
+      try { out.push(n + ": " + (await navigator.permissions.query({ name: n })).state); }
+      catch (e) { out.push(n + ": n/a"); }
+    }
+    setVal("permissions", out.join(" · "));
+  } else setVal("permissions", "not available");
+}
+
+function collectFast() {
+  const n = navigator;
+  setVal("userAgent", n.userAgent);
+  setVal("platform", n.platform || (n.userAgentData && n.userAgentData.platform));
+  setVal("vendor", n.vendor);
+  setVal("product", n.product);
+  setVal("appVersion", n.appVersion);
+  setVal("buildID", n.buildID || "not exposed");
+  setVal("webdriver", String(!!n.webdriver));
+  setVal("plugins", n.plugins ? n.plugins.length + (n.plugins.length ? ": " + [...n.plugins].map(p => p.name).join(", ") : "") : "not exposed");
+  setVal("mimeTypes", n.mimeTypes ? String(n.mimeTypes.length) : "not exposed");
+  setVal("pdfViewer", "pdfViewerEnabled" in n ? String(n.pdfViewerEnabled) : "not exposed");
+  setVal("cookiesEnabled", String(n.cookieEnabled));
+  setVal("doNotTrack", n.doNotTrack || window.doNotTrack || "not set");
+  setVal("globalPrivacyControl", "globalPrivacyControl" in n ? String(n.globalPrivacyControl) : "not exposed");
+  setVal("referrer", document.referrer || "(none)");
+  setVal("historyLength", String(history.length));
+
+  setVal("language", n.language);
+  setVal("languages", (n.languages || []).join(", "));
+  try { setVal("intlLocale", Intl.DateTimeFormat().resolvedOptions().locale); } catch (e) {}
+  try { setVal("timezone", Intl.DateTimeFormat().resolvedOptions().timeZone); } catch (e) {}
+  const now = new Date();
+  setVal("utcOffset", "UTC" + (now.getTimezoneOffset() <= 0 ? "+" : "−") +
+    String(Math.floor(Math.abs(now.getTimezoneOffset()) / 60)).padStart(2, "0") + ":" +
+    String(Math.abs(now.getTimezoneOffset()) % 60).padStart(2, "0"));
+  setVal("localTime", now.toLocaleString());
+  setVal("dateFormat", now.toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" }));
+  setVal("numberFormat", (1234567.89).toLocaleString());
+
+  setVal("screen", screen.width + " × " + screen.height);
+  setVal("availScreen", screen.availWidth + " × " + screen.availHeight);
+  setVal("viewport", innerWidth + " × " + innerHeight);
+  setVal("dpr", String(devicePixelRatio));
+  setVal("colorDepth", screen.colorDepth + "-bit");
+  setVal("orientation", screen.orientation ? screen.orientation.type + " (" + screen.orientation.angle + "°)" : (innerWidth > innerHeight ? "landscape" : "portrait"));
+  setVal("touchPoints", String(n.maxTouchPoints));
+  setVal("pointer", matchMedia("(pointer: coarse)").matches ? "coarse (touch)" : matchMedia("(pointer: fine)").matches ? "fine (mouse)" : "none");
+  setVal("hover", String(matchMedia("(hover: hover)").matches));
+  setVal("cores", String(n.hardwareConcurrency || "not exposed"));
+  setVal("deviceMemory", n.deviceMemory ? n.deviceMemory + " GB" : "not exposed by this browser");
+  setVal("colorScheme", matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  setVal("reducedMotion", String(matchMedia("(prefers-reduced-motion: reduce)").matches));
+  setVal("contrast", matchMedia("(prefers-contrast: more)").matches ? "more" : matchMedia("(prefers-contrast: less)").matches ? "less" : "no preference");
+
+  const c = n.connection;
+  setVal("connection", c ? [c.effectiveType, c.downlink ? c.downlink + " Mbps" : null, c.rtt !== undefined ? "rtt " + c.rtt + "ms" : null, c.saveData ? "data saver on" : null].filter(Boolean).join(" · ") : "not exposed by this browser");
+  setVal("online", String(n.onLine));
+}
+
+buildTables();
+collectFast();
+collectSlow();
+setInterval(collectFast, 2000);
+addEventListener("resize", collectFast);
+addEventListener("online", collectFast);
+addEventListener("offline", collectFast);
+
+$("snapBtn").onclick = () => {
+  snapshot = { ...state };
+  $("snapNote").textContent = "Snapshot saved at " + new Date().toLocaleTimeString() +
+    ". Now change Identity Shield in Oxide Settings, come back, and tap Compare.";
+  $("diffOut").textContent = "";
+};
+$("diffBtn").onclick = () => {
+  if (!snapshot) { $("diffOut").textContent = "Save a snapshot first."; return; }
+  const lines = [];
+  for (const k of Object.keys(state)) {
+    if (k === "localTime" || k === "viewport") continue;
+    if (snapshot[k] !== state[k]) lines.push(k + "\n  before: " + (snapshot[k] || "—") + "\n  after:  " + state[k]);
+  }
+  $("diffOut").textContent = lines.length
+    ? lines.length + " value(s) changed since the snapshot:\n\n" + lines.join("\n\n")
+    : "Nothing changed since the snapshot. If you switched Identity Shield preset or device model, reload this page and compare again.";
+};
+$("copyBtn").onclick = async () => {
+  try { await navigator.clipboard.writeText(JSON.stringify(state, null, 2)); $("copyBtn").textContent = "Copied ✓"; }
+  catch (e) { $("copyBtn").textContent = "Copy blocked"; }
+  setTimeout(() => $("copyBtn").textContent = "Copy all as JSON", 2000);
+};
+$("dlBtn").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
+  a.download = "oxide-identity-check.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+$("geoBtn").onclick = () => {
+  if (!navigator.geolocation) { $("geoOut").textContent = "not available"; return; }
+  $("geoOut").textContent = "asking…";
+  navigator.geolocation.getCurrentPosition(
+    p => $("geoOut").textContent = p.coords.latitude.toFixed(5) + ", " + p.coords.longitude.toFixed(5) +
+      " (±" + Math.round(p.coords.accuracy) + " m)",
+    e => $("geoOut").textContent = "denied / unavailable (" + e.message + ")",
+    { timeout: 10000 });
+};
+$("ipBtn").onclick = async () => {
+  $("ipOut").textContent = "checking…";
+  try {
+    const r = await fetch("https://api.ipify.org?format=json");
+    $("ipOut").textContent = (await r.json()).ip + "  (never mocked — VPN/Tor covers this)";
+  } catch (e) { $("ipOut").textContent = "check failed (offline or blocked)"; }
+};
+$("rtcBtn").onclick = () => {
+  const found = new Set();
+  $("rtcOut").textContent = "gathering…";
+  try {
+    const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+    pc.createDataChannel("check");
+    pc.onicecandidate = e => {
+      if (!e.candidate) {
+        $("rtcOut").textContent = found.size ? [...found].join(" · ") : "no candidates exposed";
+        pc.close();
+        return;
+      }
+      const m = e.candidate.candidate.match(/(\d{1,3}(?:\.\d{1,3}){3}|[a-f0-9-]+\.local)/i);
+      if (m) found.add(m[1]);
+    };
+    pc.createOffer().then(o => pc.setLocalDescription(o));
+    setTimeout(() => { if (found.size) $("rtcOut").textContent = [...found].join(" · "); }, 4000);
+  } catch (e) { $("rtcOut").textContent = "WebRTC unavailable / blocked"; }
+};
+</script>
+</body>
+</html>
