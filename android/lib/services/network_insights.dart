@@ -435,6 +435,15 @@ class NetworkInsights {
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
   static bool _loaded = false;
+
+  /// Profile epoch: bumped synchronously when a profile reload is
+  /// requested. Queued actions capture the epoch (and key) at enqueue
+  /// time and drop themselves if it has moved on, so one profile's
+  /// in-memory entries can never be saved under another profile's key
+  /// while a switch is in flight. Dropping a log/meter update is the
+  /// safe failure here.
+  static int _epoch = 0;
+  static String? _loadedKey;
   static bool _logOn = false;
   static List<NetLogEntry> _entries = const [];
   static Map<String, DayMeter> _days = const {};
@@ -501,7 +510,11 @@ class NetworkInsights {
   static Future<void> ensureLoaded() {
     if (_loaded) return Future<void>.value();
     final key = _key;
-    return _enqueue(() => _load(key));
+    final epoch = _epoch;
+    return _enqueue(() async {
+      if (epoch != _epoch) return;
+      await _load(key);
+    });
   }
 
   /// Waits for queued writes (profile switch flush).
@@ -510,8 +523,14 @@ class NetworkInsights {
   /// Drops the in-memory entries and reads the newly active profile's.
   static Future<void> reloadForProfile() {
     final key = _key;
+    // Bump synchronously, before queueing: actions already queued for
+    // the old profile (and any arriving during the switch) see a stale
+    // epoch and drop instead of writing into the new profile.
+    final epoch = ++_epoch;
     return _enqueue(() async {
+      if (epoch != _epoch) return; // a newer reload superseded this one
       _loaded = false;
+      _loadedKey = null;
       _logOn = false;
       _entries = const [];
       _days = const {};
@@ -527,6 +546,7 @@ class NetworkInsights {
     key ??= _key;
     if (_loaded) return;
     _loaded = true; // A failed read keeps defaults; never wedge recording.
+    _loadedKey = key;
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(key);
@@ -573,11 +593,15 @@ class NetworkInsights {
     return kept.take(maxEntries).toList();
   }
 
-  static Future<void> _save() async {
+  /// Saves to [key], the key captured when the action was enqueued —
+  /// never re-derived from the active profile at save time. Refuses
+  /// when the in-memory state belongs to a different profile's key.
+  static Future<void> _save(String key) async {
+    if (_loadedKey != null && _loadedKey != key) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(
-        _key,
+        key,
         jsonEncode({
           'logOn': _logOn,
           'entries': [for (final e in _entries) e.toJson()],
@@ -612,40 +636,68 @@ class NetworkInsights {
 
   /// Turning the log off also clears what it held: "off" must not leave a
   /// host history sitting on disk.
-  static Future<void> setLogOn(bool on) => _enqueue(() async {
-    await _load();
-    _logOn = on;
-    if (!on) {
+  static Future<void> setLogOn(bool on) {
+    final key = _key;
+    final epoch = _epoch;
+    return _enqueue(() async {
+      if (epoch != _epoch) return;
+      await _load(key);
+      _logOn = on;
+      if (!on) {
+        _entries = const [];
+        _pending.clear();
+      }
+      await _save(key);
+    });
+  }
+
+  static Future<void> clearLog() {
+    final key = _key;
+    final epoch = _epoch;
+    return _enqueue(() async {
+      if (epoch != _epoch) return;
+      await _load(key);
       _entries = const [];
-      _pending.clear();
-    }
-    await _save();
-  });
+      await _save(key);
+    });
+  }
 
-  static Future<void> clearLog() => _enqueue(() async {
-    await _load();
-    _entries = const [];
-    await _save();
-  });
+  static Future<void> clearMeter() {
+    final key = _key;
+    final epoch = _epoch;
+    return _enqueue(() async {
+      if (epoch != _epoch) return;
+      await _load(key);
+      _days = const {};
+      await _save(key);
+    });
+  }
 
-  static Future<void> clearMeter() => _enqueue(() async {
-    await _load();
-    _days = const {};
-    await _save();
-  });
-
-  static Future<void> setRevokeDays(int days) => _enqueue(() async {
-    await _load();
-    if (PermissionRevoke.periodChoices.contains(days)) _revokeDays = days;
-    await _save();
-  });
+  static Future<void> setRevokeDays(int days) {
+    final key = _key;
+    final epoch = _epoch;
+    return _enqueue(() async {
+      if (epoch != _epoch) return;
+      await _load(key);
+      if (PermissionRevoke.periodChoices.contains(days)) _revokeDays = days;
+      await _save(key);
+    });
+  }
 
   /// Renews one grant's stamp ("Keep" in the UI), restarting its period.
-  static Future<void> renewStamp(String host, String key) => _enqueue(() async {
-    await _load();
-    _stamps = {..._stamps, '$host|$key': DateTime.now().millisecondsSinceEpoch};
-    await _save();
-  });
+  static Future<void> renewStamp(String host, String stampKey) {
+    final key = _key;
+    final epoch = _epoch;
+    return _enqueue(() async {
+      if (epoch != _epoch) return;
+      await _load(key);
+      _stamps = {
+        ..._stamps,
+        '$host|$stampKey': DateTime.now().millisecondsSinceEpoch,
+      };
+      await _save(key);
+    });
+  }
 
   /// A standard tab started loading [url]. Only scheme + host are kept,
   /// in memory, until the load finishes.
@@ -671,8 +723,11 @@ class NetworkInsights {
     final pending = _pending.remove(tabId);
     if (pending == null) return Future<void>.value();
     final now = DateTime.now();
+    final key = _key;
+    final epoch = _epoch;
     return _enqueue(() async {
-      await _load();
+      if (epoch != _epoch) return;
+      await _load(key);
       _bumpDay(
         now,
         DayMeter(
@@ -711,7 +766,7 @@ class NetworkInsights {
           ),
         );
       }
-      await _save();
+      await _save(key);
     });
   }
 
@@ -723,8 +778,11 @@ class NetworkInsights {
   }) {
     final now = DateTime.now();
     final host = recordHost ? redactHost(url) : '';
+    final key = _key;
+    final epoch = _epoch;
     return _enqueue(() async {
-      await _load();
+      if (epoch != _epoch) return;
+      await _load(key);
       _bumpDay(now, const DayMeter(tlsWarnings: 1));
       if (host.isNotEmpty) {
         _addEntry(
@@ -738,7 +796,7 @@ class NetworkInsights {
           ),
         );
       }
-      await _save();
+      await _save(key);
     });
   }
 
@@ -751,8 +809,11 @@ class NetworkInsights {
   }) {
     final now = DateTime.now();
     final host = recordHost ? redactHost(blockedHost) : '';
+    final key = _key;
+    final epoch = _epoch;
     return _enqueue(() async {
-      await _load();
+      if (epoch != _epoch) return;
+      await _load(key);
       _bumpDay(now, const DayMeter(blocked: 1));
       if (host.isNotEmpty) {
         _addEntry(
@@ -765,7 +826,7 @@ class NetworkInsights {
           ),
         );
       }
-      await _save();
+      await _save(key);
     });
   }
 
@@ -775,8 +836,11 @@ class NetworkInsights {
   /// site policy follows the usual push. Stamps are saved either way.
   static Future<String?> runRevokeSweep(String siteOverridesJson) async {
     String? nextJson;
+    final key = _key;
+    final epoch = _epoch;
     await _enqueue(() async {
-      await _load();
+      if (epoch != _epoch) return;
+      await _load(key);
       final result = PermissionRevoke.sweep(
         overrides: SitePolicySnapshot.parseOverrides(siteOverridesJson),
         stamps: _stamps,
@@ -787,7 +851,7 @@ class NetworkInsights {
       if (result.revoked.isNotEmpty) {
         nextJson = SitePolicySnapshot.encodeOverrides(result.overrides);
       }
-      await _save();
+      await _save(key);
     });
     return nextJson;
   }
@@ -795,6 +859,8 @@ class NetworkInsights {
   /// Test seam: forget in-memory state so a fresh store can be read.
   @visibleForTesting
   static void resetForTest() {
+    _epoch++;
+    _loadedKey = null;
     _loaded = false;
     _logOn = false;
     _entries = const [];

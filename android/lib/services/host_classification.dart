@@ -186,3 +186,18 @@ String registrableDomain(String host) {
   if (labels.length <= keep) return h;
   return labels.sublist(labels.length - keep).join('.');
 }
+
+/// True when [host] is an onion host, however spelled: case and trailing
+/// dots are normalised first, and a bare `onion` counts too. Every
+/// "never .onion here" check must go through this (or [isOnionUrlString])
+/// so a trailing-dot spelling cannot slip past one call site.
+bool isOnionHost(String host) {
+  final h = normalizeSiteHost(host);
+  return h == 'onion' || h.endsWith('.onion');
+}
+
+/// True when [url] parses to an onion host (see [isOnionHost]).
+bool isOnionUrlString(String? url) {
+  final host = Uri.tryParse(url ?? '')?.host ?? '';
+  return host.isNotEmpty && isOnionHost(host);
+}

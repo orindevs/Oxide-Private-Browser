@@ -22,6 +22,12 @@ String loadErrorMessage(
   bool tor = false,
   bool offline = false,
 }) {
+  // A certificate failure is a TLS warning first, even in a Tor/onion
+  // tab: "Tor could not reach this site" would hide that the connection
+  // could not be verified and invite a retry instead.
+  if (code == -11) {
+    return "The site's security certificate could not be verified.";
+  }
   if (offline) return offlineLoadMessage(tor: tor || onion);
   if (onion) {
     return 'Tor could not reach this onion site. Check that Tor is connected, then try again.';

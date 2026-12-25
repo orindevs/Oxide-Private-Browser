@@ -124,8 +124,8 @@ String cookieConsentScript(SettingsState s) {
   });
   return '''
 (function(){
-  if (window['${pageGuardName('ccr')}']) return;
-  Object.defineProperty(window, '${pageGuardName('ccr')}', {value: true});
+  if (window[${pageGuardJs('ccr')}]) return;
+  Object.defineProperty(window, ${pageGuardJs('ccr')}, {value: true});
   var C = $config;
   function enabledHere(){
     var h = (location.hostname || '').toLowerCase().replace(/\\.+\$/, '');

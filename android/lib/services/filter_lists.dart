@@ -322,12 +322,25 @@ List<RegionalFilterList> enabledRegionalLists(SettingsState s) {
   ];
 }
 
-/// Custom list URLs stored one per line in [SettingsState.customFilterUrls].
-List<String> customFilterUrls(SettingsState s) => s.customFilterUrls
-    .split('\n')
-    .map((e) => e.trim())
-    .where((e) => e.isNotEmpty)
-    .toList();
+/// Most custom filter lists that are ever downloaded or loaded. Each
+/// list may be up to 16 MB natively and updates daily, so an unbounded
+/// stored list (hand-edited prefs, a restored profile) could exhaust
+/// storage and bandwidth; the cap is enforced here, the one place every
+/// download/load path reads through.
+const int kMaxCustomFilterLists = 20;
+
+/// Custom list URLs stored one per line in [SettingsState.customFilterUrls],
+/// deduped and capped at [kMaxCustomFilterLists].
+List<String> customFilterUrls(SettingsState s) {
+  final out = <String>[];
+  for (final line in s.customFilterUrls.split('\n')) {
+    final url = line.trim();
+    if (url.isEmpty || url.length > 2048) continue;
+    if (!out.contains(url)) out.add(url);
+    if (out.length >= kMaxCustomFilterLists) break;
+  }
+  return out;
+}
 
 /// Deterministic file name for a custom list URL. The name is derived from the URL, so the same URL always maps to the same file.
 /// A readable prefix is kept, then a 64-bit hash (two independent 32-bit hashes) of the exact URL,

@@ -15,15 +15,23 @@ class HomeCustomization {
   static const _kWeather = 'home_show_weather_v1';
   static const _kNowPlaying = 'home_show_now_playing_v1';
   static const _kFocus = 'home_show_focus_v1';
+  static const _kDragRearrange = 'home_drag_rearrange_v1';
 
   static final ValueNotifier<
-    ({bool showGreeting, bool showWeather, bool showNowPlaying, bool showFocus})
+    ({
+      bool showGreeting,
+      bool showWeather,
+      bool showNowPlaying,
+      bool showFocus,
+      bool dragRearrange,
+    })
   >
   state = ValueNotifier((
     showGreeting: true,
     showWeather: true,
     showNowPlaying: true,
     showFocus: true,
+    dragRearrange: false,
   ));
 
   static bool _loaded = false;
@@ -38,6 +46,9 @@ class HomeCustomization {
         showWeather: prefs.getBool(_kWeather) ?? true,
         showNowPlaying: prefs.getBool(_kNowPlaying) ?? true,
         showFocus: prefs.getBool(_kFocus) ?? true,
+        // Off by default: Home stays clean, no grip handles on the
+        // cards, until the user turns rearranging on in Customize.
+        dragRearrange: prefs.getBool(_kDragRearrange) ?? false,
       );
     } catch (_) {
       // Defaults (everything shown) are always a safe state.
@@ -59,6 +70,7 @@ class HomeCustomization {
       showWeather: s.showWeather,
       showNowPlaying: s.showNowPlaying,
       showFocus: s.showFocus,
+      dragRearrange: s.dragRearrange,
     );
   }
 
@@ -70,6 +82,7 @@ class HomeCustomization {
       showWeather: v,
       showNowPlaying: s.showNowPlaying,
       showFocus: s.showFocus,
+      dragRearrange: s.dragRearrange,
     );
   }
 
@@ -81,6 +94,7 @@ class HomeCustomization {
       showWeather: s.showWeather,
       showNowPlaying: v,
       showFocus: s.showFocus,
+      dragRearrange: s.dragRearrange,
     );
   }
 
@@ -92,6 +106,19 @@ class HomeCustomization {
       showWeather: s.showWeather,
       showNowPlaying: s.showNowPlaying,
       showFocus: v,
+      dragRearrange: s.dragRearrange,
+    );
+  }
+
+  static Future<void> setDragRearrange(bool v) async {
+    await _set(_kDragRearrange, v);
+    final s = state.value;
+    state.value = (
+      showGreeting: s.showGreeting,
+      showWeather: s.showWeather,
+      showNowPlaying: s.showNowPlaying,
+      showFocus: s.showFocus,
+      dragRearrange: v,
     );
   }
 
@@ -103,6 +130,7 @@ class HomeCustomization {
       showWeather: true,
       showNowPlaying: true,
       showFocus: true,
+      dragRearrange: false,
     );
   }
 }

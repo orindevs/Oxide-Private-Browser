@@ -152,7 +152,10 @@ class BookmarkIo {
     final uri = Uri.tryParse(url.trim());
     if (uri == null ||
         (uri.scheme != 'http' && uri.scheme != 'https') ||
-        uri.host.isEmpty) {
+        uri.host.isEmpty ||
+        // Embedded credentials must never be stored, navigated to, or
+        // re-exported (matching SyncEngine.isWebUrl).
+        uri.userInfo.isNotEmpty) {
       return null;
     }
     return {
@@ -176,7 +179,9 @@ class BookmarkIo {
   }
 
   static Map<String, dynamic> _normalise(Map<String, dynamic> raw) => {
-    'url': '${raw['url'] ?? ''}',
+    // Export never carries embedded credentials either: a stored row
+    // that somehow holds userinfo is written without it.
+    'url': _withoutUserInfo('${raw['url'] ?? ''}'),
     'title': '${raw['title'] ?? ''}',
     'folder': '${raw['folder'] ?? ''}',
     'tags': normaliseTags(
@@ -195,6 +200,12 @@ class BookmarkIo {
       return int.tryParse(v) ?? double.tryParse(v)?.toInt() ?? fallback;
     }
     return fallback;
+  }
+
+  static String _withoutUserInfo(String url) {
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.userInfo.isEmpty) return url;
+    return uri.replace(userInfo: '').toString();
   }
 
   static String _stripTags(String s) => s.replaceAll(RegExp(r'<[^>]*>'), '');

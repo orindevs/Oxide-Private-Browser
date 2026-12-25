@@ -5,6 +5,7 @@ import 'dart:convert';
 
 import '../models/reading_item.dart';
 import '../models/tab_group.dart';
+import 'host_classification.dart';
 import 'identity_shield.dart';
 import 'sync_engine.dart';
 
@@ -78,7 +79,8 @@ class BackupService {
     'filterFanboyAnnoyance',
     'filterPeterLowe',
     'filterPhishingDatabase',
-    'regionalFilterLists', 'cookieBlocking', 'stripTrackingParams',
+    'regionalFilterLists', 'cookieBlocking', 'cookieAutoReject',
+    'stripTrackingParams',
     'blockCnameCloaking', 'blockBounceTracking', 'httpsMode',
     'encryptedDns', 'strictDns', 'encryptedDnsProvider',
     'autoRedirectOnion', 'webrtcPolicy', 'blockScreenshotsPrivate',
@@ -101,7 +103,8 @@ class BackupService {
     'parallelDownloader', 'downloadViaTor',
     // Extensions & accessibility
     'extDarkMode', 'extSponsorBlock', 'extCookieDismiss',
-    'extBypassPaywalls', 'textScale', 'forceEnableZoom',
+    'extBypassPaywalls', 'googleTranslateEnabled',
+    'textScale', 'forceEnableZoom',
     'highContrastFocus', 'fontInflation', 'reduceMotion',
     'pageScrollbars', 'showReaderButton', 'simplifiedTabList',
   };
@@ -199,6 +202,8 @@ class BackupService {
     'extSponsorBlock',
     'extCookieDismiss',
     'extBypassPaywalls',
+    'cookieAutoReject',
+    'googleTranslateEnabled',
     'forceEnableZoom',
     'highContrastFocus',
     'fontInflation',
@@ -214,7 +219,6 @@ class BackupService {
   static const Map<String, Set<String>> _enumSettings = {
     'defaultEngine': {
       'duckduckgo',
-      'brave',
       'startpage',
       'qwant',
       'mojeek',
@@ -226,7 +230,6 @@ class BackupService {
     },
     'privateEngine': {
       'duckduckgo',
-      'brave',
       'startpage',
       'qwant',
       'mojeek',
@@ -238,7 +241,6 @@ class BackupService {
     },
     'torEngine': {
       'duckduckgo',
-      'brave',
       'startpage',
       'qwant',
       'mojeek',
@@ -249,6 +251,11 @@ class BackupService {
       'ddgOnion',
     },
     'themeMode': {'oledDark', 'pitchBlack', 'system'},
+    // Accent: only the named accents below are carried. The white
+    // and custom accents (and customAccentHex, which is not
+    // allowlisted) are NOT carried by backup: they are dropped here
+    // and the restoring device keeps its local accent. Carrying
+    // them is a product decision, not a silent change.
     'accentColor': {
       'oxideEmber',
       'torViolet',
@@ -324,9 +331,84 @@ class BackupService {
     'zh',
   };
 
+  /// Enum values that weaken protection. A restore never applies
+  /// them: the current local value survives, so a hostile or stale
+  /// backup cannot silently turn shields/HTTPS off or grant site
+  /// permissions even with the passphrase. (Export drops them too,
+  /// since both directions share this sanitiser.)
+  static const Map<String, Set<String>> _weakeningEnumValues = {
+    'shieldLevel': {'disabled'},
+    'httpsMode': {'off'},
+    'cookieBlocking': {'crossSiteTrackers'},
+    'webrtcPolicy': {'Default'},
+    'siteLocation': {'Allowed'},
+    'siteCamera': {'Allowed'},
+    'siteMic': {'Allowed'},
+    'siteNotifications': {'Allowed'},
+    'siteAutoplay': {'Allowed'},
+    'siteDrm': {'Allowed'},
+  };
+
+  /// Protective toggles where `false` weakens protection; a restore
+  /// carrying `false` for one of these is dropped, keeping the local
+  /// value. Turning a protection off stays a deliberate in-app choice.
+  static const Set<String> _protectiveBoolSettings = {
+    'filterEasyList',
+    'filterEasyPrivacy',
+    'filterUboBadware',
+    'filterFanboyAnnoyance',
+    'filterPeterLowe',
+    'filterPhishingDatabase',
+    'stripTrackingParams',
+    'blockCnameCloaking',
+    'blockBounceTracking',
+    'encryptedDns',
+    'strictDns',
+    'autoRedirectOnion',
+    'blockScreenshotsPrivate',
+    'globalPrivacyControl',
+    'blockLocalNetworkAccess',
+    'antiFingerprinting',
+    'fpCanvasNoise',
+    'fpWebglSpoof',
+    'fpAudioNoise',
+    'fpFontProtection',
+    'fpHardwareNormalize',
+    'fpTimezoneUtc',
+    'fingerprintStrict',
+    'fpDeviceModel',
+    'fpScreen',
+    'fpLanguage',
+    'fpBattery',
+    'fpHideExtensions',
+    'fpNavigator',
+    'fpMediaDevices',
+    'fpSpeechVoices',
+    'sitePopupsBlocked',
+    'siteClipboardBlocked',
+    'siteSensorsBlocked',
+    'stripExif',
+    // Auto-rejecting cookie banners is a protection: a restore
+    // carrying `false` must not weaken it on this device.
+    'cookieAutoReject',
+  };
+
+  /// Toggles where `true` weakens protection; a restore carrying
+  /// `true` is dropped, keeping the local value (the mirror of
+  /// [_protectiveBoolSettings]). Google Translate sends page text to
+  /// Google, so a backup can carry the opt-out (`false`) but can
+  /// never force it on. Turning it on stays a deliberate in-app
+  /// choice. Export shares this sanitiser, so a weakening value
+  /// never enters a backup either.
+  static const Set<String> _protectiveOffBoolSettings = {
+    'googleTranslateEnabled',
+  };
+
   /// Keeps only allowlisted settings with a valid type/value. Invalid
   /// values are dropped (current local value survives), never coerced
   /// to a default that would overwrite the user's setting.
+  /// Privacy-weakening values are dropped the same way (see
+  /// [_weakeningEnumValues] / [_protectiveBoolSettings]).
   static Map<String, dynamic> sanitiseSettings(Map<String, dynamic> settings) {
     final out = <String, dynamic>{};
     for (final key in settingsAllowed) {
@@ -334,9 +416,20 @@ class BackupService {
       final v = settings[key];
       final enumValues = _enumSettings[key];
       if (enumValues != null) {
-        if (v is String && enumValues.contains(v)) out[key] = v;
+        // Brave Search was removed (25 Dec 2026): an old backup still
+        // naming it restores as DuckDuckGo instead of being dropped.
+        final migrated = v == 'brave' ? 'duckduckgo' : v;
+        if (migrated is String &&
+            enumValues.contains(migrated) &&
+            !(_weakeningEnumValues[key]?.contains(migrated) ?? false)) {
+          out[key] = migrated;
+        }
       } else if (_boolSettings.contains(key)) {
-        if (v is bool) out[key] = v;
+        if (v is bool &&
+            !(v == false && _protectiveBoolSettings.contains(key)) &&
+            !(v == true && _protectiveOffBoolSettings.contains(key))) {
+          out[key] = v;
+        }
       } else if (key == 'identityDeviceId') {
         if (v is String && kIdentityDevices.any((d) => d.id == v)) {
           out[key] = v;
@@ -363,7 +456,8 @@ class BackupService {
             final t = id.trim();
             if (_coreFilterIds.contains(t) && !ids.contains(t)) ids.add(t);
           }
-          out[key] = ids.join(',');
+          // An empty core list would switch every core filter off.
+          if (ids.isNotEmpty) out[key] = ids.join(',');
         }
       } else if (key == 'regionalFilterLists') {
         if (v is String && v.length <= 256) {
@@ -396,8 +490,7 @@ class BackupService {
 
   static bool _isBackupUrl(Object? url) {
     if (!SyncEngine.isWebUrl(url)) return false;
-    final host = Uri.parse(url as String).host.toLowerCase();
-    return !host.endsWith('.onion');
+    return !isOnionHost(Uri.parse(url as String).host);
   }
 
   static String _cap(String v, int max) =>
@@ -539,7 +632,7 @@ class BackupService {
       if (host.contains('/') || host.contains(':') || host.contains(' ')) {
         continue;
       }
-      if (host.endsWith('.onion')) continue;
+      if (isOnionHost(host)) continue;
       if (!RegExp(r'^[a-z0-9.-]+$').hasMatch(host)) continue;
       if (seen.add(host)) out.add(host);
     }
@@ -611,7 +704,16 @@ class BackupService {
   /// are absent stay null (not selected / not in file); present but
   /// malformed sections sanitise to empty rather than failing the
   /// whole restore.
-  static BackupData? parse(String raw, {int? nowMs}) {
+  /// [allowSiteShieldOffRestore] must be set only after the user has
+  /// been shown the actual hosts whose shields would be lowered.
+  /// Without it the section parses to empty: a restore preview that
+  /// shows only a count is not informed consent to exempt
+  /// attacker-chosen hosts, so additions are dropped by default.
+  static BackupData? parse(
+    String raw, {
+    int? nowMs,
+    bool allowSiteShieldOffRestore = false,
+  }) {
     try {
       if (raw.length > maxPlaintextChars) return null;
       final now = nowMs ?? DateTime.now().millisecondsSinceEpoch;
@@ -655,11 +757,13 @@ class BackupService {
             : _sanitiseReading(reading, includeArticleBodies: true),
         siteShieldOff: shieldRaw == null
             ? null
-            : _sanitiseShieldOff(
+            : allowSiteShieldOffRestore
+            ? _sanitiseShieldOff(
                 shieldRaw is List
                     ? shieldRaw.whereType<String>().toList()
                     : const [],
-              ),
+              )
+            : const <String>[],
         settings: settingsRaw is Map
             ? sanitiseSettings(Map<String, dynamic>.from(settingsRaw))
             : null,

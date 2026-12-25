@@ -363,6 +363,10 @@ class LocationPrivacyConfig {
   bool get spoofsLocation => mode == LocationMode.mock || mockHosts.isNotEmpty;
 
   /// The page-world script for these settings. Empty when neither protection is on.
+  /// Timezone matching also wraps Blob workers (see _locationScript);
+  /// classic same-origin, module and shared workers are separate
+  /// realms this script cannot reach and still report the real zone —
+  /// that needs an engine-level timezone override.
   String scriptFor() {
     final parts = <String>[];
     if (spoofsLocation) parts.add(_locationScript());
@@ -384,10 +388,20 @@ class LocationPrivacyConfig {
     final jitter = jitterKm.isFinite
         ? jitterKm.clamp(0.0, kMockJitterMaxKm).toDouble()
         : 0.0;
+    // The timezone block as a standalone worker prelude, so a Blob
+    // worker the page spawns reports the mock zone instead of the
+    // real one. jsonEncode makes it a safe JS string literal.
+    final workerTzPatch = match
+        ? jsonEncode(
+            'var TZ = ${jsonEncode(tz)};'
+            'function safe(f){ try { f(); } catch (e) {} }\n'
+            '$_tzBlock',
+          )
+        : '""';
     return '''
 (function(){
   function safe(f){ try { f(); } catch (e) {} }
-  if (window['${pageGuardName('loc')}']) return;
+  if (window[${pageGuardJs('loc')}]) return;
   var allHosts = ${mode == LocationMode.mock ? 'true' : 'false'};
   var mockHostsJs = ${jsonEncode(mockHosts)};
   var pageHost = (location.hostname || '').toLowerCase().replace(/\\.+\$/, '');
@@ -396,9 +410,10 @@ class LocationPrivacyConfig {
     var h = String(raw || '').toLowerCase().replace(/\\.+\$/, '');
     return h !== '' && (pageHost === h || pageHost.endsWith('.' + h));
   })) return;
-  Object.defineProperty(window, '${pageGuardName('loc')}', {value: true});
+  Object.defineProperty(window, ${pageGuardJs('loc')}, {value: true});
   var LAT = ${jsonEncode(lat)}, LON = ${jsonEncode(lon)}, JITTER_KM = ${jsonEncode(jitter)};
   var TZ = ${jsonEncode(match ? tz : '')};
+  var WORKER_TZ_PATCH = $workerTzPatch;
   // One offset per page, so repeated reads agree. Uniform over a disc of radius JITTER_KM.
   var dLat = 0, dLon = 0;
   if (JITTER_KM > 0) {
@@ -451,6 +466,7 @@ class LocationPrivacyConfig {
     }
   });
   ${match ? _tzBlock : ''}
+  ${match ? _workerWrapBlock : ''}
 })();
 ''';
   }
@@ -482,7 +498,7 @@ class LocationPrivacyConfig {
         o.timeZone = TZ;
         return o;
       };
-      if (window.Temporal && Temporal.Now && Temporal.Now.timeZoneId) {
+      if (globalThis.Temporal && Temporal.Now && Temporal.Now.timeZoneId) {
         Temporal.Now.timeZoneId = function () { return TZ; };
       }
       var partsFmt = new OrigDTF('en-US', {timeZone: TZ, hourCycle: 'h23',
@@ -632,7 +648,7 @@ class LocationPrivacyConfig {
       P.toLocaleTimeString = locale('time');
       P.toLocaleString = locale('both');
       // Date() called as a function returns the current date as a (local) string.
-      var OrigDate = window.Date;
+      var OrigDate = globalThis.Date;
       function OxideDate() {
         if (!new.target) return new OrigDate().toString();
         var args = Array.prototype.slice.call(arguments);
@@ -651,9 +667,41 @@ class LocationPrivacyConfig {
       OxideDate.now = OrigDate.now;
       OxideDate.parse = OrigDate.parse;
       OxideDate.UTC = OrigDate.UTC;
-      window.Date = OxideDate;
+      globalThis.Date = OxideDate;
     });
   }
+""";
+
+  /// Wraps Blob workers with the timezone prelude. Only blob: URLs
+  /// are wrapped: rewriting a same-origin classic worker through a
+  /// blob would change its location and relative importScripts
+  /// resolution, breaking real sites. The wrapper preserves the
+  /// options argument; module workers are left alone (importScripts
+  /// does not exist there). Needs TZ and the patch string from the
+  /// script above (WORKER_TZ_PATCH is substituted by _locationScript
+  /// via the WORKER_PATCH placeholder below).
+  static const String _workerWrapBlock = r"""
+  safe(function () {
+    if (!TZ || typeof Worker !== 'function') return;
+    var OrigWorker = window.Worker;
+    var PATCH = WORKER_TZ_PATCH;
+    function WrappedWorker(url, opts) {
+      try {
+        if (!opts || opts.type !== 'module') {
+          var abs = new URL(String(url), location.href);
+          if (abs.protocol === 'blob:') {
+            var src = PATCH + ';importScripts(' + JSON.stringify(abs.href) + ');';
+            var blobUrl = URL.createObjectURL(
+              new Blob([src], {type: 'text/javascript'}));
+            return new OrigWorker(blobUrl, opts);
+          }
+        }
+      } catch (e) {}
+      return new OrigWorker(url, opts);
+    }
+    WrappedWorker.prototype = OrigWorker.prototype;
+    window.Worker = WrappedWorker;
+  });
 """;
 
   /// Motion and orientation sensors: listeners are dropped and handler properties stay null.
@@ -661,8 +709,8 @@ class LocationPrivacyConfig {
       r'''
 (function(){
   function safe(f){ try { f(); } catch (e) {} }
-  if (window['__GUARD__']) return;
-  Object.defineProperty(window, '__GUARD__', {value: true});
+  if (window[__GUARD__]) return;
+  Object.defineProperty(window, __GUARD__, {value: true});
   var MOTION = {devicemotion: 1, deviceorientation: 1, deviceorientationabsolute: 1};
   safe(function () {
     var origAdd = EventTarget.prototype.addEventListener;
@@ -682,5 +730,5 @@ class LocationPrivacyConfig {
   });
 })();
 '''
-          .replaceAll('__GUARD__', pageGuardName('mot'));
+          .replaceAll('__GUARD__', pageGuardJs('mot'));
 }

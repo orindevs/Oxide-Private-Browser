@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 
 /// Clears a copied secret from the clipboard after a delay.
 /// The wipe only happens when the clipboard still holds a secret copied here, so
@@ -17,6 +18,41 @@ class ClipboardWiper {
 
   static const Duration delay = Duration(seconds: 30);
   static Timer? _timer;
+
+  /// When the pending wipe falls due. A resume after this time retries
+  /// a wipe that could not run while backgrounded.
+  static DateTime? _dueAt;
+
+  /// How many timer retries a failed/unreadable wipe gets before it
+  /// waits for the next resume instead of spinning in the background.
+  static int _retriesLeft = 0;
+  static const int _maxRetries = 5;
+
+  static _ResumeObserver? _observer;
+
+  static void _ensureObserver() {
+    if (_observer != null) return;
+    try {
+      _observer = _ResumeObserver();
+      WidgetsBinding.instance.addObserver(_observer!);
+    } catch (_) {
+      // No binding yet (tests): the timer path still applies, and the
+      // next copy retries registering.
+      _observer = null;
+    }
+  }
+
+  /// App returned to the foreground: if a wipe is due (or overdue
+  /// because the background read was blocked), run it now, while the
+  /// clipboard is readable again.
+  static void _onResumed() {
+    final due = _dueAt;
+    if (_secrets.isEmpty || due == null) return;
+    if (DateTime.now().isBefore(due)) return;
+    _timer?.cancel();
+    _timer = null;
+    unawaited(_wipeNow(_generation));
+  }
 
   /// Every secret copied since the last wipe, so a wipe can still clear an
   /// earlier secret if a later copy failed to land.
@@ -70,6 +106,9 @@ class ClipboardWiper {
   }
 
   static void _schedule(Duration wipeAfter, int generation) {
+    _ensureObserver();
+    _dueAt = DateTime.now().add(wipeAfter);
+    _retriesLeft = _maxRetries;
     _timer?.cancel();
     _timer = Timer(wipeAfter, () => unawaited(_wipeNow(generation)));
   }
@@ -80,30 +119,49 @@ class ClipboardWiper {
     return _serialised(() async {
       if (generation != _generation) return;
       _timer = null;
-      final secrets = Set<String>.of(_secrets);
-      _secrets.clear();
-      if (secrets.isEmpty) return;
-      // One retry: a transient platform error must not leave the secret on
-      // the clipboard, and must never become an unhandled async error.
+      if (_secrets.isEmpty) {
+        _dueAt = null;
+        return;
+      }
+      // The secret is only forgotten once a read proves what the
+      // clipboard holds. Android can block background clipboard reads
+      // (null data or a platform error) exactly when the user has
+      // switched away to paste; dropping the secret then would leave
+      // it on the clipboard indefinitely. An unreadable clipboard
+      // keeps the pending wipe, retried on a timer and on resume.
       for (var attempt = 0; attempt < 2; attempt++) {
         try {
           final current = await Clipboard.getData(Clipboard.kTextPlain);
-          if (current?.text != null && secrets.contains(current!.text)) {
+          if (current == null) break; // unreadable: keep pending
+          if (current.text != null && _secrets.contains(current.text)) {
             await Clipboard.setData(const ClipboardData(text: ''));
           }
+          // Read succeeded: the secret is either wiped above or the
+          // user has copied something else over it. Either way it is
+          // no longer on the clipboard.
+          _secrets.clear();
+          _dueAt = null;
           return;
         } catch (_) {
           if (attempt == 0) {
             await Future<void>.delayed(const Duration(seconds: 1));
-            // A copy made while retrying is queued behind this wipe, so the
-            // clipboard still holds the pre-copy text; but if that copy
-            // superseded this generation, leave the wipe to its timer.
-            if (generation != _generation) {
-              _secrets.addAll(secrets);
-              return;
-            }
+            // A copy made while retrying is queued behind this wipe;
+            // if it superseded this generation, its own timer owns
+            // the (now larger) secret set.
+            if (generation != _generation) return;
           }
         }
+      }
+      // Still pending: retry while retries remain, and always on the
+      // next resume (see _onResumed). _dueAt stays in the past so a
+      // resume wipes immediately.
+      if (generation == _generation && _retriesLeft > 0) {
+        _retriesLeft--;
+        _timer?.cancel();
+        _timer = Timer(
+          const Duration(seconds: 15),
+          () => unawaited(_wipeNow(generation)),
+        );
       }
     });
   }
@@ -116,6 +174,18 @@ class ClipboardWiper {
     _generation++;
     _timer?.cancel();
     _timer = null;
+    _dueAt = null;
+    _retriesLeft = 0;
     _secrets.clear();
+  }
+}
+
+/// Forwards app-resume events to [ClipboardWiper._onResumed].
+class _ResumeObserver with WidgetsBindingObserver {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ClipboardWiper._onResumed();
+    }
   }
 }

@@ -3,6 +3,10 @@
 /// and rank per keystroke. Nothing here touches the network, and callers
 /// must never show these in private/onion tabs (standard-tab history must
 /// not leak into a private tab's UI).
+library;
+
+import 'host_classification.dart';
+
 enum LocalSuggestionKind { bookmark, speedDial, history }
 
 class LocalSuggestion {
@@ -52,7 +56,8 @@ class LocalSuggestions {
         if (uri == null ||
             (uri.scheme != 'http' && uri.scheme != 'https') ||
             uri.host.isEmpty ||
-            uri.host.endsWith('.onion')) {
+            isOnionHost(uri.host) ||
+            uri.userInfo.isNotEmpty) {
           continue;
         }
         final title = row['title'] is String ? row['title'] as String : '';

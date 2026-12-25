@@ -17,7 +17,6 @@ class OmniboxResolver {
 
   static const Map<String, String> _bangs = {
     'ddg': 'https://duckduckgo.com/?q=%s',
-    'brave': 'https://search.brave.com/search?q=%s',
     'sp': 'https://www.startpage.com/sp/search?query=%s',
     'mj': 'https://www.mojeek.com/search?q=%s',
     'w': 'https://en.wikipedia.org/w/index.php?search=%s',

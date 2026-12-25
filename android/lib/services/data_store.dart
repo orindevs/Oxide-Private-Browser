@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/batch_b_models.dart';
 import '../models/reading_item.dart';
 import 'favicon_store.dart';
+import 'host_classification.dart';
 import 'opensearch_discovery.dart';
 import 'profiles.dart';
 import 'sync_engine.dart';
@@ -289,7 +290,13 @@ class DataStore {
     required bool burnOnExit,
   }) {
     if (burnOnExit) return clearSessionTabs();
-    return _write(_kSessionTabs, tabs);
+    // Session restore is for standard tabs: an onion address a standard
+    // tab was redirected to must not persist here either.
+    final kept = [
+      for (final t in tabs)
+        if (!isOnionUrlString('${t['url'] ?? ''}')) t,
+    ];
+    return _write(_kSessionTabs, kept);
   }
 
   static Future<bool> clearSessionTabs() =>
@@ -370,7 +377,13 @@ class DataStore {
     required bool isPrivate,
     required bool burnOnExit,
   }) async {
-    if (isPrivate || burnOnExit || url.isEmpty || url.startsWith('oxide://')) {
+    if (isPrivate ||
+        burnOnExit ||
+        url.isEmpty ||
+        url.startsWith('oxide://') ||
+        // A standard tab redirected to an onion address writes no
+        // history: onion visits are never retained (see class doc).
+        isOnionUrlString(url)) {
       return true;
     }
     return _update(_kHistory, (items) {
@@ -419,20 +432,27 @@ class DataStore {
   /// Removes one host's history (domain-wide wipe) or everything when [host] is null.
   /// With [since], only rows visited at or after that time are removed.
   static Future<bool> clearHistory({String? host, DateTime? since}) async {
+    // Capture the profile-namespaced key (and start the favicon clear,
+    // which captures its own key) synchronously at entry: a profile
+    // switch landing during an await must not redirect this clear into
+    // the newly active profile.
+    final historyKey = _kHistory;
     var ok = true;
     if (host != null && since == null) {
-      ok = await FaviconStore.clear(host: host) && ok; // 15.1
+      final faviconClear = FaviconStore.clear(host: host);
+      OpenSearchDiscovery.forget(host);
+      ok = await faviconClear && ok; // 15.1
     }
-    if (host != null && since == null) OpenSearchDiscovery.forget(host);
     if (host == null && since == null) {
-      // A clear always goes through, even after a bad read, and deletes the backup key.
-      ok = await _write(_kHistory, [], force: true) && ok;
-      ok = await FaviconStore.clear() && ok; // Site icons are history too
+      final faviconClear = FaviconStore.clear();
       OpenSearchDiscovery.clear(); // OpenSearch sites are history too
+      // A clear always goes through, even after a bad read, and deletes the backup key.
+      ok = await _write(historyKey, [], force: true) && ok;
+      ok = await faviconClear && ok; // Site icons are history too
       return ok;
     }
     final cutoff = since?.millisecondsSinceEpoch;
-    final cleared = await _update(_kHistory, (items) {
+    final cleared = await _update(historyKey, (items) {
       final before = items.length;
       items.removeWhere((e) {
         final hostOk =
@@ -548,17 +568,21 @@ class DataStore {
     required String title,
     String folder = '',
     List<String> tags = const [],
-  }) => _update(_kBookmarks, (items) {
-    if (items.any((e) => e['url'] == url)) return false;
-    items.insert(0, {
-      'url': url,
-      'title': title,
-      'at': DateTime.now().millisecondsSinceEpoch,
-      'folder': folder,
-      'tags': tags,
+  }) {
+    // Onion addresses are never bookmarked into standard storage.
+    if (isOnionUrlString(url)) return Future<bool>.value(false);
+    return _update(_kBookmarks, (items) {
+      if (items.any((e) => e['url'] == url)) return false;
+      items.insert(0, {
+        'url': url,
+        'title': title,
+        'at': DateTime.now().millisecondsSinceEpoch,
+        'folder': folder,
+        'tags': tags,
+      });
+      return true;
     });
-    return true;
-  });
+  }
 
   /// Folder and tags for one bookmark. Empty folder means Unsorted.
   static Future<bool> updateBookmarkMeta(
@@ -586,7 +610,9 @@ class DataStore {
       final known = items.map((e) => '${e['url'] ?? ''}').toSet();
       for (final b in incoming) {
         final url = '${b['url'] ?? ''}';
-        if (url.isEmpty || !known.add(url)) continue;
+        if (url.isEmpty || isOnionUrlString(url) || !known.add(url)) {
+          continue;
+        }
         items.add({
           'url': url,
           'title': '${b['title'] ?? ''}',
@@ -854,7 +880,7 @@ class DataStore {
       var changed = false;
       for (final h in incoming) {
         final url = '${h['url'] ?? ''}';
-        if (url.isEmpty) continue;
+        if (url.isEmpty || isOnionUrlString(url)) continue;
         final existing = byUrl[url];
         if (existing == null) {
           final row = {
@@ -897,7 +923,7 @@ class DataStore {
       var changed = false;
       for (final r in incoming) {
         final item = ReadingItem.tryFromJson(r);
-        if (item == null) continue;
+        if (item == null || isOnionUrlString(item.url)) continue;
         final existing = byUrl[item.url];
         if (existing == null) {
           final row = item.toJson();

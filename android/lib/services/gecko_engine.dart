@@ -172,20 +172,27 @@ class GeckoPageChannel {
     int? containerSlot,
     bool routable = false,
     String? profileId,
-  }) => _inOrder(tabId, () async {
-    final r = await _methods.invokeMethod<Object?>('openTab', {
-      'tabId': tabId,
-      'url': url,
-      'tor': tor,
-      'private': isPrivate,
-      'containerSlot': containerSlot,
-      'routable': routable,
-      // Standard tabs run in the active profile's website-data
-      // context; private/Tor tabs ignore it natively.
-      'profileId': profileId ?? Profiles.cachedActiveId,
-    });
-    return r == true;
-  }, ifClosed: () => false);
+  }) {
+    // Capture the profile synchronously, before queueing: a profile
+    // switch landing while this call waits behind a slow one for the
+    // same tab must not redirect the tab into the new profile's
+    // website-data context.
+    final effectiveProfileId = profileId ?? Profiles.cachedActiveId;
+    return _inOrder(tabId, () async {
+      final r = await _methods.invokeMethod<Object?>('openTab', {
+        'tabId': tabId,
+        'url': url,
+        'tor': tor,
+        'private': isPrivate,
+        'containerSlot': containerSlot,
+        'routable': routable,
+        // Standard tabs run in the active profile's website-data
+        // context; private/Tor tabs ignore it natively.
+        'profileId': effectiveProfileId,
+      });
+      return r == true;
+    }, ifClosed: () => false);
+  }
 
   /// Shows an opened tab in the shared view by swapping its session. Returns [GeckoActivation.pending]
   /// when the view is not on screen yet; the view then shows the active tab as soon as it is created. Throws a

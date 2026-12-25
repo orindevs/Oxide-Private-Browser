@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'bounded_http.dart';
+
 /// Data for the concept Home widgets (weather / now playing / focus).
 /// Everything here is local-first: weather is opt-in only (the user types a
 /// city; nothing is fetched, and no location is read, before that), focus is
@@ -83,6 +85,14 @@ class HomeMediaData {
   final String host;
   final bool playing;
 
+  /// Dart tab id of the playing tab; '' when unknown. Thumbnail tap
+  /// selects this exact tab (no new tab, no reload).
+  final String tabId;
+
+  /// Live page address; used only to un-park the tab from Home
+  /// (restore its URL/title) without navigating or reloading it.
+  final String url;
+
   /// Real position/duration from the media session; -1 when the site
   /// does not report them (seek is then hidden, never faked).
   final int positionMs;
@@ -98,6 +108,8 @@ class HomeMediaData {
     required this.artist,
     this.host = '',
     required this.playing,
+    this.tabId = '',
+    this.url = '',
     this.positionMs = -1,
     this.durationMs = -1,
     this.artwork,
@@ -250,7 +262,9 @@ class HomeWeather {
     final results = geo['results'];
     if (results is! List) return const [];
     return [
-      for (final r in results)
+      // The request asks for 5; never iterate an unbounded list a
+      // hostile endpoint chose to send.
+      for (final r in results.take(20))
         if (r is Map<String, dynamic> &&
             r['name'] is String &&
             r['latitude'] is num &&
@@ -409,10 +423,19 @@ class HomeWeather {
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
     try {
       final req = await client.getUrl(uri);
+      // Pinned to the Open-Meteo hosts the caller built: a redirect
+      // must not carry the typed city or saved coordinates elsewhere.
+      req.followRedirects = false;
       req.headers.set(HttpHeaders.acceptHeader, 'application/json');
       final res = await req.close().timeout(const Duration(seconds: 10));
       if (res.statusCode != 200) return null;
-      final body = await res.transform(utf8.decoder).join();
+      final body = utf8.decode(
+        await readBoundedBody(
+          res,
+          maxBytes: 256 * 1024,
+          timeout: const Duration(seconds: 10),
+        ),
+      );
       return jsonDecode(body) as Map<String, dynamic>;
     } finally {
       client.close(force: true);
@@ -475,6 +498,20 @@ class HomeFocus {
   }
 }
 
+bool _isOnionMedia(Object? host, Object? url) {
+  bool onion(String h) {
+    final clean = h.toLowerCase().replaceAll(RegExp(r'\.$'), '');
+    return clean == 'onion' || clean.endsWith('.onion');
+  }
+
+  if (host is String && onion(host)) return true;
+  if (url is String) {
+    final h = Uri.tryParse(url)?.host ?? '';
+    if (h.isNotEmpty && onion(h)) return true;
+  }
+  return false;
+}
+
 /// Reads/controls Oxide's own native media session (background playback).
 class HomeMedia {
   HomeMedia._();
@@ -487,6 +524,8 @@ class HomeMedia {
         'homeMediaState',
       );
       if (r == null || r['hasMedia'] != true) return HomeMediaData.empty;
+      // Defence in depth: an onion host/address never shows on Home.
+      if (_isOnionMedia(r['host'], r['url'])) return HomeMediaData.empty;
       final art = r['artwork'];
       return HomeMediaData(
         hasMedia: true,
@@ -494,12 +533,49 @@ class HomeMedia {
         artist: r['artist'] as String? ?? '',
         host: r['host'] as String? ?? '',
         playing: r['playing'] == true,
+        tabId: r['tabId'] as String? ?? '',
+        url: r['url'] as String? ?? '',
         positionMs: (r['positionMs'] as num?)?.toInt() ?? -1,
         durationMs: (r['durationMs'] as num?)?.toInt() ?? -1,
         artwork: art is Uint8List && art.isNotEmpty ? art : null,
       );
     } catch (_) {
       return HomeMediaData.empty;
+    }
+  }
+
+  /// Playing-pages history for the Media Queue, most recent first.
+  /// Native auto-removes entries on Stop, tab close, or a track that
+  /// ends with no next track; polling keeps the queue current.
+  static Future<List<HomeMediaData>> history() async {
+    try {
+      final r = await _channel.invokeMapMethod<String, dynamic>(
+        'homeMediaHistory',
+      );
+      final entries = r?['entries'];
+      if (entries is! List) return const [];
+      return [
+        for (final e in entries)
+          if (e is Map && !_isOnionMedia(e['host'], e['url']))
+            HomeMediaData(
+              hasMedia: true,
+              title: e['title'] as String? ?? '',
+              artist: e['artist'] as String? ?? '',
+              host: e['host'] as String? ?? '',
+              playing: e['playing'] == true,
+              tabId: e['tabId'] as String? ?? '',
+              url: e['url'] as String? ?? '',
+              positionMs: (e['positionMs'] as num?)?.toInt() ?? -1,
+              durationMs: (e['durationMs'] as num?)?.toInt() ?? -1,
+              artwork:
+                  e['artwork'] is Uint8List &&
+                      (e['artwork'] as Uint8List).isNotEmpty
+                  ? e['artwork'] as Uint8List
+                  : null,
+            ),
+      ];
+    } catch (_) {
+      return const [];
     }
   }
 
@@ -518,5 +594,41 @@ class HomeMedia {
         'positionMs': positionMs,
       });
     } catch (_) {}
+  }
+}
+
+/// Home section order (drag-and-drop rearrange on Home). Sections are
+/// shortcuts / weather / nowPlaying / focus; clock + search stay fixed
+/// at the top. Stored locally, unknown/missing ids heal to the default
+/// order so an update can never lose a section.
+class HomeSectionOrder {
+  HomeSectionOrder._();
+  static const List<String> defaults = [
+    'shortcuts',
+    'weather',
+    'nowPlaying',
+    'focus',
+  ];
+  static const _key = 'home_section_order_v1';
+
+  static List<String> heal(List<String> raw) {
+    final out = <String>[];
+    for (final id in raw) {
+      if (defaults.contains(id) && !out.contains(id)) out.add(id);
+    }
+    for (final id in defaults) {
+      if (!out.contains(id)) out.add(id);
+    }
+    return out;
+  }
+
+  static Future<List<String>> load() async {
+    final prefs = await SharedPreferences.getInstance();
+    return heal(prefs.getStringList(_key) ?? defaults);
+  }
+
+  static Future<void> save(List<String> order) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_key, heal(order));
   }
 }

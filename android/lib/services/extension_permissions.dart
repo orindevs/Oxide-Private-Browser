@@ -1,4 +1,5 @@
 import 'addon_service.dart';
+import 'host_classification.dart';
 
 /// Plain-language review of what an installed extension is allowed to do.
 /// Pure grouping logic over [AddonInfo.permissions] / [AddonInfo.origins]
@@ -365,11 +366,29 @@ class ExtensionPermissions {
   /// Plain-language info for one host origin (match pattern).
   static PermissionInfo describeOrigin(String origin) {
     final raw = origin.trim();
-    if (raw == '<all_urls>' || raw == '*://*/*' || raw == '*://*/') {
+    final scheme = raw.contains('://')
+        ? raw.substring(0, raw.indexOf('://')).toLowerCase()
+        : '';
+    final hostPart = _originHost(raw);
+    // Any pattern whose host is `*` (whatever the scheme), a wildcard
+    // over a public suffix (`*.com`, `*.co.uk`), or a file pattern is
+    // effectively all-sites reach and must be rated high, not notable:
+    // `https://*/*` is not narrower than `*://*/*` in any way a user
+    // deciding on the prompt would care about.
+    final broadWildcard =
+        hostPart.startsWith('*.') && isPublicSuffixHost(hostPart.substring(2));
+    if (raw == '<all_urls>' ||
+        hostPart == '*' ||
+        broadWildcard ||
+        scheme == 'file') {
       return PermissionInfo(
         id: raw,
-        title: 'Access all websites',
-        explanation: 'Can read and change pages on every site you visit, including what you type there. Blockers and password managers may need this.',
+        title: scheme == 'file'
+            ? 'Access files on this device'
+            : 'Access all websites',
+        explanation: scheme == 'file'
+            ? 'Can read and change local files the browser opens, not just websites.'
+            : 'Can read and change pages on every site you visit, including what you type there. Blockers and password managers may need this.',
         risk: PermissionRisk.high,
         iconName: 'globe',
         isOrigin: true,

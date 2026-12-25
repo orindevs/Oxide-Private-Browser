@@ -98,10 +98,22 @@ class SniffedMedia {
     final segments =
         uri?.pathSegments.where((s) => s.isNotEmpty).toList() ?? const [];
     if (segments.isNotEmpty) {
-      final name = sanitizeDownloadFileName(segments.last);
+      // Strip bidi/zero-width controls a hostile file name can use to
+      // disguise its real extension, then force the extension to the
+      // classified format: a video/mp4 served as movie.apk must be
+      // saved as movie.mp4, never as the type the sheet did not show.
+      final name = sanitizeDownloadFileName(
+        segments.last.replaceAll(
+          RegExp(r'[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]'),
+          '',
+        ),
+      );
       if (name.toLowerCase().endsWith('.$format')) return name;
-      if (name.contains('.')) return name;
-      return '$name.$format';
+      final dot = name.lastIndexOf('.');
+      final stem = dot > 0 ? name.substring(0, dot) : name;
+      return sanitizeDownloadFileName(
+        '${stem.isEmpty ? 'media' : stem}.$format',
+      );
     }
     return sanitizeDownloadFileName('${host.isEmpty ? 'media' : host}.$format');
   }

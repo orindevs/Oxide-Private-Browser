@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/tab_model.dart';
+import 'host_classification.dart';
 import 'profiles.dart';
 
 /// Local notes & clippings (notes/clippings + profiles batch).
@@ -143,9 +144,9 @@ class NotesStore {
     final uri = Uri.tryParse(trimmed);
     if (uri == null) return false;
     if (uri.scheme != 'http' && uri.scheme != 'https') return false;
-    if (uri.host.isEmpty || uri.host.toLowerCase().endsWith('.onion')) {
-      return false;
-    }
+    if (uri.host.isEmpty || isOnionHost(uri.host)) return false;
+    // Embedded credentials are never persisted as a note source.
+    if (uri.userInfo.isNotEmpty) return false;
     return true;
   }
 

@@ -149,7 +149,10 @@ String buildReport({
     tabLoading: tabLoading,
     tabProgress: tabProgress,
   )) {
-    buffer.writeln(row);
+    // Snapshot values are ids/counts today, but they come from the
+    // native side; redact them like log lines so a future field cannot
+    // smuggle an address or secret into the shareable report.
+    buffer.writeln(redactForLog(row));
   }
   buffer
     ..writeln()
@@ -176,6 +179,28 @@ String formatFlutterError(Object error, StackTrace? stack, {String? context}) {
   return redactForLog(parts.join(' | '));
 }
 
+// Credential assignments and auth headers in bare error text:
+// `password=hunter2`, `api_key: abc`, `Authorization: Bearer xyz`,
+// `Cookie: session=...`. These have no URL shape, so the patterns below
+// would miss them; they are redacted first, keeping the key name so the
+// log stays useful. The value runs to whitespace or a quote/comma/
+// semicolon/closing bracket, so surrounding prose survives.
+final RegExp _credentialPattern = RegExp(
+  r'\b(password|passwd|pwd|passphrase|token|access[_-]?token|refresh[_-]?token|api[_-]?key|secret|client[_-]?secret|authorization|cookie|private[_-]?key)\b(\s*[:=]\s*)'
+  r'''(?:"[^"]*"|'[^']*'|[^\s,;\]\)}]+)''',
+  caseSensitive: false,
+);
+// `Authorization: Bearer <token>` / `Basic <base64>`: the scheme word
+// is not the secret, the token after it is. Consume both together,
+// before the generic assignment pattern stops at the space.
+final RegExp _authHeaderPattern = RegExp(
+  r'\b(authorization)(\s*[:=]\s*)(?:Bearer|Basic|Digest)\s+[^\s,;\]\)}]+',
+  caseSensitive: false,
+);
+final RegExp _bearerPattern = RegExp(
+  r'\bBearer\s+[A-Za-z0-9._~+/=-]+',
+  caseSensitive: false,
+);
 final RegExp _urlPattern = RegExp(r'[A-Za-z][A-Za-z0-9+.\-]*://\S+');
 // Scheme URIs without "//": about:config, file:/path, content://…, data:…,
 // moz-extension:…, view-source:…, mailto:someone@… (the address is inside).
@@ -339,6 +364,15 @@ String _redactColonGroups(Match m) {
 /// in an error message never reaches the log. Words, counts, error types and
 /// stack-frame file names stay, so the log remains useful.
 String redactForLog(String text) => text
+    .replaceAllMapped(
+      _authHeaderPattern,
+      (m) => '${m.group(1)}${m.group(2)}<redacted>',
+    )
+    .replaceAllMapped(
+      _credentialPattern,
+      (m) => '${m.group(1)}${m.group(2)}<redacted>',
+    )
+    .replaceAll(_bearerPattern, 'Bearer <redacted>')
     .replaceAll(_urlPattern, '<url>')
     .replaceAll(_schemeUriPattern, '<url>')
     .replaceAll(_emailPattern, '<email>')
@@ -353,8 +387,18 @@ String redactForLog(String text) => text
     .replaceAll(_pathPattern, '<path>')
     .replaceAll(_queryPattern, '<query>');
 
-/// URLs only (scheme://… and about:/file:/content:-style URIs), for stack
-/// frames whose file names must stay readable.
+/// URLs (scheme://… and about:/file:/content:-style URIs) plus
+/// credential assignments, for stack frames whose file names must stay
+/// readable. A secret in frame-adjacent error text is still a secret.
 String redactUrlsForLog(String text) => text
+    .replaceAllMapped(
+      _authHeaderPattern,
+      (m) => '${m.group(1)}${m.group(2)}<redacted>',
+    )
+    .replaceAllMapped(
+      _credentialPattern,
+      (m) => '${m.group(1)}${m.group(2)}<redacted>',
+    )
+    .replaceAll(_bearerPattern, 'Bearer <redacted>')
     .replaceAll(_urlPattern, '<url>')
     .replaceAll(_schemeUriPattern, '<url>');

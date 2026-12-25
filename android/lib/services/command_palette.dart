@@ -12,6 +12,8 @@
 /// [LocalSuggestions] (local_suggestions.dart).
 library;
 
+import 'host_classification.dart';
+
 /// The tab kind a palette/omnibox command runs in. Mirrors TabKind without
 /// importing the model, so this file stays pure and unit-testable.
 enum CommandTabKind { standard, privateTab, onion }
@@ -373,7 +375,11 @@ class CommandPalette {
       if (uri == null ||
           (uri.scheme != 'http' && uri.scheme != 'https') ||
           uri.host.isEmpty ||
-          uri.host.toLowerCase().endsWith('.onion')) {
+          // Trailing-dot onion spellings and embedded credentials are
+          // refused, matching SyncEngine.isWebUrl.
+          isOnionHost(uri.host) ||
+          uri.userInfo.isNotEmpty ||
+          url.codeUnits.any((c) => c <= 0x20 || c == 0x7f)) {
         continue;
       }
       final title = row['title'] is String
@@ -549,7 +555,7 @@ class CommandPalette {
         'Search engine',
         'Settings · Basics',
         'search',
-        keywords: 'duckduckgo brave suggestions bangs default',
+        keywords: 'duckduckgo suggestions bangs default',
       ),
       setting(
         'Suggestions from History & Bookmarks',

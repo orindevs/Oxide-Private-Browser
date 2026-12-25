@@ -120,7 +120,7 @@ class EngineIcons {
     final direct = await _getImage(Uri.https(host, '/favicon.ico'), torOn);
     if (direct != null) return direct;
     if (_torBlocks(torOn)) return null;
-    // 2. Some engines (Brave) have no /favicon.ico and link a PNG from their home page instead.
+    // 2. Some engines have no /favicon.ico and link a PNG from their home page instead.
     final page = await _getText(Uri.https(host, '/'), torOn);
     if (page == null) return null;
     final link = pickIconLink(page, Uri.https(host, '/'));
