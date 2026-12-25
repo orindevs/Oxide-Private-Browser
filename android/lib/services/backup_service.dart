@@ -5,6 +5,7 @@ import 'dart:convert';
 
 import '../models/reading_item.dart';
 import '../models/tab_group.dart';
+import 'customise_layout.dart';
 import 'host_classification.dart';
 import 'identity_shield.dart';
 import 'sync_engine.dart';
@@ -28,12 +29,36 @@ import 'sync_engine.dart';
 /// [maxPlaintextChars]. Overflow trims reading-list article bodies
 /// first, then oldest history, and reports exactly what was trimmed
 /// so the UI can warn before writing — never a silent truncation.
-/// - The vault is NOT in here. Logins keep their own encrypted export.
+/// - The vault is separate and optional (Phase 2, v2): when the user
+/// opts in, logins ride as their own inner passphrase-encrypted blob
+/// (`vault.blob`, same native AES-256-GCM/PBKDF2 channel, own salt/IV)
+/// inside this envelope, never as plaintext rows. Without the opt-in
+/// there is no vault section at all; the standalone .oxidevault
+/// export also remains. NAS backups never offer the vault option.
 class BackupService {
   BackupService._();
 
   static const String format = 'oxide-backup';
-  static const int version = 1;
+  static const int version = 2;
+
+  /// Oldest envelope this build can restore (v1 = no vault section).
+  static const int minVersion = 1;
+
+  /// Canonical Phase 2 file name. Restore accepts any extension
+  /// (content is sniffed after decryption), so legacy `.oxidebackup`
+  /// files keep working.
+  static String fileName(DateTime now) =>
+      'oxide-backup-${now.toIso8601String().substring(0, 10)}.oxide';
+
+  static bool isBackupFileName(String name) =>
+      RegExp(r'^oxide-backup-[A-Za-z0-9._-]+\.(oxide|oxidebackup)$')
+          .hasMatch(name) &&
+      !name.contains('..');
+
+  /// Cap for the inner vault blob (hex ciphertext). Keeps room for
+  /// the rest of the envelope under [maxPlaintextChars].
+  static const int maxVaultBlobChars = 1500000;
+  static const int maxVaultEntries = 5000;
 
   /// ~2.3M chars plaintext -> ~4.6M chars hex ciphertext + JSON wrapper,
   /// safely under the 5 MB restore read cap.
@@ -52,7 +77,7 @@ class BackupService {
     'defaultEngine', 'privateEngine', 'torEngine',
     'showSearchSuggestions',
     'showLocalSuggestions',
-    'showTopSites',
+    'showTopSites', 'showSpeedDialOnHome', 'showJumpBackIn',
     'deAmpLinks',
     'searchBangsEnabled',
     // Appearance
@@ -62,7 +87,8 @@ class BackupService {
     'showShieldStatsOnHome',
     'showHomeButton',
     'animationSpeed',
-    'glassStyle',
+    'glassStyle', 'customAccentHex', 'customiseLayoutJson',
+    'appLanguage', 'liteMode', 'backgroundPlay', 'updateReminderEnabled',
     // Tabs & navigation
     'tabLayout', 'autoCloseTabs', 'inactiveTabsAfter', 'sleepTabsAfter',
     'swipeToSwitchTabs',
@@ -85,7 +111,8 @@ class BackupService {
     'blockCnameCloaking', 'blockBounceTracking', 'httpsMode',
     'encryptedDns', 'strictDns', 'encryptedDnsProvider',
     'autoRedirectOnion', 'webrtcPolicy', 'blockScreenshotsPrivate',
-    'globalPrivacyControl', 'blockLocalNetworkAccess',
+    'globalPrivacyControl', 'blockLocalNetworkAccess', 'standardDiskCache',
+    'torSecurityLevel', 'rdapWhoisEnabled', 'virusTotalEnabled',
     // Anti-fingerprinting
     'antiFingerprinting', 'fpCanvasNoise', 'fpWebglSpoof',
     'fpAudioNoise', 'fpFontProtection', 'fpHardwareNormalize',
@@ -105,7 +132,7 @@ class BackupService {
     // Extensions & accessibility
     'extDarkMode', 'extSponsorBlock', 'extCookieDismiss',
     'extBypassPaywalls', 'googleTranslateEnabled',
-    'textScale', 'forceEnableZoom',
+    'textScale', 'forceEnableZoom', 'translateTargetLanguage',
     'highContrastFocus', 'fontInflation', 'reduceMotion',
     'pageScrollbars', 'showReaderButton', 'simplifiedTabList',
   };
@@ -142,6 +169,11 @@ class BackupService {
     'mockJitterKm',
     'mockTimezoneMatch',
     'blockMotionSensors',
+    // Secrets / fetch addresses / per-domain maps / device state:
+    'virusTotalApiKey',
+    'customDnsUrl',
+    'siteBoostsJson',
+    'notificationPermissionAsked',
   };
 
   static const Set<String> _boolSettings = {
@@ -174,6 +206,7 @@ class BackupService {
     'blockScreenshotsPrivate',
     'globalPrivacyControl',
     'blockLocalNetworkAccess',
+    'standardDiskCache',
     'antiFingerprinting',
     'fpCanvasNoise',
     'fpWebglSpoof',
@@ -212,6 +245,13 @@ class BackupService {
     'pageScrollbars',
     'showReaderButton',
     'simplifiedTabList',
+    'showSpeedDialOnHome',
+    'showJumpBackIn',
+    'liteMode',
+    'backgroundPlay',
+    'updateReminderEnabled',
+    'rdapWhoisEnabled',
+    'virusTotalEnabled',
   };
 
   /// Enum/string settings and the values a restore may apply. Engine
@@ -252,19 +292,37 @@ class BackupService {
       'ddgOnion',
     },
     'themeMode': {'oledDark', 'pitchBlack', 'system'},
-    // Accent: only the named accents below are carried. The white
-    // and custom accents (and customAccentHex, which is not
-    // allowlisted) are NOT carried by backup: they are dropped here
-    // and the restoring device keeps its local accent. Carrying
-    // them is a product decision, not a silent change.
+    // Accent: every accent is carried (Phase 2 "all"); the custom
+    // hue rides in customAccentHex, validated as #RRGGBB below.
     'accentColor': {
       'oxideEmber',
       'torViolet',
       'cobaltBlue',
       'emerald',
       'monochrome',
+      'white',
       'materialYou',
+      'custom',
     },
+    'appLanguage': {
+      'english',
+      'spanish',
+      'arabic',
+      'french',
+      'german',
+      'hindi',
+      'portuguese',
+      'italian',
+      'japanese',
+      'korean',
+      'chinese',
+      'russian',
+      'turkish',
+      'indonesian',
+      'urdu',
+      'bengali',
+    },
+    'torSecurityLevel': {'standard', 'safer', 'safest'},
     'addressBarPosition': {'top', 'bottom'},
     'dockMode': {'alwaysVisible', 'autoHideOnScroll', 'minimalist'},
     'dockStyle': {'floating', 'docked'},
@@ -362,6 +420,8 @@ class BackupService {
     'siteNotifications': {'Allowed'},
     'siteAutoplay': {'Allowed'},
     'siteDrm': {'Allowed'},
+    // Default is safer; a backup must not lower Tor security.
+    'torSecurityLevel': {'standard'},
   };
 
   /// Protective toggles where `false` weakens protection; a restore
@@ -417,6 +477,13 @@ class BackupService {
   /// never enters a backup either.
   static const Set<String> _protectiveOffBoolSettings = {
     'googleTranslateEnabled',
+    // Disk cache on leaves standard-tab traces on disk; a backup may
+    // carry the opt-out (`false`), never force it back on.
+    'standardDiskCache',
+    // Both send site data to a third party when on; a backup may
+    // carry the opt-out, never force them on.
+    'rdapWhoisEnabled',
+    'virusTotalEnabled',
   };
 
   /// Keeps only allowlisted settings with a valid type/value. Invalid
@@ -483,6 +550,20 @@ class BackupService {
           }
           out[key] = ids.join(',');
         }
+      } else if (key == 'customAccentHex') {
+        if (v is String) {
+          final m = RegExp(r'^#?([0-9a-fA-F]{6})$').firstMatch(v.trim());
+          if (m != null) out[key] = '#${m.group(1)!.toUpperCase()}';
+        }
+      } else if (key == 'translateTargetLanguage') {
+        if (v is String &&
+            (v.isEmpty ||
+                RegExp(r'^[a-z]{2,3}(-[A-Za-z]{2,4})?$').hasMatch(v))) {
+          out[key] = v;
+        }
+      } else if (key == 'customiseLayoutJson') {
+        final clean = _sanitiseLayout(v);
+        if (clean != null) out[key] = clean;
       } else if (key == 'containerNames' ||
           key == 'containerColors' ||
           key == 'containerIcons') {
@@ -655,6 +736,53 @@ class BackupService {
     return out;
   }
 
+  /// Layout JSON: only the four known lists, only known item ids.
+  static String? _sanitiseLayout(Object? v) {
+    if (v is! String || v.length > 4096) return null;
+    try {
+      final m = jsonDecode(v);
+      if (m is! Map) return null;
+      List<String> ids(String key, List<String> known) {
+        final raw = m[key];
+        if (raw is! List) return const [];
+        final out = <String>[];
+        for (final e in raw) {
+          if (e is String && known.contains(e) && !out.contains(e)) {
+            out.add(e);
+          }
+        }
+        return out;
+      }
+
+      return jsonEncode({
+        'toolbarOrder': ids('toolbarOrder', kToolbarItemIds),
+        'toolbarHidden': ids('toolbarHidden', kToolbarItemIds),
+        'menuOrder': ids('menuOrder', kMenuItemIds),
+        'menuHidden': ids('menuHidden', kMenuItemIds),
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// A vault section is only ever the native inner-encrypted blob:
+  /// shape-checked here, decrypted (and tag-verified) natively.
+  static bool isVaultBlob(Object? v) {
+    if (v is! String || v.isEmpty || v.length > maxVaultBlobChars) {
+      return false;
+    }
+    try {
+      final m = jsonDecode(v);
+      return m is Map &&
+          m['format'] == 'oxide-vault' &&
+          m['version'] == 1 &&
+          m['data'] is String &&
+          (m['data'] as String).isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Builds the plaintext envelope. [includeHistory] is opt-in (history
   /// is the most sensitive section). Returns the JSON plus a report of
   /// any size trimming, so the UI warns instead of truncating silently.
@@ -668,7 +796,13 @@ class BackupService {
     required List<String> siteShieldOff,
     required Map<String, dynamic> settings,
     required int now,
+    String? vaultBlob,
+    int vaultCount = 0,
   }) {
+    final includeVault =
+        isVaultBlob(vaultBlob) &&
+        vaultCount > 0 &&
+        vaultCount <= maxVaultEntries;
     var reading = _sanitiseReading(readingList, includeArticleBodies: true);
     var hist = includeHistory
         ? _sanitiseHistory(history, now)
@@ -687,6 +821,7 @@ class BackupService {
       'readingList': reading,
       'siteShieldOff': _sanitiseShieldOff(siteShieldOff),
       'settings': sanitiseSettings(settings),
+      if (includeVault) 'vault': {'blob': vaultBlob, 'count': vaultCount},
     });
 
     var json = encode();
@@ -715,7 +850,7 @@ class BackupService {
   }
 
   /// Parses and validates a decrypted envelope. Null when it is not a
-  /// version-1 Oxide backup or is oversized/truncated. Sections that
+  /// supported Oxide backup or is oversized/truncated. Sections that
   /// are absent stay null (not selected / not in file); present but
   /// malformed sections sanitise to empty rather than failing the
   /// whole restore.
@@ -734,7 +869,10 @@ class BackupService {
       final now = nowMs ?? DateTime.now().millisecondsSinceEpoch;
       final m = jsonDecode(raw);
       if (m is! Map) return null;
-      if (m['format'] != format || m['version'] != version) return null;
+      final v = m['version'];
+      if (m['format'] != format || v is! num || v < minVersion || v > version) {
+        return null;
+      }
       final exportedAt = m['exportedAt'];
       if (exportedAt is! num || !exportedAt.isFinite || exportedAt < 0) {
         return null;
@@ -758,6 +896,18 @@ class BackupService {
       final reading = section('readingList');
       final shieldRaw = m['siteShieldOff'];
       final settingsRaw = m['settings'];
+      final vaultRaw = m['vault'];
+      final vaultBlob = vaultRaw is Map && isVaultBlob(vaultRaw['blob'])
+          ? vaultRaw['blob'] as String
+          : null;
+      final vaultCountRaw = vaultRaw is Map ? vaultRaw['count'] : null;
+      final vaultCount =
+          vaultBlob != null &&
+              vaultCountRaw is num &&
+              vaultCountRaw > 0 &&
+              vaultCountRaw <= maxVaultEntries
+          ? vaultCountRaw.toInt()
+          : 0;
 
       return BackupData(
         exportedAt: exportedAt.toInt(),
@@ -782,6 +932,8 @@ class BackupService {
         settings: settingsRaw is Map
             ? sanitiseSettings(Map<String, dynamic>.from(settingsRaw))
             : null,
+        vaultBlob: vaultCount > 0 ? vaultBlob : null,
+        vaultCount: vaultCount,
       );
     } catch (_) {
       return null;
@@ -813,6 +965,10 @@ class BackupData {
   final List<String>? siteShieldOff;
   final Map<String, dynamic>? settings;
 
+  /// Inner-encrypted logins section (separate/opt-in), if present.
+  final String? vaultBlob;
+  final int vaultCount;
+
   const BackupData({
     required this.exportedAt,
     this.bookmarks,
@@ -822,6 +978,8 @@ class BackupData {
     this.readingList,
     this.siteShieldOff,
     this.settings,
+    this.vaultBlob,
+    this.vaultCount = 0,
   });
 
   bool get isEmpty =>
@@ -831,7 +989,8 @@ class BackupData {
       (tabGroups?.isEmpty ?? true) &&
       (readingList?.isEmpty ?? true) &&
       (siteShieldOff?.isEmpty ?? true) &&
-      (settings?.isEmpty ?? true);
+      (settings?.isEmpty ?? true) &&
+      vaultBlob == null;
 }
 
 /// What the user chose in the restore preview.
@@ -844,6 +1003,7 @@ class BackupSelection {
   final bool readingList;
   final bool siteShieldOff;
   final bool settings;
+  final bool vault;
 
   const BackupSelection({
     this.bookmarks = true,
@@ -854,5 +1014,6 @@ class BackupSelection {
     this.readingList = true,
     this.siteShieldOff = true,
     this.settings = true,
+    this.vault = false,
   });
 }

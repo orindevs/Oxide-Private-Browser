@@ -628,7 +628,7 @@ class CommandPalette {
         'Burn Session on Exit',
         'Settings · Privacy',
         'burn_flame',
-        keywords: 'wipe exit auto clear',
+        keywords: 'wipe exit auto clear burn flame fire centre button history range days',
       ),
       setting(
         'Site settings',

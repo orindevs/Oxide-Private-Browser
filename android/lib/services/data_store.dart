@@ -9,12 +9,16 @@ import '../models/batch_b_models.dart';
 import '../models/reading_item.dart';
 import 'favicon_store.dart';
 import 'host_classification.dart';
+import 'local_store_crypto.dart';
 import 'opensearch_discovery.dart';
 import 'profiles.dart';
 import 'sync_engine.dart';
 
 /// Local-only persistence for history and bookmarks.
 /// Nothing is written for private/onion tabs or when Burn Session on Exit is enabled.
+/// History and bookmarks (and their `_bak` copies) are stored as
+/// Keystore-encrypted envelopes; see LocalStoreCrypto for the
+/// migration and fail-closed rules. Other lists here are phase-2.
 class DataStore {
   DataStore._();
 
@@ -109,6 +113,20 @@ class DataStore {
     }
   }
 
+  /// Decodes a stored value for [key], decrypting a phase-1 envelope
+  /// (history/bookmarks) first. Null when missing, undecodable, an
+  /// envelope that does not decrypt, or plaintext under a migrated key.
+  static Future<List<Map<String, dynamic>>?> _tryDecodeStored(
+    SharedPreferences prefs,
+    String key,
+    String? raw,
+  ) async {
+    if (raw == null) return null;
+    if (!LocalStoreCrypto.isProtectedKey(key)) return _tryDecode(raw);
+    final plain = await LocalStoreCrypto.decodeStored(prefs, key, raw);
+    return plain == null ? null : _tryDecode(plain);
+  }
+
   /// Reads a key. [ok] is false on a storage error, or when the stored value is corrupt and the backup is too;
   /// then the key is marked bad (no ordinary write). When only the main value is corrupt, the backup's items are
   /// returned: the next write repairs the main key from them. Nothing is written back here, because
@@ -129,7 +147,7 @@ class DataStore {
         _badKeys.remove(key);
         return (items: <Map<String, dynamic>>[], ok: true);
       }
-      final items = _tryDecode(raw);
+      final items = await _tryDecodeStored(prefs, key, raw);
       if (items != null) {
         _badKeys.remove(key);
         return (items: items, ok: true);
@@ -140,7 +158,11 @@ class DataStore {
       } catch (_) {
         backupRaw = null;
       }
-      final recovered = _tryDecode(backupRaw);
+      final recovered = await _tryDecodeStored(
+        prefs,
+        _backupKey(key),
+        backupRaw,
+      );
       if (recovered != null) {
         _badKeys.remove(key);
         return (items: recovered, ok: true);
@@ -182,17 +204,32 @@ class DataStore {
     () => _writeUnlocked(key, items, force: force, erase: erase),
   );
 
-  /// Deletes the backup key. Call only under the key's lock.
+  /// Deletes the backup key (and its migration marker). Call only under the key's lock.
   static Future<bool> _deleteBackupUnlocked(String key) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      return await prefs.remove(_backupKey(key));
+      final removed = await prefs.remove(_backupKey(key));
+      final marker = await prefs.remove(
+        LocalStoreCrypto.markerKey(_backupKey(key)),
+      );
+      return removed && marker;
     } catch (_) {
       return false;
     }
   }
 
   /// The write itself. Call only under the key's lock (see [_locked]); [_update] does this.
+  ///
+  /// Phase-1 protected keys (history/bookmarks) are written as
+  /// Keystore envelopes. The envelope is produced and verified before
+  /// anything in prefs is touched. When encryption is unavailable the
+  /// write falls back to plaintext only while the key is still legacy
+  /// (never migrated); once a key holds an envelope, a failed
+  /// encryption refuses the write rather than downgrading it. An
+  /// erasing write is the one exception: writing `[]` removes the data
+  /// either way, so it proceeds and clears the migration marker. The
+  /// backup copy is encrypted too, so migrating never leaves the
+  /// previous value behind as plaintext under `_bak`.
   static Future<bool> _writeUnlocked(
     String key,
     List<Map<String, dynamic>> items, {
@@ -202,20 +239,64 @@ class DataStore {
     if (!force && _badKeys.contains(key)) return false;
     try {
       final prefs = await SharedPreferences.getInstance();
+      final protected = LocalStoreCrypto.isProtectedKey(key);
+      String? current;
+      try {
+        current = prefs.getString(key);
+      } catch (_) {
+        current = ''; // wrong type stored: corrupt
+      }
+      final wasEncrypted =
+          protected &&
+          (LocalStoreCrypto.isEnvelope(current) ||
+              await LocalStoreCrypto.isMigrated(prefs, key));
+
+      // Decide the exact stored form before mutating prefs.
+      var stored = jsonEncode(items);
+      var clearMarker = false;
+      if (protected) {
+        final envelope = await LocalStoreCrypto.encryptVerified(key, stored);
+        if (envelope != null) {
+          stored = envelope;
+        } else if (wasEncrypted && items.isNotEmpty) {
+          return false; // never downgrade an encrypted key to plaintext
+        } else if (wasEncrypted) {
+          clearMarker = true; // erasing write: `[]` holds no data
+        }
+        // Otherwise legacy fallback: plaintext as before, migration
+        // retries on a later write/launch.
+      }
+
       var wipeBackup = force || erase || items.isEmpty;
       if (!wipeBackup) {
-        String? current;
-        try {
-          current = prefs.getString(key);
-        } catch (_) {
-          current = ''; // wrong type stored: corrupt
-        }
         if (current == null) {
           // No main value: any backup is a legacy orphan (e.g. left by an old clear) and must not linger.
           wipeBackup = true;
-        } else if (_tryDecode(current) != null) {
+        } else if (await _tryDecodeStored(prefs, key, current) != null) {
           // No fresh backup, no write: the previous value must stay recoverable.
-          if (!await prefs.setString(_backupKey(key), current)) return false;
+          var backupStored = current;
+          if (protected && !LocalStoreCrypto.isEnvelope(current)) {
+            final backupEnvelope = await LocalStoreCrypto.encryptVerified(
+              _backupKey(key),
+              current,
+            );
+            if (backupEnvelope != null) {
+              backupStored = backupEnvelope;
+            } else if (LocalStoreCrypto.isEnvelope(stored)) {
+              // Main would migrate but the backup copy would stay
+              // plaintext: refuse and retry whole on a later write.
+              return false;
+            }
+          }
+          if (!await prefs.setString(_backupKey(key), backupStored)) {
+            return false;
+          }
+          if (LocalStoreCrypto.isEnvelope(backupStored)) {
+            await prefs.setBool(
+              LocalStoreCrypto.markerKey(_backupKey(key)),
+              true,
+            );
+          }
         } else {
           // The main value is corrupt. Overwriting it is allowed only as a recovery from a decodable
           // backup, which is left untouched; with no usable backup the write is refused.
@@ -225,15 +306,25 @@ class DataStore {
           } catch (_) {
             backupRaw = null;
           }
-          if (_tryDecode(backupRaw) == null) {
+          if (await _tryDecodeStored(prefs, _backupKey(key), backupRaw) ==
+              null) {
             _badKeys.add(key);
             return false;
           }
         }
       }
-      if (!await prefs.setString(key, jsonEncode(items))) return false;
+      if (!await prefs.setString(key, stored)) return false;
       _badKeys.remove(key);
-      if (wipeBackup && !await prefs.remove(_backupKey(key))) return false;
+      if (wipeBackup && !await _deleteBackupUnlocked(key)) return false;
+      if (protected && LocalStoreCrypto.isEnvelope(stored)) {
+        if (!await prefs.setBool(LocalStoreCrypto.markerKey(key), true)) {
+          return false;
+        }
+      } else if (clearMarker) {
+        if (!await prefs.remove(LocalStoreCrypto.markerKey(key))) {
+          return false;
+        }
+      }
       return true;
     } catch (_) {
       return false;
@@ -346,7 +437,9 @@ class DataStore {
     final key = _kShieldOff;
     try {
       final prefs = await SharedPreferences.getInstance();
-      return (prefs.getStringList(key) ?? const <String>[]).toSet();
+      return (await LocalStoreCrypto.readStringList(prefs, key) ??
+              const <String>[])
+          .toSet();
     } catch (_) {
       return <String>{};
     }
@@ -358,7 +451,11 @@ class DataStore {
     return _locked(key, () async {
       try {
         final prefs = await SharedPreferences.getInstance();
-        return await prefs.setStringList(key, hosts.toList()..sort());
+        return LocalStoreCrypto.writeStringList(
+          prefs,
+          key,
+          hosts.toList()..sort(),
+        );
       } catch (_) {
         return false;
       }
@@ -501,8 +598,12 @@ class DataStore {
       final prefs = await SharedPreferences.getInstance();
       final main = await prefs.remove(key);
       final backup = await prefs.remove(_backupKey(key));
+      final marker = await prefs.remove(LocalStoreCrypto.markerKey(key));
+      final backupMarker = await prefs.remove(
+        LocalStoreCrypto.markerKey(_backupKey(key)),
+      );
       if (main && backup) _badKeys.remove(key);
-      return main && backup;
+      return main && backup && marker && backupMarker;
     } catch (_) {
       return false;
     }
@@ -990,5 +1091,138 @@ class DataStore {
     ok = await FaviconStore.clear() && ok;
     OpenSearchDiscovery.clear();
     return ok;
+  }
+
+  /// Migrates the active profile's history and bookmarks (and their
+  /// `_bak` copies) from legacy plaintext to Keystore envelopes.
+  /// Idempotent and safe to call on every launch / profile switch:
+  /// each key migrates under its own lock, the envelope is verified
+  /// by decrypting it back before the plaintext is replaced, and any
+  /// failure leaves the stored value exactly as it was (counted as
+  /// [pending], retried next time). A corrupt plaintext main value is
+  /// left for the existing bad-key handling, never overwritten here;
+  /// a backup copy is encrypted verbatim so recovery semantics are
+  /// unchanged. Settings migrate inside SettingsNotifier's load, which
+  /// owns that document's write queue.
+  static Future<({int migrated, int pending})> migrateProtectedStores() async {
+    final keys = [
+      _kHistory,
+      _kBookmarks,
+      _kReadingList,
+      _kSpeedDials,
+      _kSessionTabs,
+      _kArchivedTabs,
+      _kPageArchives,
+      _kTabGroups,
+      _kDownloadLibrary,
+      _kDownloadLive,
+    ];
+    var migrated = 0;
+    var pending = 0;
+    for (final key in keys) {
+      final result = await _locked(key, () async {
+        var m = 0;
+        var pend = 0;
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          for (final target in [key, _backupKey(key)]) {
+            String? raw;
+            try {
+              raw = prefs.getString(target);
+            } catch (_) {
+              pend++; // wrong type stored: leave it, bad-key path owns it
+              continue;
+            }
+            if (raw == null) continue;
+            if (LocalStoreCrypto.isEnvelope(raw)) {
+              await prefs.setBool(LocalStoreCrypto.markerKey(target), true);
+              continue;
+            }
+            if (await LocalStoreCrypto.isMigrated(prefs, target)) {
+              pend++; // plaintext under a migrated key: tripwire, leave it
+              continue;
+            }
+            if (target == key && _tryDecode(raw) == null) {
+              pend++; // corrupt plaintext: never overwrite here
+              continue;
+            }
+            final envelope = await LocalStoreCrypto.encryptVerified(
+              target,
+              raw,
+            );
+            if (envelope == null ||
+                !await prefs.setString(target, envelope) ||
+                !await prefs.setBool(
+                  LocalStoreCrypto.markerKey(target),
+                  true,
+                )) {
+              pend++;
+              continue;
+            }
+            m++;
+          }
+        } catch (_) {
+          pend++;
+        }
+        return (migrated: m, pending: pend);
+      });
+      migrated += result.migrated;
+      pending += result.pending;
+    }
+    // Stores outside DataStore's list shape: encrypt legacy values in
+    // place. Each migrates on its next write too; doing it at launch
+    // means plaintext does not sit around waiting for a write.
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final extraKeys = <String>[
+        _kShieldOff,
+        'private_speed_dials_v1',
+        'notes_v1',
+        'userscripts_v1',
+        'spaces_v1',
+        'profiles_v1',
+        Profiles.keyFor('notes_v1', profileId: Profiles.cachedActiveId),
+        Profiles.keyFor(
+          'favicon_cache_v1',
+          profileId: Profiles.cachedActiveId,
+        ),
+        Profiles.keyFor('rss_feeds_v1', profileId: Profiles.cachedActiveId),
+        Profiles.keyFor(
+          'media_playlist_v1',
+          profileId: Profiles.cachedActiveId,
+        ),
+        Profiles.keyFor(
+          'tracker_report_v1',
+          profileId: Profiles.cachedActiveId,
+        ),
+        Profiles.keyFor(
+          'network_insights_v1',
+          profileId: Profiles.cachedActiveId,
+        ),
+        Profiles.keyFor(
+          'sent_tabs_inbox_v1',
+          profileId: Profiles.cachedActiveId,
+        ),
+        Profiles.keyFor(
+          'sent_tabs_pending_v1',
+          profileId: Profiles.cachedActiveId,
+        ),
+        'sent_tabs_seen_v1',
+      ];
+      for (final key in extraKeys.toSet()) {
+        final r = await LocalStoreCrypto.migrateKey(prefs, key);
+        if (r > 0) migrated++;
+        if (r < 0) pending++;
+        // Notes keep a _bak copy like history/bookmarks.
+        if (key.endsWith('notes_v1')) {
+          final rb = await LocalStoreCrypto.migrateKey(prefs, '${key}_bak');
+          if (rb > 0) migrated++;
+          if (rb < 0) pending++;
+        }
+      }
+    } catch (_) {
+      pending++;
+    }
+    return (migrated: migrated, pending: pending);
   }
 }
