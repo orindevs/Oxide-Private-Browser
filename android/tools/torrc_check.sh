@@ -2,13 +2,20 @@
 # Compiles TorrcBuilder.kt with the torrc checks and runs them on the JVM (6.6).
 # Needs the Kotlin 2.2.0 compiler in /var/tmp/oxide-tools/kt/kc22 (see tools/restore_toolchain.sh).
 set -u
-ROOT=/home/user/oxide_browser
-KT=/var/tmp/oxide-tools/kt
+umask 077
+ROOT="${OXIDE_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
+KT="${OXIDE_KT:-/var/tmp/oxide-tools/kt}"
 KOTLINC=$KT/kc22/kotlinc/bin/kotlinc
 STDLIB=$KT/kc22/kotlinc/lib/kotlin-stdlib.jar
-OUT=$KT/torrc_check_out
+# Predictable /var/tmp toolchain: only trust our own private directory tree.
+# shellcheck source=tools/_private_dir.sh
+. "$(dirname "$0")/_private_dir.sh"
+oxide_ensure_private_dir "$KT" || exit 2
 [ -x "$KOTLINC" ] || { echo "missing kotlinc at $KOTLINC"; exit 2; }
-rm -rf "$OUT" && mkdir -p "$OUT"
+oxide_require_owned_path "$KOTLINC" || exit 2
+oxide_require_owned_path "$STDLIB" || exit 2
+OUT=$(mktemp -d "$KT/.check_out.XXXXXX") || exit 2
+trap 'rm -rf -- "$OUT"' EXIT
 "$KOTLINC" -jvm-target 17 -classpath "$STDLIB" -d "$OUT" \
   "$ROOT/android/app/src/main/kotlin/org/oxide/browser/TorrcBuilder.kt" \
   "$ROOT/tools/torrc_check/TorrcCheck.kt" 2>&1
