@@ -19,7 +19,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// updated get reminded again a month after the *previous* release date
 /// instead of a month after theirs.
 
-/// Release date of the build this code ships in (1.2.9, build 21).
+/// Release date of the build this code ships in (1.2.10, build 22).
 final DateTime kOxideReleaseDate = DateTime.utc(2026, 12, 25);
 
 /// How old the installed build (or the last reminder) must be before the

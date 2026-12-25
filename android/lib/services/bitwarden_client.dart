@@ -97,7 +97,7 @@ class BitwardenClient {
       );
       req.headers.set('Accept', 'application/json');
       req.headers.set('Bitwarden-Client-Name', 'Oxide');
-      req.headers.set('Bitwarden-Client-Version', '1.2.9');
+      req.headers.set('Bitwarden-Client-Version', '1.2.10');
       if (bearer != null) {
         req.headers.set('Authorization', 'Bearer $bearer');
       }
@@ -136,7 +136,7 @@ class BitwardenClient {
       req.headers.set('Accept', 'application/json');
       req.headers.set('Authorization', 'Bearer $bearer');
       req.headers.set('Bitwarden-Client-Name', 'Oxide');
-      req.headers.set('Bitwarden-Client-Version', '1.2.9');
+      req.headers.set('Bitwarden-Client-Version', '1.2.10');
       final res = await req.close().timeout(const Duration(seconds: 30));
       final body = await res
           .transform(utf8.decoder)
@@ -404,7 +404,7 @@ class BitwardenClient {
         req.headers.contentType = ContentType.json;
         req.headers.set('Authorization', 'Bearer ${session.token}');
         req.headers.set('Bitwarden-Client-Name', 'Oxide');
-        req.headers.set('Bitwarden-Client-Version', '1.2.9');
+        req.headers.set('Bitwarden-Client-Version', '1.2.10');
         req.write(
           jsonEncode({
             'type': 1,

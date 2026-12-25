@@ -8,6 +8,7 @@ import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import '../state/burn_scope.dart';
 import '../widgets/close_all_tabs.dart';
 import '../widgets/oxide_glass.dart';
+import '../widgets/site_icon.dart';
 import '../widgets/tab_icon.dart';
 import '../theme/oxide_motion.dart';
 import '../theme/oxide_text_scaling.dart';
@@ -38,7 +39,6 @@ import '../widgets/motion_transitions.dart';
 import '../widgets/reflow_grid.dart';
 import '../widgets/oxide_layout.dart';
 import '../widgets/swipe_dismiss.dart';
-import '../widgets/in_stack_card_overlay.dart';
 import '../services/profiles.dart';
 import '../services/spaces.dart';
 import '../services/tab_hygiene.dart';
@@ -71,9 +71,6 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
   /// Select Tabs mode and the tabs picked in it.
   bool _selecting = false;
   final Set<String> _selectedIds = {};
-
-  /// Dismisses the open group card overlay, if any, so it cannot outlive this screen.
-  VoidCallback? _dismissGroupOverlay;
 
   /// Drag state: the dragged item ('group:<id>' for a group card), the card hovered and the zone
   /// ('before', 'after' or 'center'), and the last edge placement, so one edge move reorders once.
@@ -674,16 +671,6 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
 
   @override
   void dispose() {
-    // Remove the group card route after this frame: removing a route mid-dispose
-    // can dirty the Navigator's overlay while the tree is being torn down. Its
-    // actions are mounted-guarded in the meantime.
-    final dismissGroupOverlay = _dismissGroupOverlay;
-    _dismissGroupOverlay = null;
-    if (dismissGroupOverlay != null) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => dismissGroupOverlay(),
-      );
-    }
     for (final t in _exitTimers.values) {
       t.cancel();
     }
@@ -879,10 +866,14 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                             const SizedBox(height: 12),
                             Row(
                               children: [
-                                OxideIcon(
-                                  'globe',
+                                SiteIcon(
+                                  host: suggestion.host,
                                   size: 20,
-                                  color: OxideColors.textSecondary,
+                                  fetchMissing: true,
+                                  fallback: SiteLetterFallback(
+                                    host: suggestion.host,
+                                    size: 20,
+                                  ),
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
@@ -1967,8 +1958,10 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
     );
   }
 
-  /// Group Card: stacked previews, the group name and its tab count.
-  /// Tap opens the group sheet. A tab or group dropped on it joins the group.
+  /// Group Card, Chrome-style: colour dot + group name + overflow,
+  /// then a 2x2 grid of member previews (empty slots stay dark,
+  /// "+N" past four). Tap opens the separate group page. A tab or
+  /// group dropped on it joins the group.
   Widget _buildGroupCard(TabGroup g, List<TabModel> members) {
     final id = 'group:${g.id}';
     final hovered = _hoverId == id && _hoverZone == 'center';
@@ -1979,36 +1972,44 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
     final anyMemberSelected =
         _selecting && members.any((t) => _selectedIds.contains(t.id));
     final card = Container(
+      key: ValueKey('group-card-${g.id}'),
       decoration: BoxDecoration(
-        color: OxideColors.surfaceCard,
-        borderRadius: BorderRadius.circular(14),
+        color: Color.alphaBlend(
+          g.color.withValues(alpha: 0.14),
+          OxideColors.surfaceCard,
+        ),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: hovered || anyMemberSelected
               ? OxideColors.accentPrimary
-              : g.color,
-          width: hovered || anyMemberSelected ? 2 : 1.5,
+              : g.color.withValues(alpha: 0.45),
+          width: hovered || anyMemberSelected ? 2 : 1,
         ),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(19),
         child: Stack(
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
-                  child: Row(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
                       Container(
-                        width: 8,
-                        height: 8,
+                        width: 18,
+                        height: 18,
                         decoration: BoxDecoration(
                           color: g.color,
                           shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.55),
+                            width: 2,
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           g.name,
@@ -2016,59 +2017,51 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontFamily: OxideTypography.ui,
-                            fontSize: 12,
+                            fontSize: 14,
                             fontWeight: FontWeight.w600,
                             color: OxideColors.textPrimary,
                           ),
                         ),
                       ),
-                      if (_selecting) _selectDot(allMembersSelected),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: _groupPreview(members),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: g.color.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          '${members.length} tab${members.length == 1 ? '' : 's'}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: OxideTypography.ui,
-                            fontSize: 10,
-                            color: OxideColors.textPrimary,
-                          ),
+                      Text(
+                        '${members.length} tab${members.length == 1 ? '' : 's'}',
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontFamily: OxideTypography.ui,
+                          fontSize: 11,
+                          color: OxideColors.textSecondary,
                         ),
                       ),
-                      // A pinned member is hidden behind this card; say so.
-                      if (members.any((t) => t.isPinned)) ...[
+                      if (_selecting) ...[
                         const SizedBox(width: 6),
-                        Flexible(child: _pinnedPill()),
-                      ],
-                      if (members.any((t) => t.isSleeping)) ...[
-                        const SizedBox(width: 6),
-                        Flexible(child: _sleepingPill()),
-                      ],
+                        _selectDot(allMembersSelected),
+                      ] else
+                        OxideIcon(
+                          'more_vert',
+                          size: 18,
+                          color: OxideColors.textSecondary,
+                        ),
                     ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 10),
+                  Expanded(child: _groupPreview(members)),
+                  if (members.any((t) => t.isPinned) ||
+                      members.any((t) => t.isSleeping)) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        if (members.any((t) => t.isPinned))
+                          Flexible(child: _pinnedPill()),
+                        if (members.any((t) => t.isPinned) &&
+                            members.any((t) => t.isSleeping))
+                          const SizedBox(width: 6),
+                        if (members.any((t) => t.isSleeping))
+                          Flexible(child: _sleepingPill()),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
             ),
             if (hovered) _hoverBadge('Add to Group'.tr),
           ],
@@ -2104,12 +2097,12 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
               });
               return;
             }
-            _showGroupSheet(g);
+            _showGroupPage(g);
           },
           child: Semantics(
             button: true,
             label:
-                'Group ${g.name}, ${members.length} tab${members.length == 1 ? '' : 's'}. Tap to open group options.',
+                'Group ${g.name}, ${members.length} tab${members.length == 1 ? '' : 's'}. Tap to open group.',
             child: KeyedSubtree(key: _keyFor(id), child: card),
           ),
         ),
@@ -2117,48 +2110,101 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
     );
   }
 
+  /// Chrome 2x2 member previews: up to four tiles, the fourth
+  /// becomes "+N" past four members, missing slots stay dark.
   Widget _groupPreview(List<TabModel> members) {
-    final shown = members.take(3).toList();
-    return LayoutBuilder(
-      builder: (context, c) {
-        const step = 6.0;
-        final n = shown.length;
-        final w = c.maxWidth - step * (n - 1);
-        final h = c.maxHeight - step * (n - 1);
-        return Stack(
-          children: [
-            for (var i = n - 1; i >= 0; i--)
-              Positioned(
-                left: (n - 1 - i) * step,
-                top: (n - 1 - i) * step,
-                width: w,
-                height: h,
-                child: _stackCard(shown[i], front: i == 0),
-              ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _stackCard(TabModel t, {required bool front}) {
-    final placeholder = _cardPlaceholder(t);
-    return Container(
-      decoration: BoxDecoration(
-        color: OxideColors.surfaceElevated,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: OxideColors.borderSubtle),
-      ),
-      child: front
-          ? ValueListenableBuilder<int>(
-              valueListenable: ThumbnailStore.revision,
-              builder: (context, _, child) => _previewOver(t, child!),
-              child: placeholder,
-            )
-          : ClipRRect(
-              borderRadius: BorderRadius.circular(7),
-              child: placeholder,
+    final overflow = members.length > 4;
+    final shown = overflow ? members.take(3).toList() : members;
+    Widget tile(int i) {
+      if (overflow && i == 3) {
+        return Container(
+          key: const ValueKey('group-preview-overflow'),
+          decoration: BoxDecoration(
+            color: OxideColors.surfaceElevated,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            '+${members.length - 3}',
+            style: TextStyle(
+              fontFamily: OxideTypography.ui,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: OxideColors.textPrimary,
             ),
+          ),
+        );
+      }
+      if (i >= shown.length) {
+        return Container(
+          decoration: BoxDecoration(
+            color: OxideColors.bgCanvas.withValues(alpha: 0.55),
+            borderRadius: BorderRadius.circular(12),
+          ),
+        );
+      }
+      final t = shown[i];
+      return Container(
+        key: ValueKey('group-preview-${t.id}'),
+        decoration: BoxDecoration(
+          color: OxideColors.surfaceElevated,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Opacity(
+              opacity: t.isSleeping ? 0.45 : 1,
+              child: ValueListenableBuilder<int>(
+                valueListenable: ThumbnailStore.revision,
+                builder: (context, _, child) => _previewOver(t, child!),
+                child: _cardPlaceholder(t),
+              ),
+            ),
+            PositionedDirectional(
+              start: 5,
+              bottom: 5,
+              child: Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: OxideColors.surfaceElevated.withValues(alpha: 0.92),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: TabIcon(
+                  tab: t,
+                  size: 14,
+                  color: OxideColors.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        Expanded(
+          child: Row(
+            children: [
+              Expanded(child: tile(0)),
+              const SizedBox(width: 8),
+              Expanded(child: tile(1)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Expanded(
+          child: Row(
+            children: [
+              Expanded(child: tile(2)),
+              const SizedBox(width: 8),
+              Expanded(child: tile(3)),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -2663,332 +2709,16 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
     return id;
   }
 
-  /// Tap on a Group Card: a bottom sheet to switch tabs, rename or recolour the group,
-  /// drag a tab out to take it out of the group, reopen saved addresses, or delete the group.
-  /// The group card opens as a transparent modal route, so Back dismisses it first. Its actions close it first.
-  void _showGroupSheet(TabGroup g) {
-    _dismissGroupOverlay?.call();
-    _dismissGroupOverlay = InStackCardOverlay.show(
-      context,
-      (sheetContext, close) => Consumer(
-        builder: (context, sheetRef, _) {
-          final browser = sheetRef.watch(browserProvider);
-          final group = _findGroup(browser.groups, g.id);
-          if (group == null) return const SizedBox.shrink();
-          // Only this Space's members: a group may also hold tabs
-          // in another Space, and their titles must not surface here.
-          final members = browser.visibleStandardTabs
-              .where((t) => t.groupId == group.id)
-              .toList();
-          return Container(
-            margin: const EdgeInsets.all(12),
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            decoration: BoxDecoration(
-              color: OxideColors.surfaceElevated,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: OxideColors.borderSubtle),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        color: group.color,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        group.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: OxideTypography.screenHeader,
-                      ),
-                    ),
-                    InkWell(
-                      onTap: () {
-                        close(() => _editGroup(group));
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.all(6),
-                        child: OxideIcon(
-                          'edit',
-                          size: 18,
-                          color: OxideColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    for (final c in kTabGroupColors)
-                      Semantics(
-                        button: true,
-                        selected: c == group.colorValue,
-                        label: 'Group colour {0}'.trf([_groupColourName(c).tr]),
-                        child: GestureDetector(
-                          onTap: () => sheetRef
-                              .read(browserProvider.notifier)
-                              .updateGroup(group.id, colorValue: c),
-                          child: Container(
-                            width: 24,
-                            height: 24,
-                            margin: const EdgeInsetsDirectional.only(end: 8),
-                            decoration: BoxDecoration(
-                              color: Color(c),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: c == group.colorValue
-                                    ? Colors.white
-                                    : Colors.transparent,
-                                width: 2,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Groups are for standard tabs. Private and Tor tabs never join a group.'
-                      .tr,
-                  style: TextStyle(
-                    fontFamily: OxideTypography.ui,
-                    fontSize: 12,
-                    color: OxideColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                for (final t in members)
-                  LongPressDraggable<String>(
-                    data: t.id,
-                    delay: const Duration(milliseconds: 350),
-                    onDragStarted: () => _setDragging(t.id),
-                    onDragEnd: (_) => _setDragging(null),
-                    onDraggableCanceled: (_, __) => _setDragging(null),
-                    feedback: _dragFeedback(
-                      t.title.isEmpty ? t.displayHost : t.title,
-                      group.color,
-                    ),
-                    childWhenDragging: Opacity(
-                      opacity: 0.35,
-                      child: _memberRow(t, null),
-                    ),
-                    child: _memberRow(t, () {
-                      close(() {
-                        if (!mounted) return;
-                        sheetRef.read(browserProvider.notifier).selectTab(t.id);
-                        widget.onClose();
-                      });
-                    }),
-                  ),
-                DragTarget<String>(
-                  onWillAcceptWithDetails: (d) =>
-                      !d.data.startsWith('group:') &&
-                      members.any((m) => m.id == d.data),
-                  onAcceptWithDetails: (d) {
-                    HapticFeedback.selectionClick();
-                    sheetRef
-                        .read(browserProvider.notifier)
-                        .moveTabToGroup(d.data, null);
-                  },
-                  builder: (context, candidates, rejected) => Container(
-                    margin: const EdgeInsets.only(top: 8),
-                    height: 44,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: candidates.isEmpty
-                          ? Colors.transparent
-                          : OxideColors.accentTint,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: candidates.isEmpty
-                            ? OxideColors.borderSubtle
-                            : OxideColors.accentPrimary,
-                      ),
-                    ),
-                    child: Text(
-                      'Drag a tab here to take it out of the group'.tr,
-                      style: TextStyle(
-                        fontFamily: OxideTypography.ui,
-                        fontSize: 12,
-                        color: OxideColors.textSecondary,
-                      ),
-                    ),
-                  ),
-                ),
-                for (var i = 0; i < group.saved.length; i++)
-                  _sheetRow(
-                    icon: 'globe',
-                    label: 'Reopen: {0}'.trf([
-                      group.saved[i].title.isEmpty
-                          ? (Uri.tryParse(group.saved[i].url)?.host ??
-                                group.saved[i].url)
-                          : group.saved[i].title,
-                    ]),
-                    onTap: () {
-                      close(() {
-                        if (!mounted) return;
-                        sheetRef
-                            .read(browserProvider.notifier)
-                            .openSavedGroupTab(group.id, i);
-                        widget.onClose();
-                      });
-                    },
-                  ),
-                if (members.isNotEmpty)
-                  _sheetRow(
-                    icon: 'bookmark',
-                    label: 'Bookmark all tabs in group'.tr,
-                    onTap: () {
-                      close(() async {
-                        if (!mounted) return;
-                        var added = 0;
-                        for (final t in members) {
-                          if (!t.url.startsWith('http')) continue;
-                          final ok = await DataStore.addBookmark(
-                            url: t.url,
-                            title: t.title.isEmpty ? t.displayHost : t.title,
-                            folder: group.name,
-                          );
-                          if (ok) added++;
-                        }
-                        if (!mounted) return;
-                        OxideToast.show(
-                          context,
-                          added == 0
-                              ? 'Already bookmarked.'
-                              : 'Bookmarked $added tab${added == 1 ? '' : 's'} in ${group.name}.',
-                        );
-                      });
-                    },
-                  ),
-                if (members.isNotEmpty)
-                  _sheetRow(
-                    icon: 'close',
-                    label: 'Close all tabs in group'.tr,
-                    onTap: () {
-                      close(() {
-                        if (!mounted) return;
-                        final notifier = sheetRef.read(
-                          browserProvider.notifier,
-                        );
-                        final browser = sheetRef.read(browserProvider);
-                        final all = browser.tabs;
-                        // Only this Space's members close; the group may
-                        // also hold tabs in another Space.
-                        final visibleIds = browser.visibleStandardTabs
-                            .map((t) => t.id)
-                            .toSet();
-                        final snapshots = <(TabModel, int)>[
-                          for (var i = 0; i < all.length; i++)
-                            if (all[i].groupId == group.id &&
-                                visibleIds.contains(all[i].id))
-                              (all[i], i),
-                        ];
-                        for (final (t, _) in snapshots.reversed) {
-                          notifier.closeTab(t.id);
-                        }
-                        _showUndo(
-                          snapshots.length == 1
-                              ? closedTabToastMessage(snapshots.single.$1)
-                              : 'Closed ${snapshots.length} tabs in ${group.name}',
-                          () {
-                            for (final (t, i) in snapshots) {
-                              notifier.restoreTab(t, i);
-                            }
-                          },
-                        );
-                      });
-                    },
-                  ),
-                _sheetRow(
-                  icon: 'trash',
-                  label: 'Delete group'.tr,
-                  color: OxideColors.statusBurn,
-                  onTap: () {
-                    close(() {
-                      if (!mounted) return;
-                      sheetRef
-                          .read(browserProvider.notifier)
-                          .deleteGroup(group.id);
-                      OxideToast.show(
-                        context,
-                        'Group deleted. Its open tabs were kept.',
-                      );
-                    });
-                  },
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _memberRow(TabModel t, VoidCallback? onTap) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-        child: Row(
-          children: [
-            TabIcon(tab: t, size: 16, color: OxideColors.textSecondary),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    t.title.isEmpty ? t.displayHost : t.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: OxideTypography.ui,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                      color: OxideColors.textPrimary,
-                    ),
-                  ),
-                  Text(
-                    t.displayHost,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: OxideTypography.ui,
-                      fontSize: 11,
-                      color: OxideColors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (t.isPinned) ...[
-              OxideIcon('pin', size: 14, color: OxideColors.accentPrimary),
-              const SizedBox(width: 6),
-            ],
-            if (t.isSleeping) ...[
-              OxideIcon('moon', size: 14, color: OxideColors.accentPrimary),
-              const SizedBox(width: 6),
-            ],
-            if (onTap != null)
-              OxideIcon(
-                'chevron_right',
-                size: 14,
-                color: OxideColors.textMuted,
-              ),
-          ],
+  /// Tap on a Group Card: opens the separate Chrome-style group
+  /// page (back, colour dot, name/count, +, overflow, member tab
+  /// cards) instead of a sheet over the grid.
+  void _showGroupPage(TabGroup g) {
+    Navigator.of(context).push(
+      OxidePageRoute(
+        builder: (_) => _TabGroupScreen(
+          groupId: g.id,
+          onCloseGrid: widget.onClose,
+          onEditGroup: (group) => _editGroup(group),
         ),
       ),
     );
@@ -3260,15 +2990,6 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
       ),
     );
   }
-
-  String _groupColourName(int c) => switch (c) {
-    0xFFFF6B2B => 'orange',
-    0xFF22C55E => 'green',
-    0xFF3B82F6 => 'blue',
-    0xFFEAB308 => 'yellow',
-    0xFFEC4899 => 'pink',
-    _ => 'custom',
-  };
 
   /// Closes a tab and offers Undo in an OxideToast. Swipes, the × button and the list rows all use this.
   void _dismiss(TabModel tab) => _closeWithUndo(tab);
@@ -4026,6 +3747,551 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                     size: 21,
                   ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Separate tab-group page, Chrome-style: back + colour dot +
+/// group name and tab count + new-tab (+) + overflow (edit,
+/// bookmark all, close all, delete), then the group's tabs as
+/// two-column cards. Tapping a card opens that tab; its X closes
+/// it; long-press takes it out of the group. Saved addresses from
+/// a previous session reopen from the list under the grid.
+class _TabGroupScreen extends ConsumerWidget {
+  final String groupId;
+  final VoidCallback onCloseGrid;
+  final Future<void> Function(TabGroup group) onEditGroup;
+
+  const _TabGroupScreen({
+    required this.groupId,
+    required this.onCloseGrid,
+    required this.onEditGroup,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final browser = ref.watch(browserProvider);
+    final groups = browser.groups.where((g) => g.id == groupId).toList();
+    if (groups.isEmpty) {
+      // Deleted (e.g. from the overflow) — leave the page.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted && Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        }
+      });
+      return Scaffold(backgroundColor: OxideColors.bgCanvas);
+    }
+    final group = groups.first;
+    // Only this Space's members: a group may also hold tabs in
+    // another Space, and their titles must not surface here.
+    final members = browser.visibleStandardTabs
+        .where((t) => t.groupId == group.id)
+        .toList();
+    final notifier = ref.read(browserProvider.notifier);
+
+    void openTab(TabModel tab) {
+      HapticFeedback.selectionClick();
+      notifier.selectTab(tab.id);
+      Navigator.of(context).pop();
+      onCloseGrid();
+    }
+
+    void closeTab(TabModel tab) {
+      HapticFeedback.selectionClick();
+      final all = ref.read(browserProvider).tabs;
+      final index = all.indexWhere((t) => t.id == tab.id);
+      if (index == -1) return;
+      final snapshot = all[index];
+      notifier.closeTab(tab.id);
+      if (snapshot.containerSlot != null) {
+        OxideToast.show(context, closedTabToastMessage(snapshot));
+        return;
+      }
+      OxideToast.show(
+        context,
+        closedTabToastMessage(snapshot),
+        actionLabel: 'Undo'.tr,
+        onAction: () => notifier.restoreTab(snapshot, index),
+      );
+    }
+
+    Future<void> bookmarkAll() async {
+      var added = 0;
+      for (final t in members) {
+        if (!t.url.startsWith('http')) continue;
+        final ok = await DataStore.addBookmark(
+          url: t.url,
+          title: t.title.isEmpty ? t.displayHost : t.title,
+          folder: group.name,
+        );
+        if (ok) added++;
+      }
+      if (!context.mounted) return;
+      OxideToast.show(
+        context,
+        added == 0
+            ? 'Already bookmarked.'
+            : 'Bookmarked $added tab${added == 1 ? '' : 's'} in ${group.name}.',
+      );
+    }
+
+    void closeAll() {
+      final current = ref.read(browserProvider);
+      final visibleIds = current.visibleStandardTabs.map((t) => t.id).toSet();
+      final snapshots = <(TabModel, int)>[
+        for (var i = 0; i < current.tabs.length; i++)
+          if (current.tabs[i].groupId == group.id &&
+              visibleIds.contains(current.tabs[i].id))
+            (current.tabs[i], i),
+      ];
+      for (final (t, _) in snapshots.reversed) {
+        notifier.closeTab(t.id);
+      }
+      if (snapshots.isEmpty) return;
+      OxideToast.show(
+        context,
+        snapshots.length == 1
+            ? closedTabToastMessage(snapshots.single.$1)
+            : 'Closed ${snapshots.length} tabs in ${group.name}',
+        actionLabel: 'Undo'.tr,
+        onAction: () {
+          for (final (t, i) in snapshots) {
+            notifier.restoreTab(t, i);
+          }
+        },
+      );
+    }
+
+    Widget menuRow(String icon, String label, {Color? color}) => Row(
+      children: [
+        OxideIcon(icon, size: 19, color: color ?? OxideColors.textSecondary),
+        const SizedBox(width: 12),
+        Text(
+          label.tr,
+          style: TextStyle(
+            fontFamily: OxideTypography.ui,
+            fontSize: 15,
+            color: color ?? OxideColors.textPrimary,
+          ),
+        ),
+      ],
+    );
+
+    return Scaffold(
+      backgroundColor: OxideColors.bgCanvas,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Back'.tr,
+                    icon: OxideIcon(
+                      'back',
+                      size: 24,
+                      color: OxideColors.textPrimary,
+                    ),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  Container(
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(
+                      color: group.color,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.55),
+                        width: 2,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          group.name,
+                          key: const ValueKey('group-page-title'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: OxideTypography.ui,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w600,
+                            color: OxideColors.textPrimary,
+                          ),
+                        ),
+                        Text(
+                          '${members.length} tab${members.length == 1 ? '' : 's'}',
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontFamily: OxideTypography.ui,
+                            fontSize: 12,
+                            color: OxideColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'New Tab'.tr,
+                    icon: OxideIcon(
+                      'plus',
+                      size: 26,
+                      color: OxideColors.textPrimary,
+                    ),
+                    onPressed: () {
+                      HapticFeedback.selectionClick();
+                      final id = notifier.createTab(kind: TabKind.standard);
+                      notifier.moveTabToGroup(id, group.id);
+                      notifier.selectTab(id);
+                      Navigator.of(context).pop();
+                      onCloseGrid();
+                    },
+                  ),
+                  PopupMenuButton<String>(
+                    tooltip: 'More'.tr,
+                    color: OxideColors.surfaceMenu,
+                    icon: OxideIcon(
+                      'more_vert',
+                      size: 24,
+                      color: OxideColors.textPrimary,
+                    ),
+                    onSelected: (value) {
+                      switch (value) {
+                        case 'edit':
+                          onEditGroup(group);
+                        case 'bookmark':
+                          bookmarkAll();
+                        case 'closeAll':
+                          closeAll();
+                        case 'delete':
+                          notifier.deleteGroup(group.id);
+                          OxideToast.show(
+                            context,
+                            'Group deleted. Its open tabs were kept.',
+                          );
+                      }
+                    },
+                    itemBuilder: (_) => [
+                      PopupMenuItem(
+                        value: 'edit',
+                        child: menuRow('edit', 'Edit group'),
+                      ),
+                      if (members.isNotEmpty)
+                        PopupMenuItem(
+                          value: 'bookmark',
+                          child: menuRow(
+                            'bookmark',
+                            'Bookmark all tabs in group',
+                          ),
+                        ),
+                      if (members.isNotEmpty)
+                        PopupMenuItem(
+                          value: 'closeAll',
+                          child: menuRow('close', 'Close all tabs in group'),
+                        ),
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: menuRow(
+                          'trash',
+                          'Delete group',
+                          color: OxideColors.statusBurn,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                children: [
+                  if (members.isEmpty && group.saved.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 64),
+                      child: Text(
+                        'Groups are for standard tabs. Private and Tor tabs never join a group.'
+                            .tr,
+                        textAlign: TextAlign.center,
+                        style: OxideTypography.body,
+                      ),
+                    )
+                  else if (members.isNotEmpty)
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: members.length,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            mainAxisSpacing: 12,
+                            crossAxisSpacing: 12,
+                            childAspectRatio: 0.78,
+                          ),
+                      itemBuilder: (context, index) => _memberCard(
+                        context,
+                        members[index],
+                        group,
+                        isActive: members[index].id == browser.activeTabId,
+                        onOpen: () => openTab(members[index]),
+                        onClose: () => closeTab(members[index]),
+                        onRemove: () {
+                          HapticFeedback.selectionClick();
+                          notifier.moveTabToGroup(members[index].id, null);
+                          OxideToast.show(context, 'Remove from group'.tr);
+                        },
+                      ),
+                    ),
+                  for (var i = 0; i < group.saved.length; i++)
+                    ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                      leading: SiteIcon(
+                        host: Uri.tryParse(group.saved[i].url)?.host ?? '',
+                        size: 20,
+                        fetchMissing: true,
+                        fallback: SiteLetterFallback(
+                          host: Uri.tryParse(group.saved[i].url)?.host ?? '',
+                          size: 20,
+                        ),
+                      ),
+                      title: Text(
+                        'Reopen: {0}'.trf([
+                          group.saved[i].title.isEmpty
+                              ? (Uri.tryParse(group.saved[i].url)?.host ??
+                                    group.saved[i].url)
+                              : group.saved[i].title,
+                        ]),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: OxideTypography.ui,
+                          fontSize: 15,
+                          color: OxideColors.textPrimary,
+                        ),
+                      ),
+                      onTap: () {
+                        notifier.openSavedGroupTab(group.id, i);
+                        Navigator.of(context).pop();
+                        onCloseGrid();
+                      },
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _memberCard(
+    BuildContext context,
+    TabModel tab,
+    TabGroup group, {
+    required bool isActive,
+    required VoidCallback onOpen,
+    required VoidCallback onClose,
+    required VoidCallback onRemove,
+  }) {
+    final title = tab.title.isEmpty ? tab.displayHost : tab.title;
+    return Material(
+      color: OxideColors.surfaceCard,
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onOpen,
+        onLongPress: onRemove,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isActive
+                  ? OxideColors.accentPrimary
+                  : group.color.withValues(alpha: 0.35),
+              width: isActive ? 1.5 : 1,
+            ),
+          ),
+          padding: const EdgeInsets.fromLTRB(10, 8, 6, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  TabIcon(tab: tab, size: 16, color: OxideColors.textMuted),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: OxideTypography.ui,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: OxideColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Close tab: $title',
+                    visualDensity: VisualDensity.compact,
+                    icon: OxideIcon(
+                      'close',
+                      size: 17,
+                      color: OxideColors.textSecondary,
+                    ),
+                    onPressed: onClose,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Opacity(
+                        opacity: tab.isSleeping ? 0.45 : 1,
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: ThumbnailStore.revision,
+                          builder: (context, _, __) {
+                            final bytes = ThumbnailStore.bytesFor(tab.id);
+                            final placeholder = tab.url == 'oxide://newtab'
+                                ? Container(
+                                    color: OxideColors.surfaceElevated,
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      'New Tab'.tr,
+                                      style: TextStyle(
+                                        fontFamily: OxideTypography.ui,
+                                        fontSize: 12,
+                                        color: OxideColors.textMuted,
+                                      ),
+                                    ),
+                                  )
+                                : Container(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          tab.thumbColorA,
+                                          tab.thumbColorB,
+                                        ],
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                      ),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: TabIcon(
+                                      tab: tab,
+                                      size: 34,
+                                      color: OxideColors.textSecondary,
+                                    ),
+                                  );
+                            if (bytes == null) {
+                              return ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: placeholder,
+                              );
+                            }
+                            return ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: Image.memory(
+                                bytes,
+                                fit: BoxFit.cover,
+                                alignment: Alignment.topCenter,
+                                gaplessPlayback: true,
+                                errorBuilder: (_, __, ___) => placeholder,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      if (tab.isSleeping)
+                        PositionedDirectional(
+                          start: 6,
+                          bottom: 6,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xE61C1C1F),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                OxideIcon(
+                                  'moon',
+                                  size: 12,
+                                  color: OxideColors.accentPrimary,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'Sleeping — tap to reload'.tr,
+                                  style: TextStyle(
+                                    fontFamily: OxideTypography.ui,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                    color: OxideColors.textPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: OxideColors.surfaceElevated,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        tab.displayHost == 'oxide://newtab'
+                            ? 'New Tab'.tr
+                            : tab.displayHost,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: OxideTypography.ui,
+                          fontSize: 10,
+                          color: OxideColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (tab.isPinned) ...[
+                    const SizedBox(width: 6),
+                    OxideIcon(
+                      'pin',
+                      size: 13,
+                      color: OxideColors.accentPrimary,
+                    ),
+                  ],
+                ],
+              ),
+            ],
           ),
         ),
       ),

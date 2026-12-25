@@ -26,6 +26,59 @@ bool siteIconNeedsLightBackdrop(String host) {
   return kDarkGlyphHosts.any((d) => h == d || h.endsWith('.$d'));
 }
 
+/// Letter chip shown only while a site's favicon is being fetched, or
+/// when the site has none. Never a generic globe for a website.
+class SiteLetterFallback extends StatelessWidget {
+  const SiteLetterFallback({
+    super.key,
+    required this.host,
+    required this.size,
+    this.color,
+  });
+
+  final String host;
+  final double size;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final clean = host.trim().toLowerCase().replaceFirst(RegExp(r'^www\.'), '');
+    final letter = clean.isEmpty ? '?' : clean.characters.first.toUpperCase();
+    // Stable muted tint per host, so the same site always looks the same.
+    var hash = 0;
+    for (final c in clean.codeUnits) {
+      hash = (hash * 31 + c) & 0x7fffffff;
+    }
+    final tint = HSLColor.fromAHSL(
+      1,
+      (hash % 360).toDouble(),
+      0.45,
+      0.62,
+    ).toColor();
+    return Container(
+      key: const ValueKey('site-letter-fallback'),
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: 0.20),
+        borderRadius: BorderRadius.circular(size * 0.24),
+        border: Border.all(color: tint.withValues(alpha: 0.45)),
+      ),
+      child: Center(
+        child: Text(
+          letter,
+          style: TextStyle(
+            fontSize: size * 0.58,
+            height: 1,
+            fontWeight: FontWeight.w700,
+            color: color ?? tint,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class SiteIcon extends StatelessWidget {
   const SiteIcon({
     super.key,
@@ -54,6 +107,7 @@ class SiteIcon extends StatelessWidget {
           height: size,
           fit: BoxFit.contain,
           gaplessPlayback: true,
+          errorBuilder: (_, __, ___) => fallback,
         );
         if (!siteIconNeedsLightBackdrop(host)) {
           // Rounded like an app icon: a favicon with its own opaque

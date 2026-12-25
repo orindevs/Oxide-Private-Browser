@@ -152,19 +152,22 @@ void main() {
       expect(screen, contains('_captureForHome(); goHomeActiveTab(ref);'));
     });
 
-    test('the tab-group card is an in-stack overlay with no bottom sheet and no grid setState on open', () {
+    test('the tab-group card opens a separate Chrome-style group page', () {
       final grid = File('lib/screens/tab_grid_screen.dart').readAsStringSync();
-      final a = grid.indexOf('void _showGroupSheet(TabGroup g)');
-      final b = grid.indexOf(
-        'Widget _memberRow(TabModel t, VoidCallback? onTap)',
-      );
+      final a = grid.indexOf('void _showGroupPage(TabGroup g)');
+      final b = grid.indexOf('/// Long-press on a standard tab:');
       expect(a, greaterThan(0));
       expect(b, greaterThan(a));
       final seg = grid.substring(a, b);
-      expect(seg, contains('InStackCardOverlay.show('));
+      expect(seg, contains('_TabGroupScreen('));
       expect(seg, isNot(contains('showModalBottomSheet')));
-      expect(seg, isNot(contains('Navigator.pop(sheetContext)')));
-      expect(seg, contains('color: OxideColors.surfaceElevated'));
+      expect(seg, isNot(contains('InStackCardOverlay')));
+      // The overlay host keeps a Material ancestor so its text never
+      // gets Flutter's yellow double-underline missing-Material style.
+      final overlay = File('lib/widgets/in_stack_card_overlay.dart')
+          .readAsStringSync();
+      expect(overlay, contains('Material('));
+      expect(overlay, contains('MaterialType.transparency'));
     });
   });
 }

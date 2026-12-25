@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
 
 import '../models/tab_model.dart';
+import '../services/favicon_fetcher.dart';
 import '../services/favicon_store.dart';
 import 'oxide_icon.dart';
-import 'site_icon.dart' show siteIconNeedsLightBackdrop;
+import 'site_icon.dart' show SiteLetterFallback, siteIconNeedsLightBackdrop;
 
 /// Tab icon. Standard tabs show the site's own icon: the live one once
 /// it has arrived, otherwise the cached icon for that host (kept on
 /// disk in [FaviconStore], so restored and inactive tabs show their
-/// real favicon instead of a globe). Private and onion tabs always
-/// keep their mode icon and never read the cache.
+/// real favicon instead of a globe). On a cache miss the favicon is
+/// fetched and cached (standard http/https tabs only; the fetcher
+/// itself refuses private/onion/local hosts and stays off while Tor
+/// is on), with a site-letter chip meanwhile — never a globe for a
+/// website. Private and onion tabs always keep their mode icon and
+/// never read the cache or fetch.
 class TabIcon extends StatelessWidget {
   const TabIcon({
     super.key,
@@ -66,7 +71,20 @@ class TabIcon extends StatelessWidget {
                   ? live
                   : FaviconStore.forHost(tab.displayHost));
         if (fav == null) {
-          return OxideIcon(tabIconName(tab), color: color, size: size);
+          if (tab.isPrivate) {
+            return OxideIcon(tabIconName(tab), color: color, size: size);
+          }
+          final uri = Uri.tryParse(tab.url);
+          final host = bareHost(tab.displayHost);
+          if ((uri?.scheme == 'http' || uri?.scheme == 'https') &&
+              host.isNotEmpty) {
+            // Cache miss: fetch + cache it, then FaviconStore.version
+            // rebuilds this icon with the real favicon.
+            FaviconFetcher.ensure(host);
+            return SiteLetterFallback(host: host, size: size);
+          }
+          // Internal pages (New Tab etc.) have no website favicon.
+          return OxideIcon('home', color: color, size: size);
         }
         final img = Image.memory(
           fav,
@@ -74,8 +92,9 @@ class TabIcon extends StatelessWidget {
           height: size,
           fit: BoxFit.contain,
           gaplessPlayback: true,
-          errorBuilder: (_, __, ___) =>
-              OxideIcon(tabIconName(tab), color: color, size: size),
+          errorBuilder: (_, __, ___) => tab.isPrivate
+              ? OxideIcon(tabIconName(tab), color: color, size: size)
+              : SiteLetterFallback(host: bareHost(tab.displayHost), size: size),
         );
         // Dark-glyph favicons (GitHub, Wikipedia…) need a light chip
         // to read on Oxide's dark tiles, same as SiteIcon.

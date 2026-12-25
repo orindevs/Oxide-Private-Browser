@@ -95,42 +95,47 @@ class _InStackCardHostState extends State<_InStackCardHost>
     // route vanishing in one frame. The route itself stays zero-duration,
     // so there is no platform predictive preview for this card; the
     // animated exit is what a committed gesture lands on.
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _close();
-      },
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _close(),
-              child: FadeTransition(
-                opacity: _anim,
-                child: const ColoredBox(color: Color(0xCC000000)),
+    // Material ancestor is required: without it Flutter paints every
+    // Text with the yellow double-underline "missing Material" style.
+    return Material(
+      type: MaterialType.transparency,
+      child: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _close();
+        },
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _close(),
+                child: FadeTransition(
+                  opacity: _anim,
+                  child: const ColoredBox(color: Color(0xCC000000)),
+                ),
               ),
             ),
-          ),
-          Center(
-            child: FadeTransition(
-              opacity: _anim,
-              child: ScaleTransition(
-                scale: Tween<double>(begin: 0.94, end: 1.0).animate(_anim),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: 560,
-                    maxHeight: maxHeight,
-                  ),
-                  child: SingleChildScrollView(
-                    child: widget.builder(context, _close),
+            Center(
+              child: FadeTransition(
+                opacity: _anim,
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: 0.94, end: 1.0).animate(_anim),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: 560,
+                      maxHeight: maxHeight,
+                    ),
+                    child: SingleChildScrollView(
+                      child: widget.builder(context, _close),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

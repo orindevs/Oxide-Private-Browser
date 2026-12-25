@@ -215,7 +215,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
     final showAbout = _matches(
       'About Oxide Browser',
-      'Version 1.2.9 build 21 privacy policy open-source private licenses uBlock Origin attribution Google Sans font SIL Open Font License default browser set as default update updates automatic update notifications check for updates google play',
+      'Version 1.2.10 build 22 privacy policy open-source private licenses uBlock Origin attribution Google Sans font SIL Open Font License default browser set as default update updates automatic update notifications check for updates google play',
     );
     final anyTileVisible = [
       showSearchEngine,
@@ -383,7 +383,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           height: 20,
                         ),
                         title: 'About Oxide Browser',
-                        subtitle: 'Version 1.2.9 • Open-source & private',
+                        subtitle: 'Version 1.2.10 • Open-source & private',
                         onTap: () => _push(const _AboutSettings()),
                         visible: showAbout,
                       ),
@@ -6734,7 +6734,7 @@ class _AboutSettingsState extends ConsumerState<_AboutSettings> {
               const SizedBox(height: 12),
               Text('Oxide Browser'.tr, style: OxideTypography.brandTitle),
               const SizedBox(height: 8),
-              const _VersionBadge(label: 'v1.2.9 · Build 21'),
+              const _VersionBadge(label: 'v1.2.10 · Build 22'),
             ],
           ),
         ),
