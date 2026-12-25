@@ -306,6 +306,8 @@ object UBlockExtension {
             return
         }
         installInFlight = true
+        transitioning = true
+        synchronized(this) { settled = false }
         // Stand Shield down BEFORE Gecko installs uBlock: the install starts
         // uBlock's background page and list compile at once, and the full
         // Shield engine must already be freed (OOM). Restored on failure.
@@ -320,6 +322,8 @@ object UBlockExtension {
                 AddonManager.endAutoApprove(token)
                 if (restoreStandDown) noteEnabledState(wasEnabled)
                 installInFlight = false
+                transitioning = false
+                settle("install finished")
                 val waiters = installWaiters.toList()
                 installWaiters.clear()
                 onDone(ok, error)
@@ -351,6 +355,23 @@ object UBlockExtension {
                                 finish(false, "unexpected_id_uninstall_failed", true)
                             }
                         }
+                        TorRouteExtension.isTorActive() -> {
+                            // Tor started during the AMO fetch. The fetch
+                            // itself cannot be cancelled in GeckoView, but
+                            // the copy is not enabled/used: disable it,
+                            // restore Shield, and retry after Tor.
+                            AddonManager.markUblockProvenance(true)
+                            extension = ext
+                            try {
+                                runtime.webExtensionController.disable(ext, SOURCE_APP).accept(
+                                    { _ -> finish(false, "tor_active", true) },
+                                    { _ -> finish(false, "tor_active", true) },
+                                )
+                            } catch (t: Throwable) {
+                                finish(false, "tor_active", true)
+                            }
+                            scheduleDefaultRetry(runtime)
+                        }
                         AddonManager.ublockChoice() == AddonManager.UBlockChoice.OFF -> {
                             // The user opted out while this install was in
                             // flight: the recorded OFF wins, so the copy that
@@ -366,7 +387,8 @@ object UBlockExtension {
                                 finish(false, "opted_out", false)
                             }
                         }
-                        else ->
+                        else -> {
+                            AddonManager.markUblockProvenance(true)
                             useExtension(runtime, ext, "installed", enableIfDisabled = true) { applied ->
                                 AddonManager.markUblockSeenInstalled()
                                 // private_access_failed still leaves uBlock on,
@@ -374,6 +396,7 @@ object UBlockExtension {
                                 if (applied) finish(true, null, false)
                                 else finish(false, "private_access_failed", false)
                             }
+                        }
                     }
                 },
                 { error ->
@@ -455,9 +478,16 @@ object UBlockExtension {
      * Runs [action] once uBlock is installed and enabled (or has failed). Runs at once if that
      * already happened. If nothing settles within [READY_TIMEOUT_MS], the action runs anyway.
      */
+    /** True while an install/enable transition has Shield stood down but
+     *  uBlock is not yet confirmed blocking. Page loads should gate on
+     *  [whenReady] during this window (GeckoEngine load path). */
+    @Volatile
+    var transitioning: Boolean = false
+        private set
+
     fun whenReady(action: () -> Unit) {
         synchronized(this) {
-            if (!settled) {
+            if (transitioning || !settled) {
                 waiting.add(action)
                 if (!timerSet) {
                     timerSet = true
@@ -541,6 +571,8 @@ object UBlockExtension {
         val ext = extension ?: return
         if (enableInFlight) return
         enableInFlight = true
+        transitioning = true
+        synchronized(this) { settled = false }
         // Stand Shield down BEFORE Gecko starts uBlock's background page and
         // list compile; a failed enable restores Shield (and retries later
         // while the choice is not OFF).
@@ -550,6 +582,8 @@ object UBlockExtension {
         // Each call has an error handler: an unhandled GeckoResult error crashes the main thread.
         val onError = { error: Throwable? ->
             enableInFlight = false
+            transitioning = false
+            settle("enable failed")
             noteEnabledState(false)
             DebugLog.add("ext", "uBlock enable failed: ${error?.javaClass?.simpleName}: ${error?.message}")
             scheduleDefaultRetry(runtime)
@@ -558,7 +592,7 @@ object UBlockExtension {
         BootLogger.log("ext", "uBlock enable start") // BOOT_DEBUG
         try {
             controller.enable(ext, SOURCE_APP).accept(
-                { _ -> BootLogger.log("ext", "uBlock enable ok"); enableInFlight = false; retryAttempt = 0; noteEnabledState(true); settle("applied") }, // BOOT_DEBUG
+                { _ -> BootLogger.log("ext", "uBlock enable ok"); enableInFlight = false; transitioning = false; retryAttempt = 0; noteEnabledState(true); settle("applied") }, // BOOT_DEBUG
                 { error -> BootLogger.log("ext", "uBlock enable error: ${error?.javaClass?.simpleName}"); onError(error) }, // BOOT_DEBUG
             )
         } catch (t: Throwable) {

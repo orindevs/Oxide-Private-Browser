@@ -56,6 +56,11 @@ class SyncTransport(private val ctx: Context, private val phrase: String) {
         private const val MAX_RECEIVED = 8
         private const val MAX_RECEIVED_CHARS = 16 * 1024 * 1024
         private const val MAX_EXCHANGES = 32
+        /** Unauthenticated connections are budgeted separately, per source,
+         *  so they cannot starve a legitimate peer of the exchange budget. */
+        private const val MAX_CONNECTIONS = 256
+        private const val MAX_PER_SOURCE = 8
+        private const val TAG_EPOCH_MS = 6L * 60 * 60 * 1000
         private const val MAX_HELLO_FRAME = 1024
         private const val MAX_AUTH_FRAME = 4096
         private const val MAX_SEEN_NONCES = 1024
@@ -75,6 +80,13 @@ class SyncTransport(private val ctx: Context, private val phrase: String) {
         var receivedChars = 0 // guarded by synchronized(received)
         val exchanged = AtomicInteger(0)
         val attempts = AtomicInteger(0)
+        val authenticated = AtomicInteger(0)
+        val perSource = java.util.concurrent.ConcurrentHashMap<String, AtomicInteger>()
+        fun admitSource(address: String?): Boolean {
+            if (attempts.incrementAndGet() > MAX_CONNECTIONS) return false
+            val count = perSource.getOrPut(address ?: "?") { AtomicInteger(0) }
+            return count.incrementAndGet() <= MAX_PER_SOURCE
+        }
         val openSockets: MutableSet<Socket> = java.util.concurrent.ConcurrentHashMap.newKeySet()
     }
 
@@ -105,7 +117,13 @@ class SyncTransport(private val ctx: Context, private val phrase: String) {
         val nsd = ctx.getSystemService(Context.NSD_SERVICE) as NsdManager
         val state = RoundState()
         try {
-            val svcName = "oxide-" + tagOf(key)
+            // Rotating tag: derived with a coarse 6h epoch so the mDNS
+            // name is not a permanent chain identifier across networks.
+            // Discovery accepts the adjacent epochs for clock skew.
+            val epoch = System.currentTimeMillis() / TAG_EPOCH_MS
+            val svcName = "oxide-" + tagOf(key, epoch)
+            val acceptedNames = listOf(epoch - 1, epoch, epoch + 1)
+                .map { "oxide-" + tagOf(key, it) }
             val stop = AtomicBoolean(false)
             val port = server.localPort
             val ownHosts = localHosts()
@@ -114,9 +132,11 @@ class SyncTransport(private val ctx: Context, private val phrase: String) {
                 while (!stop.get()) {
                     try {
                         val s = server.accept()
-                        // Bound the exchanges one round will service, so a LAN
-                        // peer cannot pin the pool with endless slow connections.
-                        if (state.attempts.incrementAndGet() > MAX_EXCHANGES) {
+                        // Per-source + total connection caps; unauthenticated
+                        // attempts do not consume the authenticated budget.
+                        if (!isLocalAddress(s.inetAddress) ||
+                            !state.admitSource(s.inetAddress?.hostAddress)
+                        ) {
                             runCatching { s.close() }
                             continue
                         }
@@ -152,7 +172,7 @@ class SyncTransport(private val ctx: Context, private val phrase: String) {
                 override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {}
                 override fun onServiceLost(service: NsdServiceInfo) {}
                 override fun onServiceFound(service: NsdServiceInfo) {
-                    if (!service.serviceName.startsWith(svcName)) return
+                    if (acceptedNames.none { service.serviceName.startsWith(it) }) return
                     // Resolve on the main thread: NsdManager delivers its callbacks there.
                     main.post {
                         // A platform error on resolve is ignored for this one peer, never thrown.
@@ -163,12 +183,16 @@ class SyncTransport(private val ctx: Context, private val phrase: String) {
                                 val id = info.attributes["id"]?.toString(Charsets.UTF_8)
                                 if (id == runId) return
                                 val host = info.host ?: return
+                                // Same-Wi-Fi only: never connect to a
+                                // public/multicast address an advertisement
+                                // claims.
+                                if (!isLocalAddress(host)) return
                                 val address = host.hostAddress ?: return
                                 if (info.port == port && (host.isLoopbackAddress || ownHosts.contains(address))) return
                                 val target = "$address:${info.port}"
                                 val fresh = synchronized(seen) { seen.add(target) }
                                 if (!fresh) return
-                                if (state.attempts.incrementAndGet() > MAX_EXCHANGES) return
+                                if (!state.admitSource(address)) return
                                 val portNumber = info.port
                                 val keyCopy = key.copyOf()
                                 try {
@@ -299,6 +323,7 @@ class SyncTransport(private val ctx: Context, private val phrase: String) {
                         rejected.incrementAndGet() // a peer that cannot prove the phrase
                         return
                     }
+                    if (state.authenticated.incrementAndGet() > MAX_EXCHANGES) return
                     val outgoing = encrypt(payload, keyCopy, "data", peerChal, ownChal)
                     val frame = phase(sock, inp, out, outgoing, MAX_FRAME) ?: return
                     val text = decrypt(frame, keyCopy, "data", ownChal, peerChal)
@@ -422,10 +447,16 @@ class SyncTransport(private val ctx: Context, private val phrase: String) {
         }
     }
 
-    private fun tagOf(key: ByteArray): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest(key + "tag".toByteArray(Charsets.UTF_8))
+    private fun tagOf(key: ByteArray, epoch: Long): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(key + "tag:$epoch".toByteArray(Charsets.UTF_8))
         return digest.take(8).joinToString("") { "%02x".format(it) }
     }
+
+    /** Private, link-local, or loopback only (same-Wi-Fi sync). */
+    private fun isLocalAddress(address: java.net.InetAddress?): Boolean =
+        address != null && (address.isSiteLocalAddress || address.isLinkLocalAddress ||
+            address.isLoopbackAddress) && !address.isMulticastAddress
 
     private fun encrypt(text: String, key: ByteArray, kind: String, peerChal: String, ownChal: String): ByteArray {
         val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }

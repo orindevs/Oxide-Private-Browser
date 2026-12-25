@@ -50,6 +50,40 @@ object MediaPlayback {
     /** Pages whose video is playing now, most recently started last. Main thread only. */
     private val playing = ArrayList<WeakReference<GeckoPageView>>()
 
+    /**
+     * Playing-pages history for the Media Queue, most recent first:
+     * every standard tab that played this session, so the queue button
+     * shows what played, not only what is playing this second. Entries
+     * auto-remove when playback is stopped (Stop action), the tab
+     * closes, or a track transition ends with no next track. Pausing
+     * keeps the entry (Play can resume it). Memory only, never disk,
+     * standard tabs only — private/Tor pages never enter it.
+     */
+    private val history = ArrayList<WeakReference<GeckoPageView>>()
+
+    private fun rememberInHistory(page: GeckoPageView) {
+        if (!page.backgroundAudioEligible() || page.tabId().isEmpty()) return
+        history.removeAll { it.get() == null || it.get() === page }
+        history.add(0, WeakReference(page))
+        while (history.size > 20) history.removeAt(history.lastIndex)
+    }
+
+    private fun forgetFromHistory(page: GeckoPageView?) {
+        if (page == null) return
+        history.removeAll { it.get() == null || it.get() === page }
+    }
+
+    /** History pages, most recent first, live objects only. */
+    fun historyPages(): List<GeckoPageView> {
+        history.removeAll { it.get() == null }
+        return history.mapNotNull { it.get() }
+            .filter { it.backgroundAudioEligible() }
+    }
+
+    /** True when [page] is playing right now (history row state). */
+    fun isPagePlaying(page: GeckoPageView): Boolean =
+        playing.any { it.get() === page }
+
     @Volatile var playingNow: Boolean = false
         private set
 
@@ -366,6 +400,7 @@ object MediaPlayback {
      */
     fun metadataChanged(source: GeckoPageView) {
         main.post {
+            if (playing.any { it.get() === source }) rememberInHistory(source)
             if (controlled !== source) return@post
             if (isTransitioning()) extendTransition(source)
             publish()
@@ -432,6 +467,8 @@ object MediaPlayback {
                 pausedRef?.get() === page
             ) {
                 pausedRef = null
+                // Stopped with no next track: leave the queue history.
+                forgetFromHistory(page)
             }
             publish()
         }, delay)
@@ -452,6 +489,7 @@ object MediaPlayback {
 
     /** Called on the main thread by the page bridge. [on] is true while the video plays. */
     fun setPlaying(source: GeckoPageView, on: Boolean) {
+        source.noteMediaPlaying(on)
         main.post {
             if (!on && guardRef?.get() === source &&
                 SystemClock.uptimeMillis() < guardUntilMs &&
@@ -475,6 +513,7 @@ object MediaPlayback {
                 // whatever a content script or media session reports.
                 if (source.backgroundAudioEligible()) {
                     playing.add(WeakReference(source))
+                    rememberInHistory(source)
                     // The next track is playing: transition over, the
                     // retained tab is simply the playing tab again.
                     if (transitionRef?.get() === source) clearTransition()
@@ -578,12 +617,20 @@ object MediaPlayback {
             // so the media service is not even refreshed by their close.
             val tracked = controlled === source || guardRef?.get() === source ||
                 playing.any { it.get() === source }
-            if (!tracked) return@post
+            if (!tracked) {
+                // A history-only page (played earlier, not controlled
+                // now) still leaves the queue when its tab closes.
+                // No publish: closing a private/Tor tab must not even
+                // refresh the standard tab's media service.
+                forgetFromHistory(source)
+                return@post
+            }
             val wasControlled = controlled === source
             if (pausedRef?.get() === source) pausedRef = null
             if (guardRef?.get() === source) guardRef = null
             if (transitionRef?.get() === source) clearTransition()
             playing.removeAll { it.get() == null || it.get() === source }
+            forgetFromHistory(source)
             if (wasControlled && controlled == null) backgroundWanted = false
             publish()
         }
@@ -604,6 +651,7 @@ object MediaPlayback {
                 if (play) {
                     playing.removeAll { it.get() == null || it.get() === page }
                     playing.add(WeakReference(page))
+                    rememberInHistory(page)
                     if (transitionRef?.get() === page) clearTransition()
                     if (pausedRef?.get() === page) pausedRef = null
                 } else {
@@ -638,6 +686,15 @@ object MediaPlayback {
 
     fun album(): String = controlled?.mediaAlbum() ?: ""
     fun artwork(): android.graphics.Bitmap? = controlled?.mediaArtwork()
+    /** Tab id of the controlled (playing/paused) tab, for tap-to-open. */
+    fun controlledTabId(): String = controlled?.tabId() ?: ""
+    /** Live page address of the controlled tab (parked-under-Home restore). */
+    fun controlledUrl(): String {
+        val page = controlled ?: return ""
+        val url = page.mediaPageUrl().ifBlank { page.currentAddress() }
+        // Never hand an onion address to Home/Now Playing.
+        return if (page.isOnionAddress(url)) "" else url
+    }
     fun durationMs(): Long = controlled?.mediaDurationMs() ?: -1L
     fun positionMs(): Long = controlled?.mediaPositionMs() ?: -1L
     fun rate(): Float = controlled?.mediaRate() ?: 1f
@@ -694,6 +751,8 @@ object MediaPlayback {
             guardRef = null
             clearTransition()
             playing.clear()
+            // Stop auto-removes the page from the queue history.
+            forgetFromHistory(page)
             publish()
             page?.mediaStop()
             page?.mediaPlayback(false)

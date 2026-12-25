@@ -20,6 +20,8 @@ import java.lang.ref.WeakReference
  */
 object RuntimePermissions {
     private const val TIMEOUT_MS = 300_000L
+    private const val QUEUED_EXPIRY_MS = 60_000L
+    private const val MAX_QUEUED = 4
 
     private val main = Handler(Looper.getMainLooper())
     private var nextCode = 7100
@@ -27,10 +29,16 @@ object RuntimePermissions {
     private class Request(
         val activity: WeakReference<Activity>,
         val permissions: Array<String>,
-        val done: (Boolean) -> Unit,
+        firstDone: (Boolean) -> Unit,
     ) {
+        val callbacks = mutableListOf(firstDone)
         var code: Int = -1
         var timeout: Runnable? = null
+        var expiry: Runnable? = null
+        fun done(granted: Boolean) {
+            val copy = callbacks.toList(); callbacks.clear()
+            copy.forEach { it(granted) }
+        }
     }
 
     private var active: Request? = null
@@ -53,13 +61,35 @@ object RuntimePermissions {
             done(true)
             return
         }
-        queue.addLast(Request(WeakReference(activity), missing.toTypedArray(), done))
+        // Coalesce identical permission sets (active or queued) into one
+        // system dialog; cap distinct queued sets; expire queued requests
+        // so stale page requests cannot prompt long after the fact.
+        val key = missing.sorted()
+        val existing = (listOfNotNull(active) + queue)
+            .firstOrNull { it.permissions.sorted() == key }
+        if (existing != null) {
+            existing.callbacks.add(done)
+            return
+        }
+        if (queue.size >= MAX_QUEUED) {
+            done(false)
+            return
+        }
+        val request = Request(WeakReference(activity), missing.toTypedArray(), done)
+        val expiry = Runnable {
+            if (queue.remove(request)) request.done(false)
+        }
+        request.expiry = expiry
+        main.postDelayed(expiry, QUEUED_EXPIRY_MS)
+        queue.addLast(request)
         startNext()
     }
 
     private fun startNext() {
         if (active != null) return
         val request = queue.removeFirstOrNull() ?: return
+        request.expiry?.let { main.removeCallbacks(it) }
+        request.expiry = null
         val activity = request.activity.get()
         if (activity == null || activity.isFinishing || activity.isDestroyed) {
             request.done(false)
@@ -115,6 +145,8 @@ object RuntimePermissions {
         for (request in pending) {
             request.timeout?.let { main.removeCallbacks(it) }
             request.timeout = null
+            request.expiry?.let { main.removeCallbacks(it) }
+            request.expiry = null
             request.done(false)
         }
     }

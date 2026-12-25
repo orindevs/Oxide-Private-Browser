@@ -229,6 +229,41 @@ object AmoBrandExtension {
                     reply(sender, removedReply(requestId, id, ok = false))
                     return
                 }
+                // Native confirmation, bound to this ID and naming the
+                // add-on: the content-script confirm alone is not trusted.
+                installedState(id) { state ->
+                    if (state == null || !state.installed || !state.removable) {
+                        reply(sender, removedReply(requestId, id, ok = state != null && !state.installed, state = state))
+                        return@installedState
+                    }
+                    val activity = ActivityHolder.current()
+                    if (activity == null) {
+                        reply(sender, removedReply(requestId, id, ok = false, state = state))
+                        return@installedState
+                    }
+                    activity.runOnUiThread {
+                        val name = state.name.ifBlank { id }.take(120)
+                        android.app.AlertDialog.Builder(activity)
+                            .setTitle("Remove add-on?")
+                            .setMessage("Remove \u201c$name\u201d from Oxide?")
+                            .setPositiveButton("Remove") { _, _ ->
+                                removeAddon(sender, requestId, id, rt)
+                            }
+                            .setNegativeButton("Cancel") { _, _ ->
+                                reply(sender, removedReply(requestId, id, ok = false, state = state))
+                            }
+                            .setOnCancelListener {
+                                reply(sender, removedReply(requestId, id, ok = false, state = state))
+                            }
+                            .show()
+                    }
+                }
+            }
+            // Anything else from the background is not part of the protocol.
+        }
+    }
+
+    private fun removeAddon(sender: WebExtension.Port, requestId: Long, id: String, rt: GeckoRuntime) {
                 // AddonManager.uninstall refuses built-ins and bundled uBlock,
                 // so a remove request can never take out an Oxide module.
                 AddonManager.uninstall(rt, id) { removed ->
@@ -251,9 +286,6 @@ object AmoBrandExtension {
                         }
                     }
                 }
-            }
-            // Anything else from the background is not part of the protocol.
-        }
     }
 
     /** Installed state for one ID, or null when the engine could not list add-ons. */

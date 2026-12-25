@@ -374,6 +374,55 @@
     return out;
   }
 
+  // Report gate (audit F-77c2130685): dedupe by tab+URL, cap distinct
+  // finds per tab, and rate-limit messages per tab, so a page minting
+  // media URLs cannot flood the native port. One enriched re-report per
+  // URL is allowed (the headers pass adds Content-Type/Length after the
+  // before-request pass). A main-frame navigation resets the tab.
+  var MAX_REPORTS_PER_TAB = 200;
+  var MAX_MESSAGES_PER_WINDOW = 600;
+  var REPORT_WINDOW_MS = 10000;
+  function createReportGate(nowFn) {
+    var now = nowFn || function () { return Date.now(); };
+    var tabs = new Map(); // tabId -> {seen: Map url->enriched, windowStart, count}
+    return {
+      allow: function (message) {
+        if (!message) return false;
+        if (message.type === "navigate") {
+          tabs.delete(message.tabId);
+          return true;
+        }
+        if (message.type !== "media") return true;
+        var tabId = typeof message.tabId === "number" ? message.tabId : -1;
+        var state = tabs.get(tabId);
+        var t = now();
+        if (!state) {
+          if (tabs.size >= 64) tabs.delete(tabs.keys().next().value);
+          state = { seen: new Map(), windowStart: t, count: 0 };
+          tabs.set(tabId, state);
+        }
+        if (t - state.windowStart >= REPORT_WINDOW_MS) {
+          state.windowStart = t;
+          state.count = 0;
+        }
+        if (state.count >= MAX_MESSAGES_PER_WINDOW) return false;
+        var url = String(message.url || "");
+        var enriched = (typeof message.contentLength === "number" &&
+                        message.contentLength >= 0) || !!message.contentType;
+        if (state.seen.has(url)) {
+          if (!enriched || state.seen.get(url)) return false;
+          state.seen.set(url, true);
+        } else {
+          if (state.seen.size >= MAX_REPORTS_PER_TAB) return false;
+          state.seen.set(url, enriched);
+        }
+        state.count++;
+        return true;
+      },
+      reset: function () { tabs.clear(); }
+    };
+  }
+
   function start() {
     var port = null;
     var reconnectDelayMs = 1000;
@@ -386,8 +435,10 @@
       });
       port.onDisconnect.addListener(function () { port = null; var d = reconnectDelayMs; reconnectDelayMs = Math.min(reconnectDelayMs * 2, 30000); setTimeout(connect, d); });
     }
+    var reportGate = createReportGate();
     function send(message) {
       if (!message || !port) return;
+      if (!reportGate.allow(message)) return;
       try { port.postMessage(message); } catch (e) {}
     }
     // The user opened "Download media": scan the matching tab's DOM in
@@ -444,6 +495,7 @@
       sniffMessage: sniffMessage, navigateMessage: navigateMessage,
       redirectMessage: redirectMessage, contentLengthOf: contentLengthOf,
       scanMessages: scanMessages, scanInPage: scanInPage,
+      createReportGate: createReportGate,
     };
   } else {
     start();

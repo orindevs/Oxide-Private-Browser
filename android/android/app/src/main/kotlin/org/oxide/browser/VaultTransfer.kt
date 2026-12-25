@@ -9,13 +9,14 @@ import javax.crypto.spec.SecretKeySpec
 
 /**
  * Passphrase-encrypted login export and import. No Android types, so it can be checked on the JVM.
- * Key: PBKDF2-HMAC-SHA256 (310 000 rounds, random 16-byte salt) from the user's passphrase.
+ * Key: PBKDF2-HMAC-SHA256 (600 000 rounds, random 16-byte salt) from the user's passphrase.
+ * MIN_PASSPHRASE is mirrored in Dart (VaultLimits.minPassphrase); raise both together.
  * Cipher: AES-256-GCM with a random 12-byte IV. The file is JSON with hex fields.
  * A wrong passphrase or a changed file fails the GCM tag check and returns null.
  */
 object VaultTransfer {
     const val FORMAT = "oxide-vault"
-    const val ITERATIONS = 310_000
+    const val ITERATIONS = 600_000 // OWASP PBKDF2-HMAC-SHA256 floor; decrypt reads the stored count
     private const val MIN_ITERATIONS = 100_000
     private const val MAX_ITERATIONS = 2_000_000
     private const val SALT_BYTES = 16

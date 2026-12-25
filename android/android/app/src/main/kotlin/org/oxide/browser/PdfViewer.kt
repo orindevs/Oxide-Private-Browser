@@ -35,13 +35,15 @@ object PdfViewerBridge {
     private const val MAX_RENDER_PIXELS = 8_000_000L
     /** Page sizes are sent for at most this many leading pages (opening
      * every page of a huge document just to measure it would stall open). */
-    private const val MAX_SIZES_PAGES = 2_000
+    private const val MAX_SIZES_PAGES = 200
+    private const val MAX_SIZES_MS = 500L
 
     private val lock = Any()
     private var nextToken = 1L
     private var token = 0L
     private var renderer: PdfRenderer? = null
     private var descriptor: ParcelFileDescriptor? = null
+    private var tempCopy: File? = null
 
     /**
      * Opens [uriOrPath] (a `content://` or `file://` URI, or a plain file
@@ -68,39 +70,81 @@ object PdfViewerBridge {
             runCatching { fd.close() }
             return mapOf("ok" to false, "reason" to "too_large")
         }
+        // Unknown size: copy through a capped temp file first, so the
+        // size cap cannot be skipped by a provider that reports no size.
+        var effectiveFd = fd
+        if (size < 0L) {
+            val copy = try {
+                val tmp = File.createTempFile("oxide-pdf-", ".pdf", context.cacheDir)
+                var total = 0L
+                ParcelFileDescriptor.AutoCloseInputStream(fd).use { input ->
+                    tmp.outputStream().use { out ->
+                        val buf = ByteArray(64 * 1024)
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            total += n
+                            if (total > MAX_FILE_BYTES) throw IOException("too_large")
+                            out.write(buf, 0, n)
+                        }
+                    }
+                }
+                tmp
+            } catch (e: IOException) {
+                return mapOf(
+                    "ok" to false,
+                    "reason" to if (e.message == "too_large") "too_large" else "invalid",
+                )
+            } catch (e: Exception) {
+                return mapOf("ok" to false, "reason" to "invalid")
+            }
+            tempCopy = copy
+            effectiveFd = try {
+                ParcelFileDescriptor.open(copy, ParcelFileDescriptor.MODE_READ_ONLY)
+            } catch (e: Exception) {
+                closeLocked()
+                return mapOf("ok" to false, "reason" to "invalid")
+            }
+        }
         val opened = try {
-            PdfRenderer(fd)
+            PdfRenderer(effectiveFd)
         } catch (e: SecurityException) {
             // PdfRenderer throws SecurityException("password required") for
             // encrypted documents; there is no API to supply a password.
-            runCatching { fd.close() }
+            runCatching { effectiveFd.close() }; tempCopy?.delete(); tempCopy = null
             return mapOf(
                 "ok" to false,
                 "reason" to if (e.message?.contains("password", true) == true) "password" else "permission",
             )
         } catch (e: IOException) {
-            runCatching { fd.close() }
+            runCatching { effectiveFd.close() }; tempCopy?.delete(); tempCopy = null
             return mapOf(
                 "ok" to false,
                 "reason" to if (e.message?.contains("password", true) == true) "password" else "invalid",
             )
         } catch (e: Exception) {
-            runCatching { fd.close() }
+            runCatching { effectiveFd.close() }; tempCopy?.delete(); tempCopy = null
             return mapOf("ok" to false, "reason" to "invalid")
         }
-        descriptor = fd
+        descriptor = effectiveFd
         renderer = opened
         token = nextToken++
         val pageCount = opened.pageCount
         val sizes: List<List<Int>> = if (pageCount >= 1) {
-            // Reading a page's size needs opening it; that is cheap and the
-            // Dart side needs the aspect ratios to lay out placeholders
-            // without the list jumping as pages render.
-            (0 until minOf(pageCount, MAX_SIZES_PAGES)).map { i ->
-                runCatching {
-                    opened.openPage(i).use { page -> listOf(page.width, page.height) }
-                }.getOrDefault(listOf(612, 792))
+            // Bounded page-size scan: at most MAX_SIZES_PAGES pages and
+            // MAX_SIZES_MS total, under the lock. Dart uses defaults for
+            // pages past the returned list (as it already did past the cap).
+            val deadline = System.currentTimeMillis() + MAX_SIZES_MS
+            val out = ArrayList<List<Int>>()
+            for (i in 0 until minOf(pageCount, MAX_SIZES_PAGES)) {
+                if (i > 0 && System.currentTimeMillis() > deadline) break
+                out.add(
+                    runCatching {
+                        opened.openPage(i).use { page -> listOf(page.width, page.height) }
+                    }.getOrDefault(listOf(612, 792))
+                )
             }
+            out
         } else {
             emptyList()
         }
@@ -169,6 +213,8 @@ object PdfViewerBridge {
     private fun closeLocked() {
         runCatching { renderer?.close() }
         runCatching { descriptor?.close() }
+        tempCopy?.delete()
+        tempCopy = null
         renderer = null
         descriptor = null
         token = 0L

@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 
 enum SearchEngineId {
   duckduckgo,
-  brave,
   startpage,
   qwant,
   mojeek,
@@ -58,12 +57,6 @@ const List<SearchEngine> kSearchEngines = [
     templateUrl: 'https://duckduckgo.com/?q=%s',
     onionCapable: true,
     onionUrl: 'https://duckduckgogg42xjoc72x3sjasowoarfbgcmvfimaftt6twagswzczad.onion/?q=%s',
-  ),
-  SearchEngine(
-    id: SearchEngineId.brave,
-    name: 'Brave Search',
-    subtitle: 'Independent index & privacy',
-    templateUrl: 'https://search.brave.com/search?q=%s',
   ),
   SearchEngine(
     id: SearchEngineId.startpage,
@@ -130,7 +123,6 @@ const SearchEngine kWikipediaEngine = SearchEngine(
 /// One-tap engines under the address bar while typing a search, in this order.
 const List<SearchEngineId> kQuickSearchOrder = [
   SearchEngineId.duckduckgo,
-  SearchEngineId.brave,
   SearchEngineId.google,
   SearchEngineId.searxng,
   SearchEngineId.wikipedia,
@@ -138,7 +130,6 @@ const List<SearchEngineId> kQuickSearchOrder = [
 
 const Set<SearchEngineId> kQuickSearchEngineIds = {
   SearchEngineId.duckduckgo,
-  SearchEngineId.brave,
   SearchEngineId.google,
   SearchEngineId.searxng,
   SearchEngineId.wikipedia,
@@ -199,6 +190,26 @@ enum TorBridge { none, obfs4, snowflake, custom }
 
 enum ThemeModeSetting { oledDark, pitchBlack, system }
 
+/// Interface language. English is source/fallback; Arabic and Urdu are RTL.
+enum AppLanguage {
+  english,
+  spanish,
+  arabic,
+  french,
+  german,
+  hindi,
+  portuguese,
+  italian,
+  japanese,
+  korean,
+  chinese,
+  russian,
+  turkish,
+  indonesian,
+  urdu,
+  bengali,
+}
+
 /// Default Page Text Size. The one page-size control, shown in Appearance > Layout / Display.
 /// It drives GeckoView font scaling. The old Accessibility slider (80–200%) is removed, so stored
 /// values outside this range are clamped on load.
@@ -214,6 +225,10 @@ enum AccentColorSetting {
   cobaltBlue,
   emerald,
   monochrome,
+
+  /// Pure white accent: controls, outlines and icons go white
+  /// (best on the dark palettes; on light it stays white by choice).
+  white,
   materialYou,
 
   /// User-picked hue (theme lite); the colour lives in
@@ -386,7 +401,8 @@ String? validateCustomDnsUrl(String raw) {
   final uri = Uri.tryParse(t);
   if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return null;
   if (uri.userInfo.isNotEmpty || uri.hasFragment) return null;
-  if (uri.host.endsWith('.onion')) return null;
+  if (uri.host.toLowerCase().replaceAll(RegExp(r'\.+$'), '').endsWith('.onion'))
+    return null;
   return uri.toString();
 }
 
@@ -414,6 +430,15 @@ class SettingsState {
   /// start after update), so background-audio controls can show without
   /// prompting on every launch. Local only; never synced/backed up.
   final bool notificationPermissionAsked;
+
+  /// Automatic update notifications (Settings > About Oxide Browser).
+  /// On by default. Play installs: daily Google Play check + notification
+  /// when a newer version is ready (native PlayUpdateManager). Non-Play
+  /// installs fall back to the monthly calendar reminder — see
+  /// lib/services/update_reminder.dart. The reminded/snoozed timestamps
+  /// live outside settings so showing a reminder never counts as a
+  /// settings change for sync.
+  final bool updateReminderEnabled;
 
   // Search
   final SearchEngineId defaultEngine;
@@ -461,6 +486,7 @@ class SettingsState {
 
   // Appearance
   final ThemeModeSetting themeMode;
+  final AppLanguage appLanguage;
   final AccentColorSetting accentColor;
 
   /// Custom accent '#RRGGBB', used when [accentColor] is custom.
@@ -698,6 +724,11 @@ class SettingsState {
   final bool extSponsorBlock;
   final bool extCookieDismiss;
   final bool extBypassPaywalls;
+
+  /// RDAP (WHOIS) domain lookup in the site sheet. Off by default:
+  /// a lookup sends the domain to rdap.org and the registry.
+  /// Never runs in Private or Tor tabs.
+  final bool rdapWhoisEnabled;
   final bool devConsole;
   final String downloadLocation;
   final bool askWhereToSave;
@@ -720,6 +751,7 @@ class SettingsState {
   const SettingsState({
     this.hasCompletedOnboarding = false,
     this.notificationPermissionAsked = false,
+    this.updateReminderEnabled = true,
     this.defaultEngine = SearchEngineId.duckduckgo,
     this.privateEngine = SearchEngineId.duckduckgo,
     this.torEngine = SearchEngineId.ddgOnion,
@@ -734,6 +766,7 @@ class SettingsState {
     this.translateTargetLanguage = '',
     this.searchBangsEnabled = true,
     this.themeMode = ThemeModeSetting.oledDark,
+    this.appLanguage = AppLanguage.english,
     this.accentColor = AccentColorSetting.oxideEmber,
     this.customAccentHex = kDefaultCustomAccentHex,
     this.addressBarPosition = AddressBarPosition.top,
@@ -771,7 +804,8 @@ class SettingsState {
     this.neverSaveSites = const [],
     this.autoSignIn = false,
     this.lockPrivateTabs = false,
-    this.blockLocalNetworkAccess = false,
+    this.blockLocalNetworkAccess =
+        true, // on by default: pages must not probe the home network
     this.autoShredDomains = const [],
     this.shieldLevel = ShieldLevel.aggressive,
     this.filterEasyList = true,
@@ -861,6 +895,7 @@ class SettingsState {
     this.extSponsorBlock = true,
     this.extCookieDismiss = true,
     this.extBypassPaywalls = false,
+    this.rdapWhoisEnabled = false,
     this.devConsole = false,
     this.downloadLocation = '/storage/emulated/0/Download/Oxide',
     this.askWhereToSave = false,
@@ -881,6 +916,7 @@ class SettingsState {
   SettingsState copyWith({
     bool? hasCompletedOnboarding,
     bool? notificationPermissionAsked,
+    bool? updateReminderEnabled,
     SearchEngineId? defaultEngine,
     SearchEngineId? privateEngine,
     SearchEngineId? torEngine,
@@ -895,6 +931,7 @@ class SettingsState {
     String? translateTargetLanguage,
     bool? searchBangsEnabled,
     ThemeModeSetting? themeMode,
+    AppLanguage? appLanguage,
     AccentColorSetting? accentColor,
     String? customAccentHex,
     AddressBarPosition? addressBarPosition,
@@ -1015,6 +1052,7 @@ class SettingsState {
     bool? extSponsorBlock,
     bool? extCookieDismiss,
     bool? extBypassPaywalls,
+    bool? rdapWhoisEnabled,
     bool? devConsole,
     String? downloadLocation,
     bool? askWhereToSave,
@@ -1036,6 +1074,8 @@ class SettingsState {
           hasCompletedOnboarding ?? this.hasCompletedOnboarding,
       notificationPermissionAsked:
           notificationPermissionAsked ?? this.notificationPermissionAsked,
+      updateReminderEnabled:
+          updateReminderEnabled ?? this.updateReminderEnabled,
       defaultEngine: defaultEngine ?? this.defaultEngine,
       privateEngine: privateEngine ?? this.privateEngine,
       torEngine: torEngine ?? this.torEngine,
@@ -1053,6 +1093,7 @@ class SettingsState {
           translateTargetLanguage ?? this.translateTargetLanguage,
       searchBangsEnabled: searchBangsEnabled ?? this.searchBangsEnabled,
       themeMode: themeMode ?? this.themeMode,
+      appLanguage: appLanguage ?? this.appLanguage,
       accentColor: accentColor ?? this.accentColor,
       customAccentHex:
           normalizeAccentHex(customAccentHex ?? '') ?? this.customAccentHex,
@@ -1184,6 +1225,7 @@ class SettingsState {
       extSponsorBlock: extSponsorBlock ?? this.extSponsorBlock,
       extCookieDismiss: extCookieDismiss ?? this.extCookieDismiss,
       extBypassPaywalls: extBypassPaywalls ?? this.extBypassPaywalls,
+      rdapWhoisEnabled: rdapWhoisEnabled ?? this.rdapWhoisEnabled,
       devConsole: devConsole ?? this.devConsole,
       downloadLocation: downloadLocation ?? this.downloadLocation,
       askWhereToSave: askWhereToSave ?? this.askWhereToSave,

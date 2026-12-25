@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_channel_name">应用更新</string>
+    <string name="update_available_title">Oxide 有可用更新</string>
+    <string name="update_available_body">Google Play 上已有新版本的 Oxide。点按进行更新。</string>
+    <string name="update_downloaded_title">Oxide 更新已下载</string>
+    <string name="update_downloaded_body">点按重新启动 Oxide 并完成更新安装。</string>
+</resources>

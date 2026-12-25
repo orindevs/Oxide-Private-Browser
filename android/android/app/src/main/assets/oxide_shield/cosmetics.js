@@ -65,7 +65,7 @@ function sanitizeSelector(sel) {
   if (/[<>{};\u0000-\u001f\u007f]/.test(s)) return null;
   if (s.indexOf("/*") !== -1 || s.indexOf("*/") !== -1) return null;
   if (/:(has-text|has|matches-css|matches-attr|matches-path|upward|xpath|contains|style|remove|nth-ancestor|min-text-length)\b/.test(s)) return null;
-  if (/url\s*\(|expression\s*\(|javascript:/i.test(s)) return null;
+  if (/url\s*\(|expression\s*\(|javascript:/i.test(cssUnescape(s))) return null;
   return s;
 }
 
@@ -100,14 +100,36 @@ function buildHideCss(selectors, exceptions) {
 // :style(...) cosmetic rules). Strip anything that could leave the style
 // element or fetch a resource; the text is assigned via textContent, never
 // innerHTML, so this is defense in depth against a hostile filter list.
+// Pure: decode CSS escapes (\\75 rl, \\u, ...) so escaped function names
+// cannot smuggle url()/image-set() past the checks below.
+function cssUnescape(s) {
+  return s.replace(/\\([0-9a-fA-F]{1,6})\s?/g, function (m, hex) {
+    var cp = parseInt(hex, 16);
+    return cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : "";
+  }).replace(/\\(.)/g, "$1");
+}
+
 function sanitizeStyle(style) {
   if (typeof style !== "string" || !style) return "";
   var s = style.slice(0, MAX_STYLE_LEN);
   s = s.replace(/<\/?\s*style[^>]*>/gi, "");
-  s = s.replace(/@import[^;}]*/gi, "");
-  s = s.replace(/url\s*\([^)]*\)/gi, "none");
-  s = s.replace(/expression\s*\([^)]*\)/gi, "none");
-  s = s.replace(/javascript:/gi, "");
+  s = s.replace(/\/\*[\s\S]*?\*\//g, ""); // comments cannot hide tokens
+  s = cssUnescape(s);
+  s = s.replace(/@(import|font-face|namespace|charset)\b[^;{]*(;|\{[^}]*\})?/gi, "");
+  // Every CSS function that can fetch or reference an external resource
+  // (audit F-46a6f727ba: image-set("https://...") needs no url()).
+  // Repeated so nested calls (image-set(url(...))) are fully removed.
+  var fetchFn = /\b(url|image-set|cross-fade|element|paint|src|expression)\s*\([^()]*\)/gi;
+  for (var i = 0; i < 8 && fetchFn.test(s); i++) {
+    fetchFn.lastIndex = 0;
+    s = s.replace(fetchFn, "none");
+  }
+  // A fetch function left unbalanced after that: drop the whole sheet
+  // rather than guess where the call ends.
+  if (/\b(url|image-set|cross-fade|element|paint|src|expression)\s*\(/i.test(s)) {
+    return "";
+  }
+  s = s.replace(/\b(javascript|vbscript)\s*:/gi, "");
   s = s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
   return s.trim();
 }
@@ -166,15 +188,50 @@ function parseProcedural(list) {
   return out;
 }
 
+var MAX_HAS_TEXT_CHARS = 4096;  // text tested per element
+var MAX_HAS_TEXT_REGEX = 256;   // pattern length accepted
+var hasTextRegexCache = new Map();
+
+// Pure: reject regex shapes prone to catastrophic backtracking against
+// page text (audit F-3fb7847dc4): a quantified group whose body itself
+// contains a quantifier ((a+)+, (.*)*, (x|y+){2,}), or repeated greedy
+// wildcards (.*.*). Conservative: a rejected rule simply does not apply.
+function regexLooksUnsafe(pattern) {
+  if (pattern.length > MAX_HAS_TEXT_REGEX) return true;
+  if (/\.\*\.\*|\.\+\.\+/.test(pattern)) return true;
+  var groupRe = /\((?:\?[:=!]|\?<[=!])?([^()]*)\(?(?:[^()]*)\)?\s*(?:[+*]|\{\d+,?\d*\})/g;
+  var m;
+  while ((m = groupRe.exec(pattern)) !== null) {
+    if (/[+*]|\{\d+,?\d*\}/.test(m[1])) return true;
+  }
+  // Simpler direct form: (...quantifier...)quantifier with no nesting.
+  if (/\([^()]*[+*][^()]*\)\s*(?:[+*]|\{\d+,?\d*\})/.test(pattern)) return true;
+  if (/\([^()]*\|[^()]*\)\s*(?:[+*]|\{\d+,?\d*\})/.test(pattern) &&
+      /[+*]/.test(pattern)) return true;
+  return false;
+}
+
 // Pure: does [text] satisfy a :has-text() argument (plain substring, or
-// /regex/flags as lists write it)?
+// /regex/flags as lists write it)? Text and pattern are capped, unsafe
+// patterns are refused, and compiled regexes are cached (g/y stripped so
+// lastIndex cannot leak between elements).
 function hasTextMatches(text, arg) {
   if (!arg) return true;
+  var capped = String(text || "").slice(0, MAX_HAS_TEXT_CHARS);
   var m = String(arg).match(/^\/(.+)\/([a-z]*)$/);
   if (m) {
-    try { return new RegExp(m[1], m[2]).test(text || ""); } catch (e) { return false; }
+    if (regexLooksUnsafe(m[1])) return false;
+    var flags = m[2].replace(/[gy]/g, "");
+    var key = flags + "\n" + m[1];
+    var re = hasTextRegexCache.get(key);
+    if (!re) {
+      try { re = new RegExp(m[1], flags); } catch (e) { return false; }
+      if (hasTextRegexCache.size >= 128) hasTextRegexCache.clear();
+      hasTextRegexCache.set(key, re);
+    }
+    return re.test(capped);
   }
-  return (text || "").indexOf(arg) !== -1;
+  return capped.indexOf(arg) !== -1;
 }
 
 var TOKEN_RE = /^[A-Za-z0-9_-]{1,64}$/;
@@ -493,10 +550,17 @@ if (typeof browser !== "undefined" && typeof document !== "undefined" &&
         return;
       }
       proceduralLastRun = nowMs;
-      rules.forEach(function (rule) {
+      // Total matching budget per run (audit F-3fb7847dc4): a hostile
+      // list/page pair must not monopolise the main thread on every
+      // mutation batch. Remaining rules retry on the next batch.
+      var deadline = nowMs + 50;
+      for (var r = 0; r < rules.length; r++) {
+        if (Date.now() > deadline) break;
+        var rule = rules[r];
         var els;
-        try { els = document.querySelectorAll(rule.selector); } catch (e) { return; }
+        try { els = document.querySelectorAll(rule.selector); } catch (e) { continue; }
         for (var i = 0; i < els.length && i < 200; i++) {
+          if ((i & 15) === 0 && Date.now() > deadline) break;
           var el = els[i];
           if (rule.hasText && !hasTextMatches(el.textContent, rule.hasText)) continue;
           var target = el;
@@ -519,7 +583,7 @@ if (typeof browser !== "undefined" && typeof document !== "undefined" &&
             else if (rule.action.type === "remove-class") target.classList.remove(rule.action.arg);
           } catch (e) {}
         }
-      });
+      }
     }
 
     var controller = createCosmeticController({

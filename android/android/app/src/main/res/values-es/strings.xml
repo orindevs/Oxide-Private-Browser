@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_channel_name">Actualizaciones de la aplicación</string>
+    <string name="update_available_title">Actualización de Oxide disponible</string>
+    <string name="update_available_body">Hay una versión más nueva de Oxide lista en Google Play. Toca para actualizar.</string>
+    <string name="update_downloaded_title">Actualización de Oxide descargada</string>
+    <string name="update_downloaded_body">Toca para reiniciar Oxide y terminar de instalar la actualización.</string>
+</resources>

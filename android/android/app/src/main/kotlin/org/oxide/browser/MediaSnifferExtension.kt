@@ -29,6 +29,8 @@ object MediaSnifferExtension {
     private const val SESSION_APP = "oxide_media_sniffer"
     private const val INSTALL_URI = "resource://android/assets/oxide_media_sniffer/"
     private const val MAX_ITEMS = 200
+    private const val MAX_PER_TAB = 50
+    private const val MAX_TABS = 128
     private const val SCAN_TIMEOUT_MS = 900L
     private const val MAX_URL = 4096
 
@@ -52,7 +54,7 @@ object MediaSnifferExtension {
     // from navigate reports. Lets [sniffed] return an embedded player's
     // media (whose own page host is the player's) for the page the user
     // is actually looking at.
-    private val tabPageUrls = HashMap<Int, String>()
+    private val tabPageUrls = LinkedHashMap<Int, String>()
 
     private val scanIds = AtomicLong(0)
     // Guarded by `this`. Scan id -> completion, fired on scanDone/timeout.
@@ -149,6 +151,11 @@ object MediaSnifferExtension {
                     .ifEmpty { previous?.get("label") as? String ?: "" },
                 "seenAtMs" to System.currentTimeMillis(),
             )
+            // Per-tab cap: one tab cannot flood out every other tab's finds.
+            val tabKeys = items.keys.filter { it.startsWith("$tabId|") }
+            if (tabKeys.size > MAX_PER_TAB) {
+                tabKeys.take(tabKeys.size - MAX_PER_TAB).forEach { items.remove(it) }
+            }
             while (items.size > MAX_ITEMS) items.remove(items.keys.first())
         }
     }
@@ -158,7 +165,9 @@ object MediaSnifferExtension {
         synchronized(this) {
             items.keys.removeAll { it.startsWith("$tabId|") }
             if (pageUrl.isNotEmpty() && !hostExcluded(hostOf(pageUrl))) {
+                tabPageUrls.remove(tabId) // refresh LRU order
                 tabPageUrls[tabId] = pageUrl
+                while (tabPageUrls.size > MAX_TABS) tabPageUrls.remove(tabPageUrls.keys.first())
             } else {
                 tabPageUrls.remove(tabId)
             }
@@ -207,9 +216,13 @@ object MediaSnifferExtension {
      * Finds for the Dart `mediaSniffed` call, newest first. [tabId] is the
      * WebExtension tab id when the caller knows it; [pageUrl] matches finds
      * whose page host is the same host (the practical filter from Dart, which
-     * knows the current page address, not Gecko's tab ids). Both null: all.
+     * knows the current page address, not Gecko's tab ids). Both null:
+     * empty — tokenised URLs from other tabs are never returned unfiltered.
+     * Every item carries sourcePageUrl/sourceHost so the sheet can show
+     * which tab a find came from.
      */
     fun sniffed(tabId: Int?, pageUrl: String?): List<Map<String, Any?>> {
+        if (tabId == null && pageUrl == null) return emptyList()
         val pageHost = pageUrl?.let { hostOf(it) }
         if (pageUrl != null && (pageHost == null || hostExcluded(pageHost))) return emptyList()
         val (snapshot, matchedTabs) = synchronized(this) {
@@ -225,13 +238,18 @@ object MediaSnifferExtension {
                         item["tabId"] in matchedTabs)
             }
             .map { item ->
+                val sourcePage = (item["pageUrl"] as? String).orEmpty()
+                val withProvenance = item + mapOf(
+                    "sourcePageUrl" to sourcePage,
+                    "sourceHost" to (hostOf(sourcePage) ?: ""),
+                )
                 // Tells Dart this find belongs to the tab showing the
                 // requested page even when an embedded player's host
                 // differs from the page host.
                 if (pageHost != null && item["tabId"] in matchedTabs) {
-                    item + ("matchedTab" to true)
+                    withProvenance + ("matchedTab" to true)
                 } else {
-                    item
+                    withProvenance
                 }
             }
             .sortedByDescending { it["seenAtMs"] as? Long ?: 0L }

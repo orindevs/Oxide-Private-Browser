@@ -201,9 +201,10 @@ object DebugLog {
         val bare = text.none { it == '/' || it == '?' || it == '#' }
         if (bare && lastLabel in FILE_EXTENSIONS) return text
         if (bare && CODE_PREFIXES.any { host.lowercase(Locale.US).startsWith(it) }) return text
-        if (bare && lastLabel !in KNOWN_SUFFIXES &&
-            (host.contains('_') || host.any { it.isUpperCase() })
-        ) return text
+        // No capital/underscore exception: a case-preserved visited host
+        // with an unlisted suffix (Secret.ExampleXyz) is still a host.
+        // Member names (foo.bar_baz) are redacted too; readability loses
+        // to not leaking where the user has been.
         return "<host>"
     }
 
@@ -247,12 +248,6 @@ object DebugLog {
     /** Code namespaces in stack traces and exception names are not addresses. */
     private val CODE_PREFIXES = listOf("java.", "javax.", "kotlin.", "android.", "androidx.", "org.oxide.")
 
-    /** Last labels that mark a dotted token as a host even with an underscore or a capital. */
-    private val KNOWN_SUFFIXES = setOf(
-        "com", "net", "org", "io", "co", "dev", "app", "me", "info", "biz",
-        "lan", "local", "home", "internal", "intranet", "corp", "onion", "test",
-        "example", "invalid",
-    )
 
     private fun nowMs(): Long = System.nanoTime() / 1_000_000L
 
@@ -262,8 +257,12 @@ object DebugLog {
      * Records one line. [persist] false (private and Tor events) keeps the line in memory only.
      * Never call this with a URL or a host: [redact] removes them, but the caller should not pass them.
      */
+    /** One physical line: control characters (incl. CR/LF) can never forge extra log entries. */
+    private fun oneLine(s: String): String =
+        s.map { if (it.code < 0x20 || it.code == 0x7f) ' ' else it }.joinToString("")
+
     fun add(category: String, message: String, persist: Boolean = true) {
-        val line = "${timeStamp()} [$category] ${redact(message)}".take(MAX_LINE_CHARS)
+        val line = "${timeStamp()} [${oneLine(category).take(32)}] ${redact(oneLine(message))}".take(MAX_LINE_CHARS)
         val write: (() -> Unit)?
         synchronized(lock) {
             entries.addLast(line)
@@ -330,7 +329,7 @@ object DebugLog {
     }
 
     private fun addNow(category: String, message: String) {
-        val line = "${timeStamp()} [$category] ${redact(message)}".take(MAX_LINE_CHARS)
+        val line = "${timeStamp()} [${oneLine(category).take(32)}] ${redact(oneLine(message))}".take(MAX_LINE_CHARS)
         val seq: Long
         val f: File?
         synchronized(lock) {
@@ -546,7 +545,7 @@ object DebugLog {
                 return
             }
             geckoWindowCount++
-            geckoRing.addLast("${timeStamp()} [gecko] ${redact(raw.take(GECKO_LINE_MAX))}")
+            geckoRing.addLast("${timeStamp()} [gecko] ${redact(oneLine(raw).take(GECKO_LINE_MAX))}")
             while (geckoRing.size > GECKO_MAX) geckoRing.removeFirst()
         }
     }
@@ -593,7 +592,7 @@ object DebugLog {
                 add(
                     "exit",
                     "previous run ended at $whenText: reason=${reasonName(info.reason)} " +
-                        "status=${info.status} desc=${info.description ?: "-"}",
+"status=${info.status}" // description omitted: it can quote page/private content,
                 )
                 // The trace (tombstone or Java stack) is read only for crash, native crash, ANR and
                 // self-exit. The first 25 non-empty lines are persisted. Other reasons close the stream unread.
@@ -604,7 +603,10 @@ object DebugLog {
                 if (traced) {
                     runCatching {
                         info.traceInputStream?.bufferedReader()?.useLines { lines ->
-                            lines.map { it.trim() }.filter { it.isNotEmpty() }.take(25)
+                            // Frame lines only, never free text from the trace.
+                            lines.map { it.trim() }
+                                .filter { it.startsWith("at ") || it.startsWith("#") }
+                                .take(25)
                                 .forEach { add("trace", it, persist = true) }
                         }
                     }.onFailure { add("exit", "trace unreadable: ${it.javaClass.simpleName}", persist = true) }
@@ -639,7 +641,7 @@ object DebugLog {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             runCatching {
-                addNow("crash", "uncaught ${error.javaClass.name} on ${thread.name}: ${error.message}")
+                addNow("crash", "uncaught ${error.javaClass.name} on ${thread.name}") // message text omitted: it can quote page/private content
                 error.stackTrace.take(25).forEach { addNow("crash", "  at $it") }
             }
             Log.e(TAG, "uncaught exception", error)

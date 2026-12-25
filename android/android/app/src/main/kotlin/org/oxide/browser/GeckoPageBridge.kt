@@ -238,7 +238,7 @@ object GeckoPageBridge {
                 if (s == null || s.isDisposed) return result.success("pending")
                 // Re-activating the bound page (Dart re-shows it on app
                 // resume) must repaint it, not early-return in show().
-                if (s.current === target) s.resume(focused = !secondary)
+                if (s.current === target) s.resume(focused = !secondary, force = true)
                 else s.show(target, focused = !secondary)
                 result.success("shown")
             }
@@ -328,16 +328,17 @@ object GeckoPageBridge {
                     call.argument<String>("to") ?: "en",
                     call.argument<String>("packsRoot") ?: "",
                     call.argument<String>("engine") ?: "bergamot",
+                    tabId,
                 ) { outcome -> complete(outcome) }
             }
             "detectPageLanguage" -> {
                 // Local detection only: lang/confidence, never page text.
                 val complete = onceResult(result, 15_000L, mapOf("ok" to false, "error" to "timeout"))
-                TranslateExtension.detect { outcome -> complete(outcome) }
+                TranslateExtension.detect(tabId) { outcome -> complete(outcome) }
             }
             "restoreOriginal" -> {
                 val complete = onceResult(result, 30_000L, mapOf("ok" to false, "error" to "timeout"))
-                TranslateExtension.restore { outcome -> complete(outcome) }
+                TranslateExtension.restore(tabId) { outcome -> complete(outcome) }
             }
             "probeReader" -> {
                 // Automatic icon check; counts only, never article text, refused in private/Tor.

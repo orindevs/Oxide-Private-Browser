@@ -16,6 +16,11 @@
     <string name="widget_new_private">New private tab</string>
     <string name="widget_search">Search</string>
     <string name="download_channel_name">Downloads</string>
+    <string name="update_channel_name">App updates</string>
+    <string name="update_available_title">Oxide update available</string>
+    <string name="update_available_body">A newer version of Oxide is ready on Google Play. Tap to update.</string>
+    <string name="update_downloaded_title">Oxide update downloaded</string>
+    <string name="update_downloaded_body">Tap to restart Oxide and finish installing the update.</string>
     <string name="download_done_title">Download finished</string>
     <string name="download_open">Open</string>
     <string name="download_quarantine_title">Download held for review</string>

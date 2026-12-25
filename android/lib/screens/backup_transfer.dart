@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../services/app_language.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/settings_json.dart';
@@ -70,18 +73,14 @@ Future<EncryptedBackupFile?> prepareEncryptedBackup(
       builder: (ctx, setLocal) => AlertDialog(
         backgroundColor: OxideColors.surfaceElevated,
         shape: oxideDialogShape,
-        title: Text('Back up Oxide', style: OxideTypography.screenHeader),
+        title: Text('Back up Oxide'.tr, style: OxideTypography.screenHeader),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'One encrypted file with bookmarks, speed dials, tab '
-              'groups, reading list, site shield exceptions and '
-              'settings. No account, no server.\n\n'
-              'Saved logins are not included — use Export Logins for '
-              'those. Tor bridges, download folder and custom search/'
-              'filter addresses stay on this phone.',
+              'One encrypted file with bookmarks, speed dials, tab groups, reading list, site shield exceptions and settings. No account, no server.\n\nSaved logins are not included — use Export Logins for those. Tor bridges, download folder and custom search/filter addresses stay on this phone.'
+                  .tr,
               style: OxideTypography.settingSubtitle,
             ),
             CheckboxListTile(
@@ -90,11 +89,11 @@ Future<EncryptedBackupFile?> prepareEncryptedBackup(
               value: includeHistory,
               onChanged: (v) => setLocal(() => includeHistory = v ?? false),
               title: Text(
-                'Include history',
+                'Include history'.tr,
                 style: OxideTypography.settingTitle,
               ),
               subtitle: Text(
-                'Off by default. History is sensitive.',
+                'Off by default. History is sensitive.'.tr,
                 style: OxideTypography.settingSubtitle,
               ),
             ),
@@ -138,24 +137,22 @@ Future<EncryptedBackupFile?> prepareEncryptedBackup(
     return null;
   }
   if (build.articleBodiesDropped > 0 || build.historyDropped > 0) {
-    final parts = [
-      if (build.articleBodiesDropped > 0)
-        '${build.articleBodiesDropped} reading-list article texts '
-            '(links and titles are kept)',
-      if (build.historyDropped > 0)
-        '${build.historyDropped} oldest history entries',
-    ];
+    final trimmedText =
+        build.articleBodiesDropped > 0 && build.historyDropped > 0
+        ? 'To fit one file, this backup leaves out {0} reading-list article texts (links and titles are kept) and {1} oldest history entries. Nothing on this phone is deleted.'
+              .trf([build.articleBodiesDropped, build.historyDropped])
+        : build.articleBodiesDropped > 0
+        ? 'To fit one file, this backup leaves out {0} reading-list article texts (links and titles are kept). Nothing on this phone is deleted.'
+              .trf([build.articleBodiesDropped])
+        : 'To fit one file, this backup leaves out {0} oldest history entries. Nothing on this phone is deleted.'
+              .trf([build.historyDropped]);
     final proceed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: OxideColors.surfaceElevated,
         shape: oxideDialogShape,
-        title: Text('Backup trimmed', style: OxideTypography.screenHeader),
-        content: Text(
-          'To fit one file, this backup leaves out ${parts.join(' and ')}. '
-          'Nothing on this phone is deleted.',
-          style: OxideTypography.settingSubtitle,
-        ),
+        title: Text('Backup trimmed'.tr, style: OxideTypography.screenHeader),
+        content: Text(trimmedText, style: OxideTypography.settingSubtitle),
         actions: [
           dialogCancelButton(ctx),
           dialogActionButton('Back up anyway', () => Navigator.pop(ctx, true)),
@@ -308,7 +305,7 @@ Future<BackupSelection?> _previewRestore(
                 ? null
                 : (v) => setLocal(() => onChanged(v ?? false)),
             title: Text(
-              '$title ($count)',
+              '{0} ({1})'.trf([title.tr, count]),
               style: OxideTypography.settingTitle.copyWith(
                 color: count == 0
                     ? OxideColors.textMuted
@@ -317,7 +314,7 @@ Future<BackupSelection?> _previewRestore(
             ),
             subtitle: subtitle == null
                 ? null
-                : Text(subtitle, style: OxideTypography.settingSubtitle),
+                : Text(subtitle.tr, style: OxideTypography.settingSubtitle),
           );
         }
 
@@ -325,7 +322,7 @@ Future<BackupSelection?> _previewRestore(
           backgroundColor: OxideColors.surfaceElevated,
           shape: oxideDialogShape,
           title: Text(
-            'Restore backup from $stamp?',
+            'Restore backup from {0}?'.trf([stamp]),
             style: OxideTypography.screenHeader,
           ),
           content: SingleChildScrollView(
@@ -334,9 +331,8 @@ Future<BackupSelection?> _previewRestore(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Bookmarks, dials, groups and reading list merge with '
-                  'what is here — nothing is deleted. Settings replace '
-                  'the matching options on this phone.',
+                  'Bookmarks, dials, groups and reading list merge with what is here — nothing is deleted. Settings replace the matching options on this phone.'
+                      .tr,
                   style: OxideTypography.settingSubtitle,
                 ),
                 row(
@@ -362,11 +358,12 @@ Future<BackupSelection?> _previewRestore(
                       onChanged: (v) =>
                           setLocal(() => historyReplace = v ?? false),
                       title: Text(
-                        'Replace history instead of merging',
+                        'Replace history instead of merging'.tr,
                         style: OxideTypography.settingTitle,
                       ),
                       subtitle: Text(
-                        'Deletes current history. Off = merge, nothing deleted.',
+                        'Deletes current history. Off = merge, nothing deleted.'
+                            .tr,
                         style: OxideTypography.settingSubtitle,
                       ),
                     ),
@@ -512,11 +509,13 @@ Future<BackupApplyResult> applyBackup(
 
   try {
     if (profileChanged()) throw StateError('profile_switched');
+    if (profileChanged()) throw StateError('profile_switched');
     if (sections['bookmarks']!) {
       touched.add('bookmarks');
       addedTotal += await DataStore.mergeBookmarks(data.bookmarks!);
       await verifyPresent('bookmarks', data.bookmarks!);
     }
+    if (profileChanged()) throw StateError('profile_switched');
     if (sections['speedDials']!) {
       touched.add('speedDials');
       final merged = await DataStore.mergeSpeedDials(data.speedDials!);
@@ -524,12 +523,14 @@ Future<BackupApplyResult> applyBackup(
       addedTotal += merged.added;
       await browserNotifier.reloadSpeedDials();
     }
+    if (profileChanged()) throw StateError('profile_switched');
     if (sections['readingList']!) {
       touched.add('readingList');
       final merged = await DataStore.mergeReadingBackup(data.readingList!);
       if (!merged.persisted) throw StateError('readingList');
       addedTotal += merged.added;
     }
+    if (profileChanged()) throw StateError('profile_switched');
     if (sections['tabGroups']!) {
       touched.add('tabGroups');
       final merged = await DataStore.mergeTabGroupsBackup(data.tabGroups!);
@@ -537,6 +538,7 @@ Future<BackupApplyResult> applyBackup(
       addedTotal += merged.added;
       await browserNotifier.reloadTabGroups();
     }
+    if (profileChanged()) throw StateError('profile_switched');
     if (sel.siteShieldOff && data.siteShieldOff != null) {
       shieldTouched = true;
       final union = {...shieldSnapshot, ...data.siteShieldOff!};
@@ -546,6 +548,7 @@ Future<BackupApplyResult> applyBackup(
       ref.read(siteShieldOffProvider.notifier).state = union;
       await PlatformService.instance.replaceSiteShield(union);
     }
+    if (profileChanged()) throw StateError('profile_switched');
     if (sections['history']!) {
       touched.add('history');
       if (sel.historyReplace) {
@@ -559,6 +562,7 @@ Future<BackupApplyResult> applyBackup(
         addedTotal += merged.added;
       }
     }
+    if (profileChanged()) throw StateError('profile_switched');
     if (sel.settings && data.settings != null && data.settings!.isNotEmpty) {
       settingsTouched = true;
       await settingsNotifier.applyBackupSettings(data.settings!);
@@ -570,6 +574,16 @@ Future<BackupApplyResult> applyBackup(
       '${settingsTouched ? ', settings applied' : ''}.',
     );
   } catch (_) {
+    // If the profile changed mid-restore, rolling back would write
+    // the snapshot into the other profile: stop instead and say so.
+    if (profileChanged()) {
+      return const BackupApplyResult(
+        false,
+        false,
+        'Restore stopped: the profile changed partway. '
+        'Check bookmarks and history in both profiles.',
+      );
+    }
     var rollbackOk = true;
     for (final section in touched) {
       try {

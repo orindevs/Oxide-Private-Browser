@@ -21,6 +21,7 @@ import 'brand/oxide_mark.dart';
 import 'services/boot_log.dart'; // BOOT_DEBUG (temporary): boot log. Remove before release.
 import 'services/diagnostic_console.dart';
 import 'services/platform_service.dart';
+import 'services/app_language.dart';
 import 'services/media_foreground.dart';
 import 'widgets/debug_hud.dart';
 import 'widgets/oxide_layout.dart';
@@ -223,6 +224,7 @@ class _OxideAppState extends ConsumerState<OxideApp>
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
+    AppStrings.current = settings.appLanguage;
     final systemDark =
         WidgetsBinding.instance.platformDispatcher.platformBrightness ==
         Brightness.dark;
@@ -269,9 +271,9 @@ class _OxideAppState extends ConsumerState<OxideApp>
       colorScheme: ColorScheme(
         brightness: isDark ? Brightness.dark : Brightness.light,
         primary: OxideColors.accentPrimary,
-        onPrimary: OxideColors.white,
+        onPrimary: OxideColors.onAccent,
         secondary: OxideColors.accentPrimary,
-        onSecondary: OxideColors.white,
+        onSecondary: OxideColors.onAccent,
         error: OxideColors.statusBurn,
         onError: OxideColors.white,
         surface: OxideColors.surfaceCard,
@@ -329,8 +331,10 @@ class _OxideAppState extends ConsumerState<OxideApp>
         style: FilledButton.styleFrom(
           overlayColor: OxideColors.white.withValues(alpha: 0.16),
           backgroundColor: OxideColors.accentPrimary,
-          foregroundColor: OxideColors.white,
-          textStyle: OxideTypography.button.copyWith(color: OxideColors.white),
+          foregroundColor: OxideColors.onAccent,
+          textStyle: OxideTypography.button.copyWith(
+            color: OxideColors.onAccent,
+          ),
           shape: const StadiumBorder(),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           // 44dp minimum touch target.
@@ -414,23 +418,14 @@ class _OxideAppState extends ConsumerState<OxideApp>
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: OxideColors.accentPrimary,
       ),
-      switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return OxideColors.white;
-          return OxideColors.textSecondary;
-        }),
-        trackColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) {
-            return OxideColors.accentPrimary;
-          }
-          return OxideColors.borderDashed;
-        }),
-        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) {
-            return OxideColors.accentPrimary;
-          }
-          return OxideColors.borderSubtle;
-        }),
+      // Shared token: toggles follow the chosen accent everywhere.
+      switchTheme: OxideColors.switchTheme,
+      // Cursor/selection follow the accent too (omnibox, dialogs):
+      // never Material's default purple.
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: OxideColors.accentPrimary,
+        selectionColor: OxideColors.accentPrimary.withValues(alpha: 0.35),
+        selectionHandleColor: OxideColors.accentPrimary,
       ),
     );
 
@@ -440,6 +435,8 @@ class _OxideAppState extends ConsumerState<OxideApp>
       // playing page, so its media controls appear at once.
       navigatorObservers: [mediaForegroundObserver],
       title: 'Oxide Browser',
+      locale: settings.appLanguage.locale,
+      supportedLocales: [for (final l in AppLanguage.values) l.locale],
       debugShowCheckedModeBanner: false,
       // The Live Overlay HUD sits above every screen (off by default, never takes touches).
       // The Biometric Tab Lock also lives here, above the root Navigator, so pushed routes and
@@ -456,20 +453,27 @@ class _OxideAppState extends ConsumerState<OxideApp>
                 ref.watch(
                   browserProvider.select((s) => s.privateTabs.isNotEmpty),
                 );
-            return Stack(
-              fit: StackFit.expand,
-              children: [
-                if (child != null)
-                  ExcludeFocus(
-                    excluding: locked,
-                    child: IgnorePointer(
-                      ignoring: locked,
-                      child: ExcludeSemantics(excluding: locked, child: child),
+            return Directionality(
+              textDirection: settings.appLanguage.direction,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (child != null)
+                    ExcludeFocus(
+                      excluding: locked,
+                      child: IgnorePointer(
+                        ignoring: locked,
+                        child: ExcludeSemantics(
+                          excluding: locked,
+                          child: child,
+                        ),
+                      ),
                     ),
-                  ),
-                const DebugHudOverlay(),
-                if (locked) const Positioned.fill(child: PrivateLockOverlay()),
-              ],
+                  const DebugHudOverlay(),
+                  if (locked)
+                    const Positioned.fill(child: PrivateLockOverlay()),
+                ],
+              ),
             );
           },
         ),

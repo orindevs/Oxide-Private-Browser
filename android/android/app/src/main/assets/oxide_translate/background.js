@@ -31,6 +31,14 @@ var pending = {}; // id -> { tabId, from, to, texts }
 
 var ALIGNMENTS = { model: 256, lex: 64, vocab: 64, srcvocab: 64, trgvocab: 64 };
 var MAX_NODES = 2000;
+// Total extracted characters per page (audit F-c726daa54b): nodes past the
+// budget are left untranslated (partial translation), never truncated
+// mid-node, so replacement cannot overwrite text we did not translate.
+var MAX_TOTAL_CHARS = 120000;
+var MAX_NODE_CHARS = 20000;
+// Last tab Bergamot/Google translated, so an unbound {restore} for that
+// exact tab (incl. a bound incognito tab) still works; see pickTab.
+var lastTranslatedTab = null; // {tabId, url, incognito}
 var BATCH = 24;
 // Google engine only: unique texts joined by blank lines per POST, kept
 // well under the endpoint's per-request limit; a few requests in flight.
@@ -200,7 +208,7 @@ function detectLanguage(text, declaredRaw) {
 // ---- page-side functions (serialized into the tab via executeScript) ----
 function extractInPage() {
   var skip = { SCRIPT: 1, STYLE: 1, CODE: 1, PRE: 1, TEXTAREA: 1, INPUT: 1, NOSCRIPT: 1, SVG: 1, OPTION: 1 };
-  if (!document.body) return { lang: "", texts: [] };
+  if (!document.body) return { lang: "", texts: [], url: location.href, truncated: false };
   var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
     acceptNode: function (n) {
       var p = n.parentElement;
@@ -209,9 +217,16 @@ function extractInPage() {
       return n.nodeValue.trim().length >= 2 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
     }
   });
-  var nodes = [], texts = [], n;
-  while ((n = walker.nextNode()) && texts.length < 2000) {
+  var nodes = [], texts = [], n, totalChars = 0, truncated = false;
+  while ((n = walker.nextNode())) {
+    var original = n.__oxideOriginal !== undefined ? n.__oxideOriginal : n.nodeValue;
+    if (texts.length >= 2000 || original.length > 20000 ||
+        totalChars + original.length > 120000) {
+      truncated = true;
+      continue; // leave this node untouched rather than half-translate it
+    }
     if (n.__oxideOriginal === undefined) n.__oxideOriginal = n.nodeValue;
+    totalChars += original.length;
     nodes.push(n);
     texts.push(n.__oxideOriginal);
   }
@@ -219,7 +234,7 @@ function extractInPage() {
   if (window.__oxideOriginalLang === undefined) {
     window.__oxideOriginalLang = document.documentElement.lang || "";
   }
-  return { lang: window.__oxideOriginalLang, texts: texts };
+  return { lang: window.__oxideOriginalLang, texts: texts, url: location.href, truncated: truncated };
 }
 
 
@@ -253,7 +268,7 @@ function detectInPage() {
       total += original.length + 1;
     }
   }
-  return { lang: declared, sample: parts.join(" ").slice(0, 12000) };
+  return { lang: declared, sample: parts.join(" ").slice(0, 12000), url: location.href };
 }
 
 function replaceInPage(offset, translations, lang) {
@@ -554,12 +569,89 @@ async function translateTextsGoogle(id, texts, from, to) {
 }
 
 // ---- tab helpers ----
-function activeTab() {
+// Tab binding (audit F-e207de87f8). Native contract needed: send the
+// requesting tab as {tabId, url, incognito} on translate/detect/restore
+// (url/incognito optional cross-checks). Until native sends tabId, an
+// unbound request may only run in the *active, non-incognito* tab -- never
+// the last-tab fallback. Google translation and automatic detect are
+// refused in incognito tabs unconditionally (page text must never leave a
+// private/Tor tab, and detection must not sample one); offline Bergamot /
+// restore may run in an incognito tab only when bound to it by tabId (or,
+// for restore, when it is the exact tab last translated).
+function originOf(u) {
+  try { return new URL(u).origin; } catch (e) { return ""; }
+}
+function stripHash(u) { return String(u || "").split("#")[0]; }
+function pickTab(msg, opts) {
+  opts = opts || {};
+  var wantId = typeof msg.tabId === "number" ? msg.tabId
+    : (opts.fallbackTabId != null ? opts.fallbackTabId : null);
+  var bound = typeof msg.tabId === "number" || opts.fallbackTabId != null;
+  var wantUrl = typeof msg.url === "string" && msg.url ? msg.url
+    : (typeof msg.pageUrl === "string" && msg.pageUrl ? msg.pageUrl
+    : (opts.fallbackUrl || ""));
+  var wantOrigin = typeof msg.origin === "string" && msg.origin ? msg.origin : "";
+  var wantIncognito = typeof msg.incognito === "boolean" ? msg.incognito
+    : (typeof msg.privateMode === "boolean" ? msg.privateMode
+    : (typeof msg.private === "boolean" ? msg.private : null));
+  if (opts.refuseIncognito && wantIncognito === true) {
+    return Promise.reject(new Error("incognito_refused"));
+  }
   return browser.tabs.query({}).then(function (tabs) {
     if (!tabs || !tabs.length) throw new Error("no_tabs");
-    for (var i = 0; i < tabs.length; i++) if (tabs[i].active) return tabs[i];
-    return tabs[tabs.length - 1];
+    var tab = null;
+    for (var i = 0; i < tabs.length; i++) {
+      if (wantId !== null ? tabs[i].id === wantId : tabs[i].active) {
+        tab = tabs[i]; break;
+      }
+    }
+    if (!tab) throw new Error(wantId !== null ? "tab_gone" : "no_active_tab");
+    if (wantIncognito !== null && !!tab.incognito !== wantIncognito) {
+      throw new Error("tab_mismatch");
+    }
+    if (wantUrl && stripHash(tab.url) !== stripHash(wantUrl)) {
+      throw new Error("tab_mismatch");
+    }
+    if (wantOrigin && originOf(tab.url) !== wantOrigin) {
+      throw new Error("tab_mismatch");
+    }
+    if (tab.incognito && (opts.refuseIncognito || !bound)) {
+      throw new Error("incognito_refused");
+    }
+    return tab;
   });
+}
+// Re-check a tab still shows the page we extracted from, before writing
+// translations back into it (it may have navigated meanwhile).
+function assertTabUrl(tabId, url) {
+  if (!url) return Promise.resolve();
+  return browser.tabs.query({}).then(function (tabs) {
+    for (var i = 0; i < (tabs || []).length; i++) {
+      if (tabs[i].id === tabId) {
+        if (stripHash(tabs[i].url) !== stripHash(url)) {
+          throw new Error("tab_mismatch");
+        }
+        return;
+      }
+    }
+    throw new Error("tab_gone");
+  });
+}
+// Defensive re-cap in the background, in case extraction ever changes.
+function capTexts(texts) {
+  var out = [], total = 0, truncated = false;
+  for (var i = 0; i < texts.length && out.length < MAX_NODES; i++) {
+    var t = String(texts[i] == null ? "" : texts[i]);
+    if (t.length > MAX_NODE_CHARS || total + t.length > MAX_TOTAL_CHARS) {
+      // Prefix-only: texts[i] must stay aligned with page node i.
+      truncated = true;
+      break;
+    }
+    total += t.length;
+    out.push(t);
+  }
+  if (out.length < texts.length) truncated = true;
+  return { texts: out, truncated: truncated };
 }
 
 function exec(tabId, code) {
@@ -584,11 +676,18 @@ async function replaceAll(tabId, translated, to) {
 }
 
 async function startTranslate(msg) {
-  var tab = await activeTab();
+  var isGoogle = msg.engine === "google";
+  var tab = await pickTab(msg, { refuseIncognito: isGoogle });
   var page = await exec(tab.id, "(" + extractInPage.toString() + ")()");
   if (!page || !page.texts || !page.texts.length) throw new Error("no_text");
+  if (page.url && tab.url && originOf(page.url) !== originOf(tab.url)) {
+    throw new Error("tab_mismatch");
+  }
   var to = normalizeLang(msg.to || "en");
-  var texts = page.texts.slice(0, MAX_NODES);
+  var capped = capTexts(page.texts);
+  var texts = capped.texts;
+  var truncated = capped.truncated || page.truncated === true;
+  if (!texts.length) throw new Error("no_text");
   // Google runs only on an explicit engine:"google" from native; anything
   // else (including a missing engine) stays on offline Bergamot.
   if (msg.engine === "google") {
@@ -601,19 +700,21 @@ async function startTranslate(msg) {
     if ((auto ? pageLang : from) === to) throw new Error("same_language");
     pending[msg.id] = { tabId: tab.id, from: from, to: to, texts: texts };
     var outcome = await translateTextsGoogle(msg.id, texts, from, to);
+    await assertTabUrl(tab.id, page.url || tab.url);
     var count = await replaceAll(tab.id, outcome.translated, to);
     delete pending[msg.id];
+    lastTranslatedTab = { tabId: tab.id, url: page.url || tab.url || "", incognito: !!tab.incognito };
     var reportedFrom = auto
       ? (normalizeLang(outcome.detected) || pageLang || "auto")
       : from;
-    port.postMessage({ type: "translated", id: msg.id, ok: true, count: count, from: reportedFrom, to: to });
+    port.postMessage({ type: "translated", id: msg.id, ok: true, count: count, from: reportedFrom, to: to, truncated: truncated });
     return;
   }
   var fromLang = normalizeLang(msg.from === "auto" ? page.lang : msg.from);
   if (!fromLang) throw new Error("unknown_source_language");
   if (fromLang === to) throw new Error("same_language");
   var pairs = planPairs(fromLang, to);
-  pending[msg.id] = { tabId: tab.id, from: fromLang, to: to, pairs: pairs, texts: texts };
+  pending[msg.id] = { tabId: tab.id, url: page.url || tab.url || "", incognito: !!tab.incognito, truncated: truncated, from: fromLang, to: to, pairs: pairs, texts: texts };
   var loaded = {};
   pairs.forEach(function (pair) { if (models[pair]) loaded[pair] = models[pair].key; });
   port.postMessage({ type: "need-packs", id: msg.id, from: fromLang, to: to, pairs: pairs, loaded: loaded });
@@ -629,9 +730,11 @@ async function finishTranslate(id) {
     return models[pair].model;
   });
   var translated = await translateTexts(bergamot, pairModels, ctx.texts);
+  await assertTabUrl(ctx.tabId, ctx.url);
   var count = await replaceAll(ctx.tabId, translated, ctx.to);
   delete pending[id];
-  port.postMessage({ type: "translated", id: id, ok: true, count: count, from: ctx.from, to: ctx.to });
+  lastTranslatedTab = { tabId: ctx.tabId, url: ctx.url || "", incognito: !!ctx.incognito };
+  port.postMessage({ type: "translated", id: id, ok: true, count: count, from: ctx.from, to: ctx.to, truncated: ctx.truncated === true });
 }
 
 function base64ToBuffer(b64) {
@@ -673,15 +776,21 @@ function connect() {
       try {
         if (msg.type === "translate") await startTranslate(msg);
         else if (msg.type === "detect") {
-          var detectTab = await activeTab();
+          var detectTab = await pickTab(msg, { refuseIncognito: true });
           var pageSample = await exec(detectTab.id, "(" + detectInPage.toString() + ")()");
+          if (pageSample && pageSample.url && detectTab.url &&
+              originOf(pageSample.url) !== originOf(detectTab.url)) {
+            throw new Error("tab_mismatch");
+          }
           var detected = detectLanguage(pageSample && pageSample.sample, pageSample && pageSample.lang);
           port.postMessage({
             type: "detected", id: msg.id, ok: !!detected.lang,
             lang: detected.lang, confidence: detected.confidence
           });
         } else if (msg.type === "restore") {
-          var tab = await activeTab();
+          var tab = await pickTab(msg, lastTranslatedTab && typeof msg.tabId !== "number"
+            ? { fallbackTabId: lastTranslatedTab.tabId, fallbackUrl: lastTranslatedTab.url }
+            : {});
           var count = await exec(tab.id, "(" + restoreInPage.toString() + ")()");
           port.postMessage({ type: "restored", id: msg.id, ok: true, count: count || 0 });
         } else if (msg.type === "pack-begin") {

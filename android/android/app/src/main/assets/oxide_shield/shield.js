@@ -178,7 +178,10 @@ function createCosmeticRouter(deps) {
   var waitMs = deps.waitMs || COSMETIC_WAIT_MS;
   var cacheTtlMs = deps.cacheTtlMs || COSMETIC_CACHE_TTL_MS;
   var now = deps.now || function () { return Date.now(); };
-  var cache = new Map(); // url -> {reply, expires}; never incognito URLs
+  // Keyed by top site + frame url (audit F-ec55109df7): the reply depends
+  // on the top site's shield-off setting, so a frame URL embedded under
+  // two top sites must not share an entry. Never incognito.
+  var cache = new Map(); // topUrl + "\n" + url -> {reply, expires}
 
   function native(msg) {
     return withDeadline(
@@ -191,21 +194,23 @@ function createCosmeticRouter(deps) {
     var url = typeof msg.url === "string" ? msg.url : "";
     if (!/^https?:\/\//i.test(url)) return Promise.resolve(null);
     var incognito = !!(sender && sender.tab && sender.tab.incognito);
-    if (!incognito) {
-      var hit = cache.get(url);
-      if (hit && hit.expires > now()) return Promise.resolve(hit.reply);
-      if (hit) cache.delete(url);
-    }
     var topUrl = sender && sender.tab && typeof sender.tab.url === "string"
       ? sender.tab.url : "";
+    // No known top site: do not cache (the reply is top-site-dependent).
+    var cacheKey = topUrl ? topUrl + "\n" + url : "";
+    if (!incognito && cacheKey) {
+      var hit = cache.get(cacheKey);
+      if (hit && hit.expires > now()) return Promise.resolve(hit.reply);
+      if (hit) cache.delete(cacheKey);
+    }
     return native({ type: "cosmetic", url: url, pageUrl: topUrl, topUrl: topUrl })
       .then(function (reply) {
         var normalized = normalizeCosmeticReply(reply);
-        if (normalized && !incognito) {
+        if (normalized && !incognito && cacheKey) {
           if (cache.size >= COSMETIC_CACHE_MAX) {
             cache.delete(cache.keys().next().value); // evict oldest
           }
-          cache.set(url, { reply: normalized, expires: now() + cacheTtlMs });
+          cache.set(cacheKey, { reply: normalized, expires: now() + cacheTtlMs });
         }
         return normalized;
       });

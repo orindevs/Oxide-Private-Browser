@@ -15,6 +15,7 @@ import android.os.StatFs
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.content.Intent
 import androidx.core.content.FileProvider
@@ -87,6 +88,21 @@ object DownloadEngine {
     private val jobs = ConcurrentHashMap<Long, Job>()
     private val nextId = AtomicLong(System.currentTimeMillis())
 
+    // Bounded concurrency: at most this many transfers run at once (each with up to
+    // 4 segment threads); further jobs queue in arrival order instead of spawning
+    // unbounded threads/sockets. The queue itself is capped too, so repeated
+    // download triggers cannot grow the job map without limit.
+    private const val MAX_ACTIVE_JOBS = 3
+    private const val MAX_LIVE_JOBS = 50
+    private val queueLock = Any()
+    private val activeJobIds = HashSet<Long>()
+    private val queuedJobIds = ArrayDeque<Long>()
+
+    // A download must never fill the device: staging plus the export copy need
+    // roughly twice the file size, and this reserve stays free on top of that.
+    private const val STORAGE_RESERVE_BYTES = 128L * 1024 * 1024
+    private const val MAX_REDIRECTS = 10
+
     // Persisted saved-URI registry: "id<TAB>savedUri" lines in private prefs,
     // oldest first, capped. Loaded lazily on first use with a Context (this object has
     // no init Context), consulted by isAllowedSavedUri, written on finish, pruned on delete.
@@ -109,7 +125,7 @@ object DownloadEngine {
     class Job(
         val id: Long,
         val url: String,
-        val fileName: String,
+        @Volatile var fileName: String,
         val wifiOnly: Boolean,
         val stripExif: Boolean,
         val parallel: Boolean,
@@ -178,6 +194,10 @@ object DownloadEngine {
         )
         jobs[id] = job
         evictTerminalJobs()
+        if (jobs.values.count { it.status != "done" && it.status != "failed" } > MAX_LIVE_JOBS) {
+            markFailed(job, "too_many_downloads")
+            return id
+        }
         // Engine-level guards (defence in depth behind Dart and the
         // MainActivity channel guard). A refused start is a failed job carrying the
         // reason, never a direct fetch and never a throw across the channel: enqueue's
@@ -522,19 +542,99 @@ object DownloadEngine {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
         if (uri.authority != "media" && uri.authority != "com.android.providers.media.module") return false
         if ("downloads" !in uri.pathSegments) return false
+        // Single row only: a collection URI (…/downloads with no numeric id) would
+        // make delete/update act on every row the app may modify, not one file.
+        val rowId = uri.lastPathSegment?.toLongOrNull() ?: return false
+        if (rowId <= 0) return false
         return runCatching {
             ctx.contentResolver.query(
                 uri,
                 arrayOf(MediaStore.MediaColumns.RELATIVE_PATH, MediaStore.MediaColumns.OWNER_PACKAGE_NAME),
                 null, null, null
             )?.use { cursor ->
-                if (!cursor.moveToFirst()) return@use false
+                if (cursor.count != 1 || !cursor.moveToFirst()) return@use false
                 val relativePath = cursor.getString(0) ?: return@use false
                 val owner = cursor.getString(1) ?: return@use false
                 owner == ctx.packageName &&
                     relativePath.trimEnd('/') == "${Environment.DIRECTORY_DOWNLOADS}/Oxide"
             } ?: false
         }.getOrDefault(false)
+    }
+
+
+    /**
+     * Renames a saved file in place. Returns the (possibly new) URI and
+     * the actual display name, or null with a reason in [reasonOut]:
+     * not_found / exists / rename_failed. MediaStore rows rename via
+     * DISPLAY_NAME (the provider may uniquify on collision, so the real
+     * name is read back); SAF documents via DocumentsContract (URI can
+     * change); legacy file:// via File.renameTo with a collision check.
+     * Same provenance gate as delete.
+     */
+    fun rename(ctx: Context, uri: Uri, newNameRaw: String): Map<String, Any?> {
+        if (!isAllowedSavedUri(ctx, uri, write = true)) {
+            return mapOf("ok" to false, "reason" to "not_found")
+        }
+        val newName = safeName(newNameRaw)
+        return try {
+            when (uri.scheme) {
+                "file" -> {
+                    val src = File(uri.path ?: return mapOf("ok" to false, "reason" to "not_found"))
+                    if (!src.exists()) return mapOf("ok" to false, "reason" to "not_found")
+                    val dest = File(src.parentFile, newName)
+                    if (dest.exists() && dest.canonicalPath != src.canonicalPath) {
+                        return mapOf("ok" to false, "reason" to "exists")
+                    }
+                    if (!src.renameTo(dest)) return mapOf("ok" to false, "reason" to "rename_failed")
+                    val newUri = Uri.fromFile(dest)
+                    moveRegistryEntry(ctx, uri, newUri)
+                    jobs.values.firstOrNull { it.savedUri == uri }?.let {
+                        it.savedUri = newUri; it.fileName = newName
+                    }
+                    mapOf("ok" to true, "uri" to newUri.toString(), "fileName" to newName)
+                }
+                "content" -> {
+                    if (isOwnMediaStoreDownload(ctx, uri) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        val values = ContentValues().apply {
+                            put(MediaStore.Downloads.DISPLAY_NAME, newName)
+                        }
+                        val updated = ctx.contentResolver.update(uri, values, null, null)
+                        if (updated <= 0) return mapOf("ok" to false, "reason" to "rename_failed")
+                        val actual = displayName(ctx, uri) ?: newName
+                        jobs.values.firstOrNull { it.savedUri == uri }?.fileName = actual
+                        mapOf("ok" to true, "uri" to uri.toString(), "fileName" to actual)
+                    } else {
+                        val newUri = DocumentsContract.renameDocument(ctx.contentResolver, uri, newName)
+                            ?: return mapOf("ok" to false, "reason" to "rename_failed")
+                        val actual = displayName(ctx, newUri) ?: newName
+                        moveRegistryEntry(ctx, uri, newUri)
+                        jobs.values.firstOrNull { it.savedUri == uri }?.let {
+                            it.savedUri = newUri; it.fileName = actual
+                        }
+                        mapOf("ok" to true, "uri" to newUri.toString(), "fileName" to actual)
+                    }
+                }
+                else -> mapOf("ok" to false, "reason" to "not_found")
+            }
+        } catch (e: Exception) {
+            mapOf("ok" to false, "reason" to "rename_failed")
+        }
+    }
+
+    private fun displayName(ctx: Context, uri: Uri): String? = runCatching {
+        ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { if (it.moveToFirst()) it.getString(0) else null }
+    }.getOrNull()
+
+    /** Keeps registry provenance when a rename changes the URI. */
+    private fun moveRegistryEntry(ctx: Context, from: Uri, to: Uri) {
+        if (from == to) return
+        synchronized(registryLock) {
+            val registry = registryLocked(ctx)
+            val id = registry.remove(from.toString()) ?: return
+            registry[to.toString()] = id
+            persistRegistryLocked(ctx, registry)
+        }
     }
 
     /** A small JPEG preview of a saved image, or null when it cannot be decoded. Capped at 160 px. */
@@ -544,8 +644,16 @@ object DownloadEngine {
         var scaled: Bitmap? = null
         return try {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            openForRead(ctx, uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+            openForRead(ctx, uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                // Not an image: try a video frame (downloaded clips get a
+                // real thumbnail instead of a generic film icon).
+                val frame = videoFrame(ctx, uri) ?: return null
+                val out = java.io.ByteArrayOutputStream()
+                return if (frame.compress(Bitmap.CompressFormat.JPEG, 80, out)) {
+                    frame.recycle(); out.toByteArray()
+                } else { frame.recycle(); null }
+            }
             // Sample on the larger dimension: requiring both dimensions to stay >= 160 left
             // extreme-aspect images (e.g. 100000x160) decoded at full size.
             var sample = 1
@@ -571,6 +679,33 @@ object DownloadEngine {
         }
     }
 
+
+    private fun videoFrame(ctx: Context, uri: Uri): Bitmap? {
+        val retriever = android.media.MediaMetadataRetriever()
+        return try {
+            when (uri.scheme) {
+                "content" -> retriever.setDataSource(ctx, uri)
+                "file" -> retriever.setDataSource(uri.path)
+                else -> return null
+            }
+            val frame = retriever.getFrameAtTime(1_000_000, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                ?: retriever.frameAtTime ?: return null
+            if (maxOf(frame.width, frame.height) > 160) {
+                val scale = 160f / maxOf(frame.width, frame.height)
+                Bitmap.createScaledBitmap(
+                    frame,
+                    maxOf(1, (frame.width * scale).toInt()),
+                    maxOf(1, (frame.height * scale).toInt()),
+                    true,
+                ).also { if (it !== frame) frame.recycle() }
+            } else frame
+        } catch (e: Throwable) {
+            null
+        } finally {
+            runCatching { retriever.release() }
+        }
+    }
+
     private fun openForRead(ctx: Context, uri: Uri): InputStream? = when (uri.scheme) {
         "content" -> ctx.contentResolver.openInputStream(uri)
         "file" -> uri.path?.let { File(it).inputStream() }
@@ -578,7 +713,20 @@ object DownloadEngine {
     }
 
     private fun start(ctx: Context, job: Job) {
-        if (!job.running.compareAndSet(false, true)) return
+        synchronized(queueLock) {
+            if (job.id in activeJobIds || job.id in queuedJobIds) return
+            if (activeJobIds.size >= MAX_ACTIVE_JOBS) {
+                // Queued, not started: promoted in arrival order as slots free up.
+                queuedJobIds.addLast(job.id)
+                return
+            }
+            activeJobIds.add(job.id)
+        }
+        if (!job.running.compareAndSet(false, true)) {
+            synchronized(queueLock) { activeJobIds.remove(job.id) }
+            promoteQueued(ctx)
+            return
+        }
         Thread({
             try {
                 run(ctx, job)
@@ -591,10 +739,33 @@ object DownloadEngine {
                 if (job.cancelled.get()) job.staging?.delete()
                 if (job.cancelled.get()) job.staging?.let { File(it.absolutePath + ".clean").delete() }
                 job.running.set(false)
+                synchronized(queueLock) { activeJobIds.remove(job.id) }
                 // A resume that raced with the end of this run must not leave the job stuck in "paused".
                 if (job.status == "paused" && !job.paused.get() && !job.cancelled.get()) start(ctx, job)
+                promoteQueued(ctx)
             }
         }, "oxide-dl-${job.id}").start()
+    }
+
+    /** Starts queued jobs while a concurrency slot is free, skipping cancelled/evicted ones. */
+    private fun promoteQueued(ctx: Context) {
+        while (true) {
+            val next = synchronized(queueLock) {
+                if (activeJobIds.size >= MAX_ACTIVE_JOBS) return
+                var candidate: Job? = null
+                while (queuedJobIds.isNotEmpty()) {
+                    val queued = jobs[queuedJobIds.removeFirst()]
+                    if (queued != null && !queued.cancelled.get() &&
+                        queued.status != "done" && queued.status != "failed"
+                    ) {
+                        candidate = queued
+                        break
+                    }
+                }
+                candidate
+            } ?: return
+            start(ctx, next)
+        }
     }
 
     /**
@@ -617,6 +788,17 @@ object DownloadEngine {
             }
         }
         runCatching { File(ctx.filesDir, "downloads_staging").deleteRecursively() }
+    }
+
+    /**
+     * Throws "not_enough_storage" when a known [total] cannot fit: staging and
+     * the export copy coexist, so roughly 2x the size plus the reserve must be
+     * free. Unknown totals are bounded during the write instead (writeLoop).
+     */
+    private fun checkStorageFor(ctx: Context, total: Long) {
+        if (total <= 0) return
+        val free = runCatching { StatFs(ctx.filesDir.absolutePath).availableBytes }.getOrNull() ?: return
+        if (total > (free - STORAGE_RESERVE_BYTES) / 2) throw IOException("not_enough_storage")
     }
 
     private fun needsWifi(job: Job): Boolean =
@@ -677,7 +859,7 @@ object DownloadEngine {
         if (job.segments.isEmpty()) {
             var probe: Probe
             while (true) {
-                try { probe = probe(job.url, job.proxy); break } catch (e: Throwable) {
+                try { probe = probe(job); break } catch (e: Throwable) {
                     if (job.cancelled.get()) return
                     // Went offline during probe: park, don't fail terminally.
                     if (Connectivity.online(ctx) == false) {
@@ -687,6 +869,9 @@ object DownloadEngine {
                     throw e
                 }
             }
+            // Refuse before pre-sizing staging when the file (plus its export
+            // copy and the reserve) cannot fit in the free space.
+            checkStorageFor(ctx, probe.total)
             job.total = probe.total
             job.resumable = probe.ranges && probe.total > 0
             job.etag = probe.etag
@@ -903,7 +1088,9 @@ object DownloadEngine {
         // Deterministic protocol/validator failures will not fix themselves on a retry.
         error in setOf(
             "range_unsupported", "content_range_mismatch", "validator_changed",
-            "unexpected_extra_bytes", "https_downgrade"
+            "unexpected_extra_bytes", "https_downgrade", "not_enough_storage",
+            "onion_requires_tor", "private_redirect_blocked", "too_many_redirects",
+            "unsupported_scheme", "too_many_downloads"
         ) -> false
         else -> true // network/IO failures: UnknownHost, timeouts, resets, …
     }
@@ -1158,6 +1345,101 @@ object DownloadEngine {
     private fun plan(probe: Probe, parallel: Boolean): List<Seg> =
         SegmentPlanner.plan(probe.total, probe.ranges, parallel).map { Seg(it.first, it.second) }
 
+    /**
+     * Validates one download URL (the initial URL or a redirect hop) with the
+     * same rules as [startRefusal], plus, for redirect hops of a direct job,
+     * private/loopback blocking: a public server must not bounce the device
+     * into its LAN. A hop back to the exact host:port the user started from
+     * is allowed, so a LAN download the user asked for still works. Through
+     * the Tor proxy nothing is resolved locally and .onion hops are fine.
+     */
+    private fun validateHop(job: Job, url: String, isRedirect: Boolean) {
+        val uri = try {
+            java.net.URI(url.trim())
+        } catch (_: Throwable) {
+            throw IOException("unsupported_scheme")
+        }
+        val scheme = uri.scheme?.lowercase()
+        val host = uri.host?.lowercase()?.trimEnd('.')
+        if ((scheme != "http" && scheme != "https") || host.isNullOrEmpty()) {
+            throw IOException("unsupported_scheme")
+        }
+        if (job.url.startsWith("https://", ignoreCase = true) && scheme == "http") {
+            throw IOException("https_downgrade")
+        }
+        if (job.proxy == null && host.endsWith(".onion")) throw IOException("onion_requires_tor")
+        if (job.proxy == null && TorRouteExtension.isTorActive()) {
+            throw IOException("tor_active_direct_blocked")
+        }
+        if (isRedirect && job.proxy == null) {
+            val origin = runCatching { java.net.URI(job.url.trim()) }.getOrNull()
+            val originHost = origin?.host?.lowercase()?.trimEnd('.')
+            fun effectivePort(u: java.net.URI): Int =
+                if (u.port != -1) u.port else if (u.scheme?.lowercase() == "https") 443 else 80
+            val sameOrigin = origin != null && host == originHost &&
+                effectivePort(uri) == effectivePort(origin)
+            if (!sameOrigin && isPrivateDownloadHost(host)) {
+                throw IOException("private_redirect_blocked")
+            }
+        }
+    }
+
+    /** True for a literal private/loopback host, or a name resolving to one (direct jobs only). */
+    private fun isPrivateDownloadHost(host: String): Boolean {
+        if (FilterDownloader.isPrivateHost(host)) return true
+        val addresses = try {
+            java.net.InetAddress.getAllByName(host)
+        } catch (_: Throwable) {
+            return true // unresolvable here would fail the connect anyway; fail closed
+        }
+        if (addresses.isEmpty()) return true
+        return addresses.any { FilterDownloader.isPrivateHost(it.hostAddress ?: "") }
+    }
+
+    /**
+     * Opens [job]'s URL following redirects manually (bounded hops), validating
+     * every hop with [validateHop] before connecting to it. Automatic redirect
+     * following would re-check nothing: an .onion, LAN or Tor-active target
+     * would be fetched (and DNS-resolved) direct. [configure] sets method and
+     * headers on each hop's connection. The returned connection is connected;
+     * the caller owns disconnecting it.
+     */
+    private fun openFollowingRedirects(
+        job: Job,
+        configure: (HttpURLConnection) -> Unit,
+    ): HttpURLConnection {
+        var current = job.url
+        var hops = 0
+        while (true) {
+            validateHop(job, current, isRedirect = hops > 0)
+            val conn = (URL(current).openConnection(job.proxy ?: Proxy.NO_PROXY) as HttpURLConnection).apply {
+                connectTimeout = 15000
+                readTimeout = 30000
+                instanceFollowRedirects = false
+                configure(this)
+            }
+            try {
+                conn.connect()
+                val code = conn.responseCode
+                if (code !in setOf(301, 302, 303, 307, 308)) return conn
+                val location = conn.getHeaderField("Location")
+                conn.disconnect()
+                if (location.isNullOrBlank() || hops >= MAX_REDIRECTS) {
+                    throw IOException("too_many_redirects")
+                }
+                current = try {
+                    URL(URL(current), location).toString()
+                } catch (_: Throwable) {
+                    throw IOException("unsupported_scheme")
+                }
+                hops++
+            } catch (e: Throwable) {
+                conn.disconnect()
+                throw e
+            }
+        }
+    }
+
     /** Rejects a redirect chain that ended on plain http for an https download, or off http(s). */
     private fun checkNoDowngrade(originalUrl: String, conn: HttpURLConnection) {
         val finalProtocol = conn.url.protocol.lowercase()
@@ -1174,25 +1456,21 @@ object DownloadEngine {
         if (needsWifi(job) && !isWifi(ctx)) throw IOException("wifi_lost")
         val startPos = seg.pos
         var sentValidator = false
-        val conn = (URL(job.url).openConnection(job.proxy ?: Proxy.NO_PROXY) as HttpURLConnection).apply {
-            connectTimeout = 15000
-            readTimeout = 30000
-            instanceFollowRedirects = true
-            requestMethod = "GET"
+        val conn = openFollowingRedirects(job) { c ->
+            c.requestMethod = "GET"
             if (job.resumable) {
-                setRequestProperty("Range", "bytes=${seg.pos}-${seg.end}")
+                c.setRequestProperty("Range", "bytes=${seg.pos}-${seg.end}")
                 // If-Range: if the object changed since the probe, the server must send the
                 // whole new body (200) instead of a range of it, which is rejected below.
                 // Weak ETags must not be used as an If-Range validator.
                 val validator = job.etag?.takeUnless { it.startsWith("W/") } ?: job.lastModified
                 if (validator != null) {
-                    setRequestProperty("If-Range", validator)
+                    c.setRequestProperty("If-Range", validator)
                     sentValidator = true
                 }
             }
         }
         try {
-            conn.connect()
             checkNoDowngrade(job.url, conn)
             val code = conn.responseCode
             if (job.resumable) {
@@ -1219,6 +1497,7 @@ object DownloadEngine {
                 throw IOException("content_length_mismatch")
             }
             if (seg.end < 0 && contentLength >= 0 && job.total < 0) {
+                checkStorageFor(ctx, startPos + contentLength)
                 job.total = startPos + contentLength
             }
             conn.inputStream.use { input -> writeLoop(ctx, job, seg, file, input, expected) }
@@ -1253,19 +1532,33 @@ object DownloadEngine {
         val buf = ByteArray(64 * 1024)
         var received = 0L
         var lastWifiCheckMs = System.currentTimeMillis()
+        var lastStorageCheckBytes = 0L
         RandomAccessFile(file, "rw").use { raf ->
             raf.seek(seg.pos)
             while (true) {
                 if (job.paused.get() || job.cancelled.get()) return
                 val now = System.currentTimeMillis()
-                if (now - lastWifiCheckMs >= 2000) {
+                if (now - lastWifiCheckMs >= 2000 || received - lastStorageCheckBytes >= 16L * 1024 * 1024) {
                     lastWifiCheckMs = now
+                    lastStorageCheckBytes = received
                     // Integration: Tor starting mid-transfer aborts a direct download
                     // into paused (resumable after Tor off) instead of leaking direct traffic.
                     if (job.proxy == null && TorRouteExtension.isTorActive()) {
                         throw IOException("tor_active_direct_blocked")
                     }
                     if (needsWifi(job) && !isWifi(ctx)) throw IOException("wifi_lost")
+                    // Storage bound, checked as bytes land (the only bound an
+                    // unknown-size body has): free space must still cover the
+                    // export copy of everything downloaded so far, plus the
+                    // reserve. Aborting keeps the device usable instead of
+                    // writing until the disk is full.
+                    val free = runCatching {
+                        StatFs(file.parentFile?.absolutePath ?: ctx.filesDir.absolutePath).availableBytes
+                    }.getOrNull()
+                    val exportCopy = if (job.total > 0) job.total else job.downloaded.get()
+                    if (free != null && free < STORAGE_RESERVE_BYTES + exportCopy) {
+                        throw IOException("not_enough_storage")
+                    }
                 }
                 val limit = if (seg.end >= 0) minOf(buf.size.toLong(), seg.end - seg.pos + 1).toInt() else buf.size
                 if (limit <= 0) {
@@ -1294,15 +1587,10 @@ object DownloadEngine {
         }
     }
 
-    private fun probe(url: String, proxy: Proxy?): Probe {
-        val head = (URL(url).openConnection(proxy ?: Proxy.NO_PROXY) as HttpURLConnection).apply {
-            requestMethod = "HEAD"
-            instanceFollowRedirects = true
-            connectTimeout = 15000
-            readTimeout = 15000
-        }
+    private fun probe(job: Job): Probe {
+        val url = job.url
+        val head = openFollowingRedirects(job) { it.requestMethod = "HEAD"; it.readTimeout = 15000 }
         try {
-            head.connect()
             checkNoDowngrade(url, head)
             val code = head.responseCode
             if (code == 200) {
@@ -1321,15 +1609,12 @@ object DownloadEngine {
             head.disconnect()
         }
         // Some servers reject HEAD. Fall back to a 1-byte ranged GET and read the total from Content-Range.
-        val get = (URL(url).openConnection(proxy ?: Proxy.NO_PROXY) as HttpURLConnection).apply {
-            requestMethod = "GET"
-            instanceFollowRedirects = true
-            connectTimeout = 15000
-            readTimeout = 15000
-            setRequestProperty("Range", "bytes=0-0")
+        val get = openFollowingRedirects(job) { c ->
+            c.requestMethod = "GET"
+            c.readTimeout = 15000
+            c.setRequestProperty("Range", "bytes=0-0")
         }
         try {
-            get.connect()
             checkNoDowngrade(url, get)
             val code = get.responseCode
             if (code == 206) {
@@ -1666,13 +1951,22 @@ object DownloadEngine {
      * which only covers Download/Oxide. Other schemes are passed as they are with read permission.
      * The URI must pass the same provenance check as delete/thumbnail/hash.
      */
-    fun openIntent(ctx: Context, uri: Uri, fileName: String, share: Boolean): Intent {
+    fun openIntent(ctx: Context, uri: Uri, fileName: String, share: Boolean, play: Boolean = false): Intent {
         if (!isAllowedSavedUri(ctx, uri, write = false)) throw IOException("bad_uri")
         val shared = if (uri.scheme == "file") {
             FileProvider.getUriForFile(ctx, "${ctx.packageName}.downloads", File(uri.path ?: throw IOException("bad_path")))
         } else uri
         val mime = mimeFor(fileName)
-        return if (share) {
+        return if (play) {
+            // Play in whatever media player the user has: a chooser over
+            // ACTION_VIEW with the real media MIME, so VLC/mpv/system
+            // player all appear instead of silently using a default.
+            Intent.createChooser(
+                Intent(Intent.ACTION_VIEW).setDataAndType(shared, mime)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                "Play in media player"
+            )
+        } else if (share) {
             Intent.createChooser(
                 Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, shared)
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),

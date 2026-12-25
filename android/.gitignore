@@ -25,3 +25,6 @@ flutter_*.png
 *.keystore
 *.p12
 *.pfx
+
+# Revyl device sessions: session/viewer identifiers, never commit
+.revyl/

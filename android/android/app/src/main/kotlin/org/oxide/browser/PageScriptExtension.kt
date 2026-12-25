@@ -37,6 +37,13 @@ class PageScriptExtension(
     var ready = false
         private set
 
+    /** Privacy rules failed to register after retries: pages are loading
+     *  without them. Surfaced via DebugLog + a global event for Dart UI. */
+    @Volatile
+    var degraded = false
+        private set
+    private var registrationRetries = 0
+
     /** The last script text from the app. Sent again whenever the extension connects. */
     @Volatile
     var code: String = ""
@@ -54,16 +61,7 @@ class PageScriptExtension(
                     if (privateAllowed) {
                         // Page rules must run in private/Tor tabs. A failure is logged, never
                         // swallowed: without this the rules may silently not apply there.
-                        try {
-                            controller.setAllowedInPrivateBrowsing(extension, true).accept(
-                                { _ -> },
-                                { error ->
-                                    DebugLog.add("ext", "$app private-browsing allow failed: ${error?.javaClass?.simpleName}")
-                                },
-                            )
-                        } catch (t: Throwable) {
-                            DebugLog.add("ext", "$app private-browsing allow threw: ${t.javaClass.simpleName}")
-                        }
+                        allowInPrivate(controller, extension, attempt = 0)
                     } else {
                         // Tweaks ("oxide_tweaks") stay out of private browsing with the
                         // same retry-then-disable, fail-closed restriction as the other built-ins,
@@ -119,6 +117,33 @@ class PageScriptExtension(
         }
     }
 
+    private fun allowInPrivate(
+        controller: org.mozilla.geckoview.WebExtensionController,
+        extension: WebExtension,
+        attempt: Int,
+    ) {
+        try {
+            controller.setAllowedInPrivateBrowsing(extension, true).accept(
+                { _ -> },
+                { error ->
+                    if (attempt < MAX_REGISTRATION_RETRIES) {
+                        handler.postDelayed({ allowInPrivate(controller, extension, attempt + 1) }, 1000L)
+                    } else {
+                        DebugLog.add("ext", "$app private-browsing allow failed: ${error?.javaClass?.simpleName}")
+                        markDegraded("private_allow_failed")
+                    }
+                },
+            )
+        } catch (t: Throwable) {
+            if (attempt < MAX_REGISTRATION_RETRIES) {
+                handler.postDelayed({ allowInPrivate(controller, extension, attempt + 1) }, 1000L)
+            } else {
+                DebugLog.add("ext", "$app private-browsing allow threw: ${t.javaClass.simpleName}")
+                markDegraded("private_allow_failed")
+            }
+        }
+    }
+
     /**
      * Replaces the script text (an empty text turns it off) and sends it to the running extension.
      * Until the extension acks this text, [ready] is false and page loads gate again, so a tightened
@@ -163,8 +188,20 @@ class PageScriptExtension(
      * that. The next setCode/reconnect gates again.
      */
     private fun onRegistered(ok: Boolean) {
+        if (!ok && privateAllowed && registrationRetries < MAX_REGISTRATION_RETRIES) {
+            // Privacy rules: retry registration instead of failing open at once.
+            registrationRetries++
+            DebugLog.add("ext", "$app script registration failed; retry $registrationRetries")
+            synchronized(this) { if (awaitingAcks > 0) awaitingAcks-- }
+            port?.let { send(it) }
+            return
+        }
         if (!ok) {
             DebugLog.add("ext", "$app script registration failed; loading pages without it")
+            if (privateAllowed) markDegraded("registration_failed")
+        } else {
+            registrationRetries = 0
+            degraded = false
         }
         val toRun: List<() -> Unit>
         synchronized(this) {
@@ -180,11 +217,39 @@ class PageScriptExtension(
         toRun.forEach { it() }
     }
 
+    private fun markDegraded(reason: String) {
+        degraded = true
+        DebugLog.add("ext", "$app privacy rules not active: $reason", persist = false)
+        runCatching {
+            GeckoPageBridge.emitGlobal(
+                mapOf("type" to "privacyRulesDegraded", "app" to app, "reason" to reason)
+            )
+        }
+    }
+
     private fun giveUp() {
+        // Privacy rules get bounded re-sends before loads are released.
+        if (privateAllowed && !ready && registrationRetries < MAX_REGISTRATION_RETRIES) {
+            val target = synchronized(this) { port }
+            if (target != null) {
+                registrationRetries++
+                DebugLog.add("ext", "$app did not register in time; retry $registrationRetries")
+                synchronized(this) { timerSet = false; awaitingAcks = 0 }
+                send(target)
+                synchronized(this) {
+                    if (!timerSet) {
+                        timerSet = true
+                        handler.postDelayed(giveUpTimer, READY_TIMEOUT_MS)
+                    }
+                }
+                return
+            }
+        }
         val toRun: List<() -> Unit>
         synchronized(this) {
             if (ready || gaveUp) return
             gaveUp = true
+            if (privateAllowed) markDegraded("registration_timeout")
             disarmTimer()
             Log.w(TAG, "$app did not register its script within ${READY_TIMEOUT_MS} ms; loading pages anyway")
             toRun = waiting.toList()
@@ -217,6 +282,7 @@ class PageScriptExtension(
     companion object {
         private const val TAG = "OxidePageScripts"
         const val READY_TIMEOUT_MS = 2000L
+        const val MAX_REGISTRATION_RETRIES = 3
     }
 }
 

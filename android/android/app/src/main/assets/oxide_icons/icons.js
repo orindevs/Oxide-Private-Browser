@@ -24,8 +24,16 @@ var MAX_ICON_DIMENSION = 1024;
 var ICON_TIMEOUT_MS = 10000;
 var MAX_REDIRECTS = 3;
 var RESULT_CACHE_MAX = 128;
+// Concurrency/queue bounds (audit F-14db980b19): a page minting icon URLs
+// must not open unbounded fetches. Excess distinct icons queue briefly,
+// then drop; a dropped icon is simply re-requested on a later visit.
+var MAX_IN_FLIGHT = 4;
+var MAX_QUEUED = 32;
+var MAX_WAITING_PAGES = 16;
 
-var inFlight = new Map(); // iconUrl -> Set of pageUrls waiting
+var inFlight = new Map(); // iconUrl -> Set of pageUrls waiting (fetching)
+var queued = new Map();   // iconUrl -> Set of pageUrls waiting (not started)
+var liveControllers = new Set(); // AbortControllers of in-flight fetches
 var resultCache = new Map(); // iconUrl -> base64 PNG (LRU, oldest first)
 
 function cachePut(iconUrl, png) {
@@ -58,7 +66,12 @@ function connectNative() {
   port = p;
   p.onMessage.addListener(function (msg) {
     reconnectDelayMs = 250;
-    if (msg && msg.type === "allowed") allowed = msg.on === true;
+    if (msg && msg.type === "allowed") {
+      allowed = msg.on === true;
+      // Tor turned on (audit X-281e7e8036): abort in-flight clearnet
+      // fetches now, not just drop their results, and drop the queue.
+      if (!allowed) abortAllFetches();
+    }
   });
   if (p.onDisconnect && p.onDisconnect.addListener) {
     p.onDisconnect.addListener(function () {
@@ -66,6 +79,7 @@ function connectNative() {
       // Fail closed until the app re-states the Tor gate on the new port.
       // The app re-sends "allowed" on every connect (IconsExtension).
       allowed = false;
+      abortAllFetches();
       scheduleReconnect();
     });
   }
@@ -99,11 +113,20 @@ function validatedIconUrl(raw) {
   return u;
 }
 
+function abortAllFetches() {
+  queued.clear();
+  liveControllers.forEach(function (c) {
+    try { c.abort(); } catch (e) {}
+  });
+}
+
 function fetchIcon(iconUrl) {
   var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  if (controller) liveControllers.add(controller);
   var timer = controller ? setTimeout(function () { controller.abort(); }, ICON_TIMEOUT_MS) : null;
 
   function hop(url, redirectsLeft) {
+    if (!allowed) return Promise.reject(new Error("not allowed"));
     var u = validatedIconUrl(url);
     if (!u) return Promise.reject(new Error("blocked host"));
     var opts = {
@@ -165,7 +188,29 @@ function fetchIcon(iconUrl) {
   }
 
   return hop(iconUrl, MAX_REDIRECTS)
-    .then(function (blob) { return createImageBitmap(blob); })
+    .then(function (blob) {
+      // Reject oversized images from their header before any decode
+      // (audit F-c5d34d3116); unknown formats fall through to the
+      // resize-bounded decode below.
+      var check = (blob.arrayBuffer ? blob.arrayBuffer() : Promise.resolve(null))
+        .then(function (buf) {
+          if (!buf) return;
+          var dims = parseImageDimensions(new Uint8Array(buf));
+          if (dims && (dims.width > MAX_ICON_DIMENSION ||
+                       dims.height > MAX_ICON_DIMENSION)) {
+            throw new Error("dimensions");
+          }
+        }, function () {});
+      return check.then(function () {
+        try {
+          return createImageBitmap(blob, {
+            resizeWidth: 32, resizeHeight: 32, resizeQuality: "high"
+          });
+        } catch (e) {
+          return createImageBitmap(blob);
+        }
+      });
+    })
     .then(function (bmp) {
       try {
         if (!bmp.width || !bmp.height ||
@@ -183,11 +228,115 @@ function fetchIcon(iconUrl) {
     })
     .then(function (png) {
       if (timer) clearTimeout(timer);
+      if (controller) liveControllers.delete(controller);
       return png;
     }, function (e) {
       if (timer) clearTimeout(timer);
+      if (controller) liveControllers.delete(controller);
       throw e;
     });
+}
+
+function startIconFetch(iconUrl, waiting) {
+  inFlight.set(iconUrl, waiting);
+  fetchIcon(iconUrl).then(function (png) {
+    inFlight.delete(iconUrl);
+    if (allowed) {
+      cachePut(iconUrl, png);
+      waiting.forEach(function (page) { sendFavicon(page, png); });
+    }
+    // Not allowed (Tor turned on mid-fetch): do not cache, so the icon
+    // can be fetched again when Tor turns off.
+    pumpIconQueue();
+  }, function () {
+    inFlight.delete(iconUrl);
+    pumpIconQueue();
+  });
+}
+
+function pumpIconQueue() {
+  while (allowed && inFlight.size < MAX_IN_FLIGHT && queued.size) {
+    var next = queued.entries().next().value;
+    queued.delete(next[0]);
+    var cached = resultCache.get(next[0]);
+    if (cached) {
+      next[1].forEach(function (page) { sendFavicon(page, cached); });
+      continue;
+    }
+    startIconFetch(next[0], next[1]);
+  }
+  if (!allowed) queued.clear();
+}
+
+// Pure: {width, height} from an image header (PNG/GIF/JPEG/WebP/BMP/ICO),
+// or null when unrecognised/truncated. Lets us reject decompression bombs
+// before createImageBitmap allocates the full bitmap.
+function parseImageDimensions(b) {
+  function u16le(o) { return b[o] | (b[o + 1] << 8); }
+  function u16be(o) { return (b[o] << 8) | b[o + 1]; }
+  function u32le(o) {
+    return (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
+  }
+  function u32be(o) {
+    return ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
+  }
+  if (!b || b.length < 10) return null;
+  // PNG: IHDR width/height are big-endian at 16/20.
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) {
+    if (b.length < 24) return null;
+    return { width: u32be(16), height: u32be(20) };
+  }
+  // GIF: logical screen size, little-endian at 6/8.
+  if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) {
+    return { width: u16le(6), height: u16le(8) };
+  }
+  // BMP: DIB header width/height (height may be negative, top-down).
+  if (b[0] === 0x42 && b[1] === 0x4d && b.length >= 26) {
+    var bw = u32le(18), bh = u32le(22);
+    if (bh > 0x7fffffff) bh = 0x100000000 - bh;
+    return { width: bw, height: bh };
+  }
+  // ICO/CUR: first entry; 0 means 256.
+  if (b[0] === 0 && b[1] === 0 && (b[2] === 1 || b[2] === 2) && b[3] === 0) {
+    return { width: b[6] || 256, height: b[7] || 256 };
+  }
+  // WebP: RIFF....WEBP + VP8 /VP8L/VP8X chunk.
+  if (b.length >= 30 && b[0] === 0x52 && b[1] === 0x49 && b[8] === 0x57 &&
+      b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) {
+    var tag = String.fromCharCode(b[12], b[13], b[14], b[15]);
+    if (tag === "VP8X") {
+      return {
+        width: 1 + (b[24] | (b[25] << 8) | (b[26] << 16)),
+        height: 1 + (b[27] | (b[28] << 8) | (b[29] << 16))
+      };
+    }
+    if (tag === "VP8L" && b[20] === 0x2f) {
+      var bits = u32le(21);
+      return { width: 1 + (bits & 0x3fff), height: 1 + ((bits >> 14) & 0x3fff) };
+    }
+    if (tag === "VP8 " && b.length >= 30) {
+      return { width: u16le(26) & 0x3fff, height: u16le(28) & 0x3fff };
+    }
+    return null;
+  }
+  // JPEG: walk segments to a Start-Of-Frame marker.
+  if (b[0] === 0xff && b[1] === 0xd8) {
+    var o = 2;
+    while (o + 9 < b.length) {
+      if (b[o] !== 0xff) return null;
+      var marker = b[o + 1];
+      if (marker === 0xd8 || marker === 0x01 ||
+          (marker >= 0xd0 && marker <= 0xd7)) { o += 2; continue; }
+      var len = u16be(o + 2);
+      if (len < 2) return null;
+      var isSof = marker >= 0xc0 && marker <= 0xcf &&
+        marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
+      if (isSof) return { width: u16be(o + 7), height: u16be(o + 5) };
+      o += 2 + len;
+    }
+    return null;
+  }
+  return null;
 }
 
 if (typeof browser !== "undefined" && browser.runtime && browser.runtime.onMessage) {
@@ -214,25 +363,18 @@ if (typeof browser !== "undefined" && browser.runtime && browser.runtime.onMessa
       sendFavicon(pageUrl, cached);
       return;
     }
-    var waiting = inFlight.get(iconUrl);
+    var waiting = inFlight.get(iconUrl) || queued.get(iconUrl);
     if (waiting) {
-      waiting.add(pageUrl);
+      if (waiting.size < MAX_WAITING_PAGES) waiting.add(pageUrl);
       return;
     }
     waiting = new Set([pageUrl]);
-    inFlight.set(iconUrl, waiting);
-    fetchIcon(iconUrl).then(function (png) {
-      inFlight.delete(iconUrl);
-      if (!allowed) {
-        // Dropped because Tor turned on mid-fetch: do not cache, so the icon
-        // can be fetched again when Tor turns off.
-        return;
-      }
-      cachePut(iconUrl, png);
-      waiting.forEach(function (page) { sendFavicon(page, png); });
-    }, function () {
-      inFlight.delete(iconUrl);
-    });
+    if (inFlight.size >= MAX_IN_FLIGHT) {
+      if (queued.size >= MAX_QUEUED) return; // drop excess; re-asked later
+      queued.set(iconUrl, waiting);
+      return;
+    }
+    startIconFetch(iconUrl, waiting);
   });
 }
 
@@ -280,5 +422,8 @@ function isPrivateIpv4(h) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { isPrivateHostName: isPrivateHostName, isPrivateIpv4: isPrivateIpv4 };
+  module.exports = {
+    isPrivateHostName: isPrivateHostName, isPrivateIpv4: isPrivateIpv4,
+    parseImageDimensions: parseImageDimensions
+  };
 }

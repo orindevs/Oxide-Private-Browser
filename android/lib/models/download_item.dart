@@ -1,10 +1,16 @@
 // Downloads manager: the pure logic behind the screen. No platform calls here, so it is unit tested.
 
 /// Filter chips and card icons. The kind comes from the file extension.
-enum DownloadKind { image, video, document, apk, other }
+enum DownloadKind { image, video, audio, document, apk, other }
+
+bool _isOnionUrl(String url) {
+  final host = Uri.tryParse(url)?.host.toLowerCase() ?? '';
+  return host == 'onion' || host.endsWith('.onion');
+}
 
 const _imageExts = {'jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'avif', 'bmp'};
 const _videoExts = {'mp4', 'webm', 'mkv', 'mov', 'avi', 'm4v', '3gp'};
+const _audioExts = {'mp3', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'wav', 'flac'};
 const _documentExts = {
   'pdf',
   'txt',
@@ -77,6 +83,7 @@ DownloadKind downloadKindFor(String fileName) {
   if (ext == 'apk') return DownloadKind.apk;
   if (_imageExts.contains(ext)) return DownloadKind.image;
   if (_videoExts.contains(ext)) return DownloadKind.video;
+  if (_audioExts.contains(ext)) return DownloadKind.audio;
   if (_documentExts.contains(ext)) return DownloadKind.document;
   return DownloadKind.other;
 }
@@ -85,6 +92,7 @@ DownloadKind downloadKindFor(String fileName) {
 String downloadKindIcon(DownloadKind kind) => switch (kind) {
   DownloadKind.image => 'image',
   DownloadKind.video => 'film',
+  DownloadKind.audio => 'music',
   DownloadKind.document => 'file_text',
   DownloadKind.apk => 'package',
   DownloadKind.other => 'file',
@@ -188,10 +196,25 @@ class DownloadItem {
 
   DownloadKind get kind => downloadKindFor(fileName);
 
+  bool get isMedia => kind == DownloadKind.video || kind == DownloadKind.audio;
+
+  DownloadItem copyWith({String? fileName, String? savedUri}) => DownloadItem(
+    fileName: fileName ?? this.fileName,
+    savedUri: savedUri ?? this.savedUri,
+    url: url,
+    viaTor: viaTor,
+    sizeBytes: sizeBytes,
+    completedAtMs: completedAtMs,
+  );
+
   Map<String, dynamic> toJson() => {
     'fileName': fileName,
     'savedUri': savedUri,
-    'url': url,
+    // A Tor download's source address is never persisted in the
+    // library (it would outlive Tor Burn on a normal surface, with
+    // its onion host shown as the source domain). The saved file
+    // itself stays manageable; only the source link is dropped.
+    'url': viaTor ? '' : url,
     'viaTor': viaTor,
     'sizeBytes': sizeBytes,
     'completedAtMs': completedAtMs,
@@ -204,11 +227,15 @@ class DownloadItem {
     if (name is! String || name.isEmpty || uri is! String || uri.isEmpty) {
       return null;
     }
+    final viaTor = m['viaTor'] == true;
+    final rawUrl = m['url'] is String ? m['url'] as String : '';
     return DownloadItem(
       fileName: name,
       savedUri: uri,
-      url: m['url'] is String ? m['url'] as String : '',
-      viaTor: m['viaTor'] == true,
+      // Scrub entries stored before this rule (and any onion source,
+      // however it was recorded) on read.
+      url: viaTor || _isOnionUrl(rawUrl) ? '' : rawUrl,
+      viaTor: viaTor,
       sizeBytes: m['sizeBytes'] is num ? (m['sizeBytes'] as num).toInt() : -1,
       completedAtMs: m['completedAtMs'] is num
           ? (m['completedAtMs'] as num).toInt()
@@ -323,7 +350,14 @@ List<LiveEntry> addLive(List<LiveEntry> live, LiveEntry entry) =>
 String sanitizeDownloadFileName(String raw) {
   var name = raw.replaceAll('\\', '/');
   name = name.substring(name.lastIndexOf('/') + 1);
-  name = name.replaceAll(RegExp(r'[\x00-\x1f\x7f<>:"|?*]'), '');
+  // Bidi/zero-width controls too: U+202E and friends can make a saved
+  // name display with a spoofed extension in file managers.
+  name = name.replaceAll(
+    RegExp(
+      r'[\x00-\x1f\x7f<>:"|?*\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]',
+    ),
+    '',
+  );
   name = name.trim();
   while (name.endsWith('.') || name.endsWith(' ')) {
     name = name.substring(0, name.length - 1);
@@ -475,10 +509,40 @@ int? downloadQueuePosition(List<Map<String, dynamic>> jobs, int jobId) {
   var pos = 0;
   for (final j in sortDownloadQueue(jobs)) {
     final status = j['status'];
-    if (status == 'pending' || status == 'waiting_wifi' || status == 'waiting_connection') {
+    if (status == 'pending' ||
+        status == 'waiting_wifi' ||
+        status == 'waiting_connection') {
       pos++;
       if (_jobInt(j, 'id') == jobId) return pos;
     }
   }
   return null;
+}
+
+/// Builds the new file name for a rename: the user edits the base name,
+/// the original extension is kept (so the file still opens in the same
+/// apps), path separators and control characters are dropped, and an
+/// empty result returns null so the caller can refuse plainly.
+String? renamedDownloadName(String currentName, String typedBase) {
+  var base = typedBase.trim().replaceAll(
+    RegExp(
+      r'[/\\\x00-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]',
+    ),
+    '_',
+  );
+  final ext = downloadExtension(currentName);
+  if (ext.isNotEmpty && base.toLowerCase().endsWith('.$ext')) {
+    base = base.substring(0, base.length - ext.length - 1).trim();
+  }
+  base = base.replaceAll(RegExp(r'\.+\s*$'), '').trim();
+  if (base.isEmpty) return null;
+  if (base.length > 100) base = base.substring(0, 100).trim();
+  return ext.isEmpty ? base : '$base.$ext';
+}
+
+/// Base name shown in the rename dialog (extension kept separately).
+String downloadBaseName(String fileName) {
+  final ext = downloadExtension(fileName);
+  if (ext.isEmpty) return fileName;
+  return fileName.substring(0, fileName.length - ext.length - 1);
 }

@@ -37,7 +37,12 @@ object SitePolicy {
 
     @Volatile
     private var snapshot: JSONObject = JSONObject()
-    private val pending = ConcurrentHashMap<Long, (Boolean) -> Unit>()
+    private class PendingPrompt(val key: String, val callbacks: MutableList<(Boolean) -> Unit>)
+    private val pending = ConcurrentHashMap<Long, PendingPrompt>()
+    private val pendingByKey = ConcurrentHashMap<String, Long>()
+    private val lastDeniedAt = ConcurrentHashMap<String, Long>()
+    private const val MAX_PENDING_PROMPTS = 8
+    private const val DENIAL_SUPPRESS_MS = 30_000L
     private val nextId = AtomicLong(1)
     private val main = Handler(Looper.getMainLooper())
 
@@ -99,8 +104,29 @@ object SitePolicy {
         context: Map<String, Any?> = emptyMap(),
         onAnswer: (Boolean) -> Unit,
     ) {
+        // Coalesce identical host+kinds+tab-kind prompts into one dialog,
+        // cap distinct pending prompts, and briefly suppress re-prompts
+        // after a denial so a page cannot prompt-spam.
+        val key = host.lowercase() + "|" + kinds.sorted().joinToString(",") +
+            "|" + (context["tabKind"] as? String ?: "")
+        val deniedAt = lastDeniedAt[key] ?: 0L
+        if (System.currentTimeMillis() - deniedAt < DENIAL_SUPPRESS_MS) {
+            main.post { onAnswer(false) }
+            return
+        }
+        pendingByKey[key]?.let { existingId ->
+            pending[existingId]?.let { existing ->
+                synchronized(existing.callbacks) { existing.callbacks.add(onAnswer) }
+                return
+            }
+        }
+        if (pending.size >= MAX_PENDING_PROMPTS) {
+            main.post { onAnswer(false) }
+            return
+        }
         val id = nextId.getAndIncrement()
-        pending[id] = onAnswer
+        pending[id] = PendingPrompt(key, mutableListOf(onAnswer))
+        pendingByKey[key] = id
         val sink = promptSink
         if (sink == null) {
             finish(id, false)
@@ -122,7 +148,10 @@ object SitePolicy {
     fun answer(id: Long, allow: Boolean) = finish(id, allow)
 
     private fun finish(id: Long, allow: Boolean) {
-        val cb = pending.remove(id) ?: return
-        main.post { cb(allow) }
+        val prompt = pending.remove(id) ?: return
+        pendingByKey.remove(prompt.key, id)
+        if (!allow) lastDeniedAt[prompt.key] = System.currentTimeMillis()
+        val callbacks = synchronized(prompt.callbacks) { prompt.callbacks.toList() }
+        main.post { callbacks.forEach { it(allow) } }
     }
 }

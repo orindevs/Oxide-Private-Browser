@@ -63,6 +63,7 @@ object ShieldScriptletResources {
         function oxidePrunePath(node, parts) {
           if (!node || typeof node !== 'object' || !parts.length) return;
           var head = parts[0];
+          if (head === '__proto__' || head === 'constructor' || head === 'prototype') return;
           var rest = parts.slice(1);
           if (head === '[]' || head === '[-]') {
             if (Array.isArray(node)) {
@@ -237,6 +238,10 @@ object ShieldScriptletResources {
                   else if (value === 'noopFunc') parsed = function () {};
                   else if (/^-?\d+(\.\d+)?$/.test(String(value))) parsed = Number(value);
                   var parts = String(chain).split('.');
+                  for (var k = 0; k < parts.length; k++) {
+                    if (parts[k] === '__proto__' || parts[k] === 'constructor' ||
+                        parts[k] === 'prototype') return;
+                  }
                   var owner = window;
                   for (var i = 0; i < parts.length - 1; i++) {
                     if (!owner[parts[i]] || typeof owner[parts[i]] !== 'object') {
@@ -312,8 +317,39 @@ object ShieldScriptletResources {
                     val obj = downloaded.optJSONObject(i) ?: continue
                     val name = obj.optString("name")
                     if (name.isEmpty() || name in seen) continue
-                    merged.put(obj)
+                    // A downloaded entry may not claim a built-in (or earlier
+                    // downloaded) name through its aliases either, whatever
+                    // order adblock-rust resolves aliases in.
+                    val aliases = obj.optJSONArray("aliases")
+                    val aliasList = ArrayList<String>()
+                    var aliasCollision = false
+                    if (aliases != null) {
+                        for (j in 0 until aliases.length()) {
+                            val alias = aliases.optString(j)
+                            if (alias.isEmpty() || alias in seen || alias in aliasList) {
+                                aliasCollision = true; break
+                            }
+                            aliasList.add(alias)
+                        }
+                    }
+                    if (aliasCollision) continue
+                    // Rebuild from allowlisted fields only: no downloaded
+                    // permission/kind extras ride into adblock-rust.
+                    val kind = obj.optJSONObject("kind")
+                    val mime = kind?.optString("mime") ?: ""
+                    val content = obj.optString("content")
+                    if (mime !in setOf("application/javascript", "text/css", "text/plain") ||
+                        content.isEmpty() || content.length > 2_000_000
+                    ) continue
+                    merged.put(
+                        JSONObject().put("name", name)
+                            .put("aliases", JSONArray(aliasList))
+                            .put("kind", JSONObject().put("mime", mime))
+                            .put("content", content)
+                    )
                     seen.add(name)
+                    seen.addAll(aliasList)
+                    if (merged.length() >= 512) break
                 }
             } catch (_: Throwable) {
                 // Corrupt download: Oxide's own resources still apply.

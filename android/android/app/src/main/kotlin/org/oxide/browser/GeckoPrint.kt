@@ -21,6 +21,7 @@ import java.util.UUID
  * finishes (or fails), and any left-over files are removed at startup.
  */
 object GeckoPrint {
+    private const val MAX_PDF_BYTES = 100L * 1024 * 1024
     private const val DIR = "print"
     private const val LEGACY_NAME = "oxide_print.pdf"
 
@@ -31,7 +32,19 @@ object GeckoPrint {
         val dir = printDir(context).apply { mkdirs() }
         val file = File(dir, "oxide_print_${UUID.randomUUID()}.pdf")
         try {
-            pdf.use { input -> FileOutputStream(file).use { out -> input.copyTo(out) } }
+            pdf.use { input ->
+                FileOutputStream(file).use { out ->
+                    val buf = ByteArray(64 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        total += n
+                        if (total > MAX_PDF_BYTES) throw java.io.IOException("pdf_too_large")
+                        out.write(buf, 0, n)
+                    }
+                }
+            }
         } catch (t: Throwable) {
             file.delete()
             throw t

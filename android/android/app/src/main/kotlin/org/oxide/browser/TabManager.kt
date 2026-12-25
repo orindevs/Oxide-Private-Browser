@@ -176,6 +176,19 @@ object TabManager {
         return tab.id to kindLabel(tab)
     }
 
+    /** Identity of one tab for request binding: id, kind label, current address. */
+    data class TabInfo(val id: String, val kindLabel: String, val url: String, val isActive: Boolean)
+
+    fun tabInfo(id: String): TabInfo? = tabs[id]?.let { tab ->
+        TabInfo(tab.id, kindLabel(tab), tab.page?.currentAddress()?.ifEmpty { tab.url } ?: tab.url, tab.id == shownId)
+    }
+
+    fun tabInfoForSession(session: GeckoSession): TabInfo? =
+        tabs.values.firstOrNull { it.page?.session === session }?.let { tabInfo(it.id) }
+
+    /** True while any private/Tor tab exists (Burn late-completion guard). */
+    fun hasPrivateOrTorTabs(): Boolean = tabs.values.any { it.kind != Kind.NORMAL }
+
     /** Number of tabs that currently hold a live session. For tests and the debug log. */
     fun liveCount(): Int = tabs.values.count { it.page != null }
 
@@ -251,22 +264,33 @@ object TabManager {
             lastUsed = ++clock,
         )
         tabs[id] = tab
-        val page = ensurePage(tab) ?: run {
+        // deferSessionOpen: Gecko opens the returned popup session itself
+        // and asserts it was unopened; opening it in GeckoPageView init
+        // crashed the app on every new-tab/popup link.
+        val page = ensurePage(tab, deferSessionOpen = true) ?: run {
             tabs.remove(id)
             return null
         }
         val slot = opener.slot
-        emit(
-            mapOf(
-                "type" to "popupTab",
-                "tabId" to id,
-                "openerTabId" to openerId,
-                "kind" to opener.kind.name.lowercase(),
-                "containerSlot" to slot,
-                "url" to uri,
-                "nav" to tab.navSeq,
+        // Tell Dart after a short delay, not synchronously: Gecko must
+        // open the returned session first. If Dart adopted and activated
+        // the tab before that, it would attach an unopened session to the
+        // surface. The native tab already exists and loads meanwhile;
+        // Dart sets the model loading from the event URL on adoption.
+        main.postDelayed({
+            if (tabs[id] !== tab) return@postDelayed
+            emit(
+                mapOf(
+                    "type" to "popupTab",
+                    "tabId" to id,
+                    "openerTabId" to openerId,
+                    "kind" to opener.kind.name.lowercase(),
+                    "containerSlot" to slot,
+                    "url" to uri,
+                    "nav" to tab.navSeq,
+                )
             )
-        )
+        }, POPUP_ADOPT_DELAY_MS)
         DebugLog.add("tab", "popup id=$id type=${opener.kind.name}", persist = opener.kind == Kind.NORMAL)
         return page
     }
@@ -643,7 +667,10 @@ object TabManager {
         tab.page?.setDesktop(on, reload = reload)
     }
 
-    private fun ensurePage(tab: Tab): GeckoPageView? {
+    /** Delay before Dart adopts a popup tab, so Gecko opens its session first. */
+    const val POPUP_ADOPT_DELAY_MS = 350L
+
+    private fun ensurePage(tab: Tab, deferSessionOpen: Boolean = false): GeckoPageView? {
         tab.page?.let { return it }
         val ctx = appContext ?: return null
         val id = tab.id
@@ -656,6 +683,7 @@ object TabManager {
                 slot = tab.slot,
                 routable = tab.routable,
                 ownContextId = tab.contextId,
+                deferSessionOpen = deferSessionOpen,
             ) { event ->
                 // Events from a page that was already replaced, released or closed are dropped.
                 if (tabs[id]?.page === self) onPageEvent(id, event)

@@ -61,9 +61,14 @@
   // removed DOM nodes are not retained.
   var edited = typeof WeakSet !== "undefined" ? new WeakSet() : null;
   var filledByOxide = typeof WeakSet !== "undefined" ? new WeakSet() : null;
+  // Value snapshots at the last trusted edit / Oxide fill (audit
+  // F-bab8364b86): capture is refused if script swapped the credential
+  // after the user typed it, even if the submit itself looks trusted.
+  var trustedValues = typeof WeakMap !== "undefined" ? new WeakMap() : null;
   document.addEventListener("input", function (ev) {
     if (ev.isTrusted && edited && ev.target && ev.target.tagName === "INPUT") {
       edited.add(ev.target);
+      if (trustedValues) trustedValues.set(ev.target, ev.target.value);
     }
   }, true);
 
@@ -115,6 +120,7 @@
     var desc = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value");
     if (desc && desc.set) desc.set.call(el, v); else el.value = v;
     if (filledByOxide) filledByOxide.add(el);
+    if (trustedValues) trustedValues.set(el, el.value);
     el.dispatchEvent(new Event("input", { bubbles: true }));
     el.dispatchEvent(new Event("change", { bubbles: true }));
   }
@@ -231,26 +237,38 @@
   // shows the text and can export this HTML; it never renders it.
   function pageArchive() {
     var clone = document.documentElement.cloneNode(true);
+    // Exported archives are opened as local .html files, so nothing in
+    // them may load, refresh, or run (audit F-b65f9e8904): active and
+    // resource-loading elements go entirely (meta refresh, link/style
+    // external refs, media sources), and attributes are allowlisted --
+    // src/srcset/poster/style/on*/xlink:href/formaction etc. never
+    // survive. Anchor hrefs keep only http(s)/fragment targets.
     var kill = clone.querySelectorAll(
-      "script, iframe, object, embed, form, noscript, template, base, link[rel='import']"
+      "script, iframe, frame, frameset, object, embed, applet, form, " +
+      "noscript, template, base, link, meta, style, title, audio, video, " +
+      "source, track, img, picture, input, button, select, textarea, " +
+      "keygen, portal, fencedframe"
     );
     for (var i = 0; i < kill.length; i++) kill[i].remove();
-    var all = clone.querySelectorAll("*");
+    var keepAttrs = {
+      "class": 1, "id": 1, "lang": 1, "dir": 1, "title": 1, "alt": 1,
+      "colspan": 1, "rowspan": 1, "scope": 1, "datetime": 1,
+      "width": 1, "height": 1, "role": 1, "aria-label": 1
+    };
+    var all = [clone].concat(
+      Array.prototype.slice.call(clone.querySelectorAll("*")));
     for (var j = 0; j < all.length; j++) {
       var el = all[j];
       var attrs = Array.prototype.slice.call(el.attributes || []);
       for (var k = 0; k < attrs.length; k++) {
         var attr = attrs[k];
         var low = attr.name.toLowerCase();
-        if (low.indexOf("on") === 0) el.removeAttribute(attr.name);
-        else if (
-          (low === "href" || low === "src" || low === "action") &&
-          /^\s*javascript:/i.test(attr.value)
-        ) el.removeAttribute(attr.name);
-      }
-      if (el.tagName === "INPUT" || el.tagName === "TEXTAREA") {
-        el.removeAttribute("value");
-        el.textContent = "";
+        if (low === "href" && el.tagName === "A") {
+          var href = String(attr.value || "").trim();
+          if (!/^(https?:|#)/i.test(href)) el.removeAttribute(attr.name);
+        } else if (!keepAttrs[low]) {
+          el.removeAttribute(attr.name);
+        }
       }
     }
     var html = "<!DOCTYPE html>\n" + clone.outerHTML;
@@ -864,6 +882,7 @@
 
   document.addEventListener("submit", function (ev) {
     try {
+      if (!ev.isTrusted) return; // script-dispatched submit: never capture
       var form = ev.target;
       if (!form || !form.querySelectorAll || !form.isConnected) return;
       // A credential must not be captured from a form posting cross-origin:
@@ -886,7 +905,13 @@
       // spam) has neither, even though its submit event is "trusted".
       var pwTouched = (edited && edited.has(pw)) || (filledByOxide && filledByOxide.has(pw));
       if (!pwTouched) return;
+      // The captured value must be the one the user typed / Oxide filled,
+      // not a script-swapped replacement (audit F-bab8364b86).
+      if (trustedValues && trustedValues.has(pw) &&
+          trustedValues.get(pw) !== pw.value) return;
       if (user && !shown(user)) user = null;
+      if (user && trustedValues && trustedValues.has(user) &&
+          trustedValues.get(user) !== user.value) return;
       post({
         type: "submit",
         json: JSON.stringify({

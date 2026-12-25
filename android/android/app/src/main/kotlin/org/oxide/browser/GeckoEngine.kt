@@ -434,16 +434,28 @@ object GeckoEngine {
         appCtx = context.applicationContext
         val ids = mutableListOf("oxide-profile-$profile")
         for (slot in 0 until CONTAINER_SLOTS) {
-            profileContextId(profile, slot)?.let { ids.add(it) }
+            // Every generation, not just the current one: a retired id whose
+            // earlier fire-and-forget clear failed must not survive the wipe.
+            // Ids are deterministic (base, base-g1, …), so enumerate them all.
+            val current = containerGeneration(slot, profile)
+            for (generation in 0..current) {
+                val base = "oxide-profile-$profile-container-$slot"
+                ids.add(if (generation == 0) base else "$base-g$generation")
+            }
         }
-        val prefs = appCtx?.getSharedPreferences("oxide_container_contexts", Context.MODE_PRIVATE)
-        val edit = prefs?.edit()
-        for (slot in 0 until CONTAINER_SLOTS) edit?.remove(generationKey(slot, profile))
-        edit?.commit()
         storageMain.post {
             try {
                 val rt = runtime ?: runtime(context)
+                // clearDataForSessionContext returns void in GeckoView 162:
+                // there is no callback to await, so success means every
+                // generation's clear was issued. The generation records are
+                // removed only after that, so a failed wipe can be retried
+                // and still enumerates the same ids.
                 for (id in ids) rt.storageController.clearDataForSessionContext(id)
+                val prefs = appCtx?.getSharedPreferences("oxide_container_contexts", Context.MODE_PRIVATE)
+                val edit = prefs?.edit()
+                for (slot in 0 until CONTAINER_SLOTS) edit?.remove(generationKey(slot, profile))
+                edit?.commit()
                 report(emptyList())
             } catch (t: Throwable) {
                 report(listOf("gecko_profile:${t.javaClass.simpleName}"))
@@ -499,6 +511,12 @@ private const val OP_TIMEOUT_MS = 15_000L
 /** Bounded wait for save-as-PDF before its Dart future is completed as failed. */
 private const val PDF_TIMEOUT_MS = 60_000L
 
+/** Minimum gap between page-initiated window.print() calls from one tab. */
+private const val PAGE_PRINT_MIN_INTERVAL_MS = 10_000L
+
+/** Permissions whose stored per-host 'allow' must not inherit across contexts. */
+private val SENSITIVE_PERMISSION_KEYS = setOf("camera", "mic", "location", "notifications")
+
 /**
  * One GeckoView page for one tab. Sends page events to Dart through [onEvent]:
  * `start`, `url`, `stop`, `download`, `fullscreen`, `longpress`, `error`.
@@ -515,10 +533,20 @@ class GeckoPageView(
     internal val routable: Boolean = false,
     /** PRIVATE and TOR tabs use private mode in this one context id. TabManager keeps it across page recreations. Null for normal and container tabs. */
     private val ownContextId: String? = null,
+    /**
+     * True only for a popup session handed back to Gecko from
+     * NavigationDelegate.onNewSession: Gecko asserts the returned session
+     * is UNOPENED ("Must use an unopened GeckoSession instance") and opens
+     * it itself. Opening it here first crashed the whole app on every
+     * target=_blank / window.open tap.
+     */
+    private val deferSessionOpen: Boolean = false,
     private val sink: (Map<String, Any?>) -> Unit,
 ) {
 
     private val hostContext: Context = context
+    /** Last page-initiated window.print(), for rate limiting (see the print delegate). */
+    private var lastPagePrintAtMs = 0L
     /** Set by dispose(). A closed or replaced page sends no events, so it cannot change a newer page's state. */
     @Volatile private var disposed = false
     private val onEvent: (Map<String, Any?>) -> Unit = { event -> if (!disposed) sink(event) }
@@ -781,11 +809,38 @@ class GeckoPageView(
     // Web Media Session metadata for the background-audio notification and
     // lock screen (title/artist/album/artwork/position), as Gecko reports it.
     @Volatile private var mediaTitle: String = ""
+    /** Real address of the playing page, captured while it plays.
+     *  Going Home parks the tab and currentUrl becomes the new-tab
+     *  address, so thumbnail-tap restore must use this, not that. */
+    @Volatile private var mediaPageUrl: String = ""
+    fun mediaPageUrl(): String = mediaPageUrl
+    private fun noteMediaPageUrl() {
+        if ((currentUrl.startsWith("http://") || currentUrl.startsWith("https://")) &&
+            !currentUrl.contains("oxide://") && !isOnionAddress(currentUrl)
+        ) {
+            mediaPageUrl = currentUrl
+        }
+    }
+
+    /** True for an .onion address, however this tab reached it. */
+    internal fun isOnionAddress(url: String): Boolean {
+        val host = Uri.parse(url).host?.lowercase()?.trimEnd('.') ?: return false
+        return host == "onion" || host.endsWith(".onion")
+    }
     @Volatile private var mediaArtist: String = ""
     @Volatile private var mediaAlbum: String = ""
     @Volatile private var mediaArtwork: android.graphics.Bitmap? = null
     @Volatile private var mediaDurationSec: Double = 0.0
     @Volatile private var mediaPositionSec: Double = 0.0
+    // When [mediaPositionSec] was reported, and whether playback is
+    // running: sites (YouTube) call setPositionState once at 0:00 and
+    // then rarely or never again, so reading the raw reported position
+    // left Home's progress stuck at 0:00 for the whole track. The live
+    // position is extrapolated from the last report while playing,
+    // exactly as Android's own media session does, and re-based on
+    // every fresh report/seek/pause.
+    @Volatile private var mediaPositionAtMs: Long = 0L
+    @Volatile private var mediaIsPlaying: Boolean = false
     @Volatile private var mediaRate: Double = 1.0
     @Volatile private var mediaFeatures: Long = 0L
     @Volatile private var mediaArtworkGen: Int = 0
@@ -793,6 +848,10 @@ class GeckoPageView(
     /** Standard tab (incl. container), live web page: the only kind that may play in the background. */
     fun backgroundAudioEligible(): Boolean =
         !disposed && !isTor && ownContextId == null &&
+            // A standard tab redirected to an onion address is not
+            // eligible either: its title/host must never reach the
+            // media notification, lock screen or Home Now Playing.
+            !isOnionAddress(currentUrl) &&
             (currentUrl.startsWith("http://") || currentUrl.startsWith("https://"))
 
     /**
@@ -832,10 +891,48 @@ class GeckoPageView(
     fun mediaArtwork(): android.graphics.Bitmap? = mediaArtwork
     fun mediaDurationMs(): Long =
         if (mediaDurationSec.isFinite() && mediaDurationSec > 0) (mediaDurationSec * 1000).toLong() else -1L
-    fun mediaPositionMs(): Long =
-        if (mediaPositionSec.isFinite() && mediaPositionSec >= 0) (mediaPositionSec * 1000).toLong() else -1L
+
+    /** Live position: last reported position plus elapsed playback. */
+    private fun liveMediaPositionSec(): Double {
+        var pos = mediaPositionSec
+        if (!pos.isFinite() || pos < 0) return -1.0
+        if (mediaIsPlaying && mediaPositionAtMs > 0L) {
+            val elapsedSec =
+                (android.os.SystemClock.elapsedRealtime() - mediaPositionAtMs) / 1000.0
+            if (elapsedSec > 0) pos += elapsedSec * mediaRate().toDouble()
+        }
+        val dur = mediaDurationSec
+        if (dur.isFinite() && dur > 0 && pos > dur) pos = dur
+        return pos
+    }
+
+    fun mediaPositionMs(): Long {
+        val pos = liveMediaPositionSec()
+        return if (pos >= 0) (pos * 1000).toLong() else -1L
+    }
+
     fun mediaRate(): Float =
         if (mediaRate.isFinite() && mediaRate > 0) mediaRate.toFloat() else 1f
+
+    /**
+     * Play/pause as Gecko (or a transport action) reports it: pausing
+     * freezes the extrapolated position, resuming re-bases the clock so
+     * the paused gap is never counted as playback.
+     */
+    fun noteMediaPlaying(on: Boolean) {
+        if (on == mediaIsPlaying) {
+            if (on && mediaPositionAtMs == 0L) {
+                mediaPositionAtMs = android.os.SystemClock.elapsedRealtime()
+            }
+            return
+        }
+        if (!on) {
+            val frozen = liveMediaPositionSec()
+            if (frozen >= 0) mediaPositionSec = frozen
+        }
+        mediaIsPlaying = on
+        mediaPositionAtMs = android.os.SystemClock.elapsedRealtime()
+    }
     fun mediaFeatures(): Long = mediaFeatures
 
     /** Transport from the notification/lock screen, via Gecko's media session. */
@@ -845,6 +942,7 @@ class GeckoPageView(
         // Optimistic position: Gecko only reports position on its own
         // schedule, so Home kept showing the stale end (6:12/6:12).
         mediaPositionSec = target / 1000.0
+        mediaPositionAtMs = android.os.SystemClock.elapsedRealtime()
         val ms = geckoMediaSession
         if (ms != null) {
             try { ms.seekTo(target / 1000.0, false) } catch (_: Throwable) { }
@@ -897,6 +995,7 @@ class GeckoPageView(
 
     /** Background audio: play or pause this page's video (from the notification or the media session). */
     fun mediaPlayback(play: Boolean) {
+        noteMediaPlaying(play)
         // Prefer Gecko's media session (works without the content-script port).
         val ms = geckoMediaSession
         if (ms != null) {
@@ -910,10 +1009,16 @@ class GeckoPageView(
         )
     }
 
-    /** Title for the background-audio notification. */
-    fun notificationTitle(): String = mediaTitle.ifBlank { pageTitle.ifBlank { notificationHost() } }
+    /** Dart tab id this page belongs to (Now Playing/notification tap target). */
+    fun tabId(): String = traceTab
 
-    fun notificationHost(): String = Uri.parse(currentUrl).host ?: ""
+    /** Title for the background-audio notification. Blank on an onion page. */
+    fun notificationTitle(): String =
+        if (isOnionAddress(currentUrl)) ""
+        else mediaTitle.ifBlank { pageTitle.ifBlank { notificationHost() } }
+
+    fun notificationHost(): String =
+        if (isOnionAddress(currentUrl)) "" else Uri.parse(currentUrl).host ?: ""
 
     /** Address of the page now shown (tab status and the blocked counter). */
     fun currentAddress(): String = currentUrl
@@ -930,9 +1035,35 @@ class GeckoPageView(
         val cert = info.certificate as? java.security.cert.X509Certificate
         fun commonName(dn: String): String? =
             dn.split(",").map { it.trim() }.firstOrNull { it.startsWith("CN=") }?.substringAfter("=")
+        fun fingerprint(algorithm: String): String? = cert?.let {
+            try {
+                java.security.MessageDigest.getInstance(algorithm).digest(it.encoded)
+                    .joinToString(":") { b -> "%02X".format(b) }
+            } catch (_: Throwable) { null }
+        }
+        fun publicKeyInfo(): String? = cert?.publicKey?.let { key ->
+            val bits = when (key) {
+                is java.security.interfaces.RSAPublicKey -> key.modulus.bitLength()
+                is java.security.interfaces.ECPublicKey -> key.params?.curve?.field?.fieldSize
+                else -> null
+            }
+            if (bits != null) "${key.algorithm} $bits bits" else key.algorithm
+        }
         return mapOf(
             "issuedTo" to cert?.subjectX500Principal?.name?.let { commonName(it) },
             "issuedBy" to cert?.issuerX500Principal?.name?.let { commonName(it) },
+            // Chrome certificate-viewer fields, all read from the real
+            // X509 certificate Gecko negotiated. Anything Gecko does
+            // not expose stays null and the UI says so honestly.
+            "subjectDn" to cert?.subjectX500Principal?.name,
+            "issuerDn" to cert?.issuerX500Principal?.name,
+            "serialNumber" to cert?.serialNumber?.toString(16)?.uppercase(),
+            "version" to cert?.version,
+            "signatureAlgorithm" to cert?.sigAlgName,
+            "publicKey" to publicKeyInfo(),
+            "sha256Fingerprint" to fingerprint("SHA-256"),
+            "sha1Fingerprint" to fingerprint("SHA-1"),
+            "isCa" to (cert?.basicConstraints?.let { it >= 0 } ),
             "validFrom" to cert?.notBefore?.time,
             "validUntil" to cert?.notAfter?.time,
             // DNS names the certificate covers (subject alternative names, type 2).
@@ -1379,6 +1510,9 @@ class GeckoPageView(
              * is refused.
              */
             override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession>? {
+                // A popup must never crash the app: any failure here denies
+                // the popup (null) and the opener page keeps working.
+                return try {
                 val scheme = Uri.parse(uri).scheme?.lowercase() ?: ""
                 if (scheme != "http" && scheme != "https" && uri != "about:blank") return null
                 val page = TabManager.openPopup(traceTab, uri) ?: return null
@@ -1386,7 +1520,11 @@ class GeckoPageView(
                 // the address in the returned session itself, so hold it in the readiness queue
                 // (fail closed) and let the queued load run once Tor is registered and ready.
                 page.holdTorPopupLoad(uri)
-                return GeckoResult.fromValue(page.session)
+                GeckoResult.fromValue(page.session)
+                } catch (t: Throwable) {
+                    DebugLog.add("tab", "popup failed ${t.javaClass.simpleName}", persist = !isolated())
+                    null
+                }
             }
 
             override fun onLocationChange(
@@ -1561,7 +1699,9 @@ class GeckoPageView(
                 geckoMediaSession = ms
             }
             override fun onPlay(s: GeckoSession, ms: GeckoMediaSession) {
+                noteMediaPageUrl()
                 geckoMediaSession = ms
+                noteMediaPlaying(true)
                 if (standard()) {
                     // Arm background play before any hide can race us: session
                     // must not suspend, page must not see document.hidden.
@@ -1570,18 +1710,30 @@ class GeckoPageView(
                 }
             }
             override fun onPause(s: GeckoSession, ms: GeckoMediaSession) {
+                noteMediaPlaying(false)
                 if (standard()) MediaPlayback.setPlaying(this@GeckoPageView, false)
             }
             override fun onStop(s: GeckoSession, ms: GeckoMediaSession) {
+                noteMediaPlaying(false)
                 if (standard()) MediaPlayback.setPlaying(this@GeckoPageView, false)
             }
             override fun onDeactivated(s: GeckoSession, ms: GeckoMediaSession) {
                 if (geckoMediaSession === ms) geckoMediaSession = null
+                noteMediaPlaying(false)
                 if (standard()) MediaPlayback.setPlaying(this@GeckoPageView, false)
             }
             override fun onMetadata(s: GeckoSession, ms: GeckoMediaSession, metadata: GeckoMediaSession.Metadata) {
+                noteMediaPageUrl()
                 if (!standard()) return
-                mediaTitle = metadata.title?.trim().orEmpty()
+                val newTitle = metadata.title?.trim().orEmpty()
+                if (newTitle.isNotBlank() && mediaTitle.isNotBlank() && newTitle != mediaTitle) {
+                    // Next track: the old position/duration describe the
+                    // previous one until its own position report lands.
+                    mediaPositionSec = 0.0
+                    mediaDurationSec = 0.0
+                    mediaPositionAtMs = android.os.SystemClock.elapsedRealtime()
+                }
+                mediaTitle = newTitle
                 mediaArtist = metadata.artist?.trim().orEmpty()
                 mediaAlbum = metadata.album?.trim().orEmpty()
                 if (mediaTitle.isNotBlank()) pageTitle = mediaTitle
@@ -1605,10 +1757,16 @@ class GeckoPageView(
                 s: GeckoSession, ms: GeckoMediaSession,
                 state: GeckoMediaSession.PositionState,
             ) {
+                noteMediaPageUrl()
                 if (!standard()) return
                 mediaDurationSec = state.duration
                 mediaPositionSec = state.position
-                mediaRate = state.playbackRate
+                mediaPositionAtMs = android.os.SystemClock.elapsedRealtime()
+                // A reported rate of 0 while playing would freeze every
+                // progress surface; keep the last sane rate instead.
+                if (state.playbackRate.isFinite() && state.playbackRate > 0) {
+                    mediaRate = state.playbackRate
+                }
                 MediaPlayback.metadataChanged(this@GeckoPageView)
             }
             override fun onFeatures(s: GeckoSession, ms: GeckoMediaSession, features: Long) {
@@ -1783,7 +1941,7 @@ class GeckoPageView(
                 }
                 val host = Uri.parse(perm.uri ?: "").host?.lowercase()?.trimEnd('.') ?: ""
                 val result = GeckoResult<Int>()
-                decide(host, listOf(key)) { allow ->
+                decide(host, listOf(key), perm.uri ?: "") { allow ->
                     result.complete(
                         if (allow) GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW
                         else GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY,
@@ -1822,7 +1980,7 @@ class GeckoPageView(
                     return
                 }
                 val host = Uri.parse(currentUrl).host?.lowercase()?.trimEnd('.') ?: ""
-                decide(host, needs) { allow ->
+                decide(host, needs, currentUrl) { allow ->
                     if (!allow) {
                         callback.reject()
                     } else {
@@ -1860,7 +2018,7 @@ class GeckoPageView(
                 }
                 val videoId = video?.firstOrNull()?.id
                 val audioId = audio?.firstOrNull()?.id
-                decide(host, wanted) { allow ->
+                decide(host, wanted, uri) { allow ->
                     if (allow) callback.grant(videoId, audioId) else callback.reject()
                 }
             }
@@ -1897,14 +2055,21 @@ class GeckoPageView(
                         it.complete(prompt.dismiss())
                     } else {
                         // A PRIVATE or TOR tab never saves a credential. The answer is for this request only.
-                        // The dialog is labelled with the verified origin and tab kind, added by Oxide.
+                        // No verified challenging origin is available here, and
+                        // a cross-origin subresource can trigger this
+                        // prompt, so the top page origin must not be presented as
+                        // the verified requester: label it as the page it appeared
+                        // on and warn that the requester may differ.
                         val origin = originOf(currentUrl)?.trimEnd('/') ?: "Unknown site"
-                        val label = when (tabKindLabel()) {
+                        val page = when (tabKindLabel()) {
                             "tor" -> "$origin (Tor tab)"
                             "private" -> "$origin (private tab)"
                             "container" -> "$origin (container tab)"
                             else -> origin
                         }
+                        val label = "Requested on page: $page\n" +
+                            "The site asking may be different from this page. " +
+                            "Only enter credentials for a site you trust."
                         PagePrompts.auth(prompt, memoryOnly = privateSession() || isolated(), originLabel = label, done = it)
                     }
                 }
@@ -1971,10 +2136,20 @@ class GeckoPageView(
                 }
         }
         ReaderExtension.attach(session) { channel -> reader = channel }
-        session.open(GeckoEngine.runtime(context))
+        // Popup sessions stay unopened: Gecko opens the session returned
+        // from onNewSession itself (see deferSessionOpen).
+        if (!deferSessionOpen) session.open(GeckoEngine.runtime(context))
         // A page that calls window.print() also prints through the same path.
         session.setPrintDelegate(object : GeckoSession.PrintDelegate {
             override fun onPrint(printSession: GeckoSession) {
+                // window.print() from a background tab must not open the print
+                // flow over the foreground tab, and a shown page may not spam
+                // it: at most one page-initiated print per interval. The user's
+                // own Print menu item calls printPage() directly, unaffected.
+                if (!isShownTab()) return
+                val now = System.currentTimeMillis()
+                if (now - lastPagePrintAtMs < PAGE_PRINT_MIN_INTERVAL_MS) return
+                lastPagePrintAtMs = now
                 printPage()
             }
         })
@@ -2115,19 +2290,25 @@ class GeckoPageView(
         "foreground" to isShownTab(),
     )
 
-    /** Approvals the user just gave this host (host|key -> expiry), so the Android runtime-permission
-     * step that follows a media/content approval does not prompt a second time for the same request. */
+    /** Approvals the user just gave this origin in this tab context
+     * (origin|tabKind|key -> expiry), so the Android runtime-permission step
+     * that follows a media/content approval does not prompt a second time for
+     * the same request. Never keyed by host alone: an approval for the https
+     * standard tab must not carry to http, another port, or a private/Tor/
+     * container tab. */
     private val recentApprovals = HashMap<String, Long>()
 
-    private fun noteApproval(host: String, keys: List<String>) {
+    private fun approvalKey(origin: String, key: String) = "$origin|${tabKindLabel()}|$key"
+
+    private fun noteApproval(origin: String, keys: List<String>) {
         val expiry = System.currentTimeMillis() + 120_000L
-        for (key in keys) recentApprovals["$host|$key"] = expiry
+        for (key in keys) recentApprovals[approvalKey(origin, key)] = expiry
     }
 
-    private fun recentlyApproved(host: String, keys: List<String>): Boolean {
+    private fun recentlyApproved(origin: String, keys: List<String>): Boolean {
         val now = System.currentTimeMillis()
         recentApprovals.entries.removeAll { it.value < now }
-        return keys.all { (recentApprovals["$host|$it"] ?: 0L) >= now }
+        return keys.all { (recentApprovals[approvalKey(origin, it)] ?: 0L) >= now }
     }
 
     /**
@@ -2136,19 +2317,35 @@ class GeckoPageView(
      * is not shown is denied without a prompt, so a background/private/Tor page cannot put a
      * permission dialog over the visible tab.
      */
-    private fun decide(host: String, keys: List<String>, onDone: (Boolean) -> Unit) {
+    private fun decide(host: String, keys: List<String>, requestUrl: String, onDone: (Boolean) -> Unit) {
         if (host.isEmpty() || !isShownTab()) {
             onDone(false)
             return
         }
+        // SitePolicy overrides are keyed by host only, so a stored 'allow' must
+        // not silently inherit across scheme, port, profile, container or
+        // private/Tor context for sensitive permissions. It auto-allows only
+        // for a default-port https origin (or an .onion / localhost secure
+        // context) in a standard, uncontained, default-profile tab; anywhere
+        // else the user is asked again. 'block' still blocks everywhere, and
+        // non-sensitive keys (autoplay, drm) keep the stored value.
+        val origin = originOf(requestUrl)?.trimEnd('/') ?: ""
+        val requestUri = Uri.parse(requestUrl)
+        val scheme = requestUri.scheme?.lowercase()
+        val secureOrigin = scheme == "https" && (requestUri.port == -1 || requestUri.port == 443) ||
+            host.endsWith(".onion") || host == "localhost"
+        val standardContext = !isTor && !privateSession() && !isolated() &&
+            slot == null && containerId == null && ownContextId == null
+        val sensitive = keys.any { it in SENSITIVE_PERMISSION_KEYS }
+        val storedAllowTrusted = !sensitive || (secureOrigin && standardContext)
         // A per-site 'spoof' location is answered by the page script, so the engine refuses it here.
         val values = keys.map { SitePolicy.value(host, it).let { v -> if (v == "spoof") "block" else v } }
         when {
             values.any { it == "block" } -> onDone(false)
-            values.all { it == "allow" } -> onDone(true)
-            recentlyApproved(host, keys) -> onDone(true)
-            else -> SitePolicy.prompt(host, keys, promptContext()) { allow ->
-                if (allow) noteApproval(host, keys)
+            values.all { it == "allow" } && storedAllowTrusted -> onDone(true)
+            origin.isNotEmpty() && recentlyApproved(origin, keys) -> onDone(true)
+            else -> SitePolicy.prompt(host, keys, promptContext() + ("origin" to origin)) { allow ->
+                if (allow && origin.isNotEmpty()) noteApproval(origin, keys)
                 onDone(allow)
             }
         }
@@ -2252,9 +2449,20 @@ class GeckoPageView(
         }
         if (scheme == "data") {
             // A top-level data:text/html page is a classic phishing surface. Other data types
-            // (an image or text the user opened) still load.
-            val mediaType = target.substringAfter("data:", "").substringBefore(';').substringBefore(',').lowercase()
-            val htmlLike = mediaType == "text/html" || mediaType == "application/xhtml+xml"
+            // (an image or text the user opened) still load. The media type is
+            // canonicalised first (trimmed, whitespace/control characters and
+            // percent-escapes removed), so "data: text/html" or an SVG document
+            // cannot slip past; an empty type is denied too, as Gecko may sniff
+            // the body as HTML.
+            val rawType = target.substringAfter("data:", "")
+                .substringBefore(';').substringBefore(',')
+            val mediaType = rawType.lowercase()
+                .replace("%2f", "/").replace("%3b", ";").replace("%2c", ",")
+                .substringBefore(';').substringBefore(',')
+                .filter { it > ' ' && it != '\u007f' }
+            val htmlLike = mediaType.isEmpty() || mediaType in setOf(
+                "text/html", "application/xhtml+xml", "image/svg+xml",
+            )
             return GeckoResult.fromValue(if (htmlLike) AllowOrDeny.DENY else AllowOrDeny.ALLOW)
         }
         if (isTor || privateSession() || TorRouteExtension.isTorActive() || OxideNativeFlags.blockDeepLinks) {
@@ -2469,7 +2677,9 @@ class GeckoPageView(
     internal fun holdTorPopupLoad(uri: String) {
         if (!isTor || uri == "about:blank") return
         if (torRegistered && TorRouteExtension.isReady()) return
-        session.stop()
+        // The popup session may not be opened by Gecko yet; stop() on an
+        // unopened session must never crash the app.
+        runCatching { session.stop() }
         pendingUrl = uri
         TorRouteExtension.whenReady(this) { flushPendingLoad() }
     }
@@ -2770,7 +2980,7 @@ class GeckoSurface(context: Context) : PlatformView {
      * without this the destroyed background surface left a black screen
      * even though every tab and session was still alive. No reload.
      */
-    fun resume(focused: Boolean) {
+    fun resume(focused: Boolean, force: Boolean = false) {
         if (isDisposed) return
         this.focused = focused
         val page = current ?: return
@@ -2789,7 +2999,7 @@ class GeckoSurface(context: Context) : PlatformView {
         // down the surface that is trying to paint. One staged run per
         // return is enough.
         val now = android.os.SystemClock.uptimeMillis()
-        if (now - lastResumeAtMs < 900L) return
+        if (!force && now - lastResumeAtMs < 900L) return
         lastResumeAtMs = now
         val generation = ++resumeGeneration
         // Tighter stages than the first fix (0/400/1200): the surface

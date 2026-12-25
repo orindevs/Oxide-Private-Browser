@@ -37,6 +37,9 @@ object BurnManager {
     /** Legacy wipe budget: far under [WIPE_TIMEOUT_MS], so a stuck legacy callback cannot hold a Burn hostage. */
     private const val LEGACY_TIMEOUT_MS = 8_000L
     private val main = Handler(Looper.getMainLooper())
+    /** Bumped per burn; a late/timed-out completion from an older burn
+     *  must not stop Tor or the notice for a newer private/Tor session. */
+    private val burnGeneration = java.util.concurrent.atomic.AtomicLong(0)
 
     fun burnOnExitEnabled(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_BURN_ON_EXIT, true)
@@ -165,6 +168,8 @@ object BurnManager {
     fun wipeWebData(context: Context, done: (List<String>) -> Unit = {}) = wipeAllOnExit(context, done)
 
     private fun wipeAllOnExit(context: Context, done: (List<String>) -> Unit) {
+        // Diagnostic logs are a browsing trace; Burn clears them.
+        runCatching { DebugLog.clear() }
         val errors = ArrayList<String>()
         TabManager.closeTabs({ it.kind != TabManager.Kind.NORMAL }, listOf(TabManager.PRIVATE_CONTEXT_ID)) { closeErrors ->
             errors.addAll(closeErrors)
@@ -206,6 +211,7 @@ object BurnManager {
     var onFinished: ((Map<String, Any?>) -> Unit)? = null
 
     fun burnAll(context: Context, tor: TorProxyManager?, done: (Map<String, Any?>) -> Unit) {
+        runCatching { DebugLog.clear() }
         val errors = ArrayList<String>()
         // The shared PRIVATE context is always cleared, even if the tab list was lost (for example after a restart).
         TabManager.closeTabs({ it.kind != TabManager.Kind.NORMAL }, listOf(TabManager.PRIVATE_CONTEXT_ID)) { closeErrors ->
@@ -243,10 +249,16 @@ object BurnManager {
         // at most WIPE_TIMEOUT_MS after the start; the tabs themselves are
         // already closed synchronously inside closeTabs, and a late wipe
         // completion after a timeout is ignored here (the wipe still ran).
+        runCatching { DebugLog.clear() }
+        val generation = burnGeneration.incrementAndGet()
         val report = withTimeout { closeErrors ->
             main.post {
-                (tor ?: TorProxyManager.live)?.stop()
-                BurnForegroundService.stop(context)
+                // A newer burn, or private/Tor tabs opened after this burn
+                // started, own Tor and the notice now: do not stop either.
+                if (generation == burnGeneration.get() && !TabManager.hasPrivateOrTorTabs()) {
+                    (tor ?: TorProxyManager.live)?.stop()
+                    BurnForegroundService.stop(context)
+                }
                 val result = mapOf("ok" to closeErrors.isEmpty(), "errors" to closeErrors)
                 done(result)
                 onFinished?.invoke(result)

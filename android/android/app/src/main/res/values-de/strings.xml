@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_channel_name">App-Updates</string>
+    <string name="update_available_title">Oxide-Update verfügbar</string>
+    <string name="update_available_body">Eine neuere Version von Oxide ist bei Google Play bereit. Tippen Sie, um zu aktualisieren.</string>
+    <string name="update_downloaded_title">Oxide-Update heruntergeladen</string>
+    <string name="update_downloaded_body">Tippen Sie, um Oxide neu zu starten und die Installation abzuschließen.</string>
+</resources>

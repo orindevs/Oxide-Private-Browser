@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_channel_name">Обновления приложения</string>
+    <string name="update_available_title">Доступно обновление Oxide</string>
+    <string name="update_available_body">В Google Play готова новая версия Oxide. Нажмите, чтобы обновить.</string>
+    <string name="update_downloaded_title">Обновление Oxide загружено</string>
+    <string name="update_downloaded_body">Нажмите, чтобы перезапустить Oxide и завершить установку обновления.</string>
+</resources>

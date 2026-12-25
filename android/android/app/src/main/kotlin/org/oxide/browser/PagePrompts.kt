@@ -42,10 +42,26 @@ object PagePrompts {
     }
 
     /** Builds a dialog whose dismissal runs [onCancel] exactly once. Returns the dialog so callers can keep it. */
+    // Page-supplied text is capped and always subordinate to a
+    // browser-added heading, so a page (incl. a cross-origin frame)
+    // cannot present its text as a system/browser prompt. Callers that
+    // know the requesting origin pass it as [originLabel] (auth does);
+    // alert/button/text/choice callers in GeckoEngine should do the same.
+    private fun pageDialog(
+        a: Activity, title: String?, message: String?, originLabel: String?,
+        onCancel: () -> Unit,
+    ): AlertDialog.Builder {
+        val heading = originLabel?.takeIf { it.isNotBlank() }
+            ?: "Website dialog — the text below comes from the page, not Oxide"
+        val body = listOf(title?.take(200), message?.take(1000))
+            .filter { !it.isNullOrBlank() }.joinToString("\n\n")
+        return dialog(a, heading.take(200), body.ifEmpty { null }, onCancel)
+    }
+
     private fun dialog(a: Activity, title: String?, message: String?, onCancel: () -> Unit): AlertDialog.Builder {
         val builder = AlertDialog.Builder(a)
-        title?.takeIf { it.isNotEmpty() }?.let { builder.setTitle(it) }
-        message?.takeIf { it.isNotEmpty() }?.let { builder.setMessage(it) }
+        title?.takeIf { it.isNotEmpty() }?.let { builder.setTitle(it.take(300)) }
+        message?.takeIf { it.isNotEmpty() }?.let { builder.setMessage(it.take(2000)) }
         builder.setOnCancelListener { onCancel() }
         return builder
     }
@@ -100,20 +116,20 @@ object PagePrompts {
         cancelPendingFile()
     }
 
-    fun alert(prompt: GeckoSession.PromptDelegate.AlertPrompt, done: GeckoResult<GeckoSession.PromptDelegate.PromptResponse>) {
+    fun alert(prompt: GeckoSession.PromptDelegate.AlertPrompt, done: GeckoResult<GeckoSession.PromptDelegate.PromptResponse>, originLabel: String? = null) {
         val once = Once { done.complete(prompt.dismiss()) }
         withActivity({ a ->
-            val d = dialog(a, prompt.title, prompt.message) { once.run() }
+            val d = pageDialog(a, prompt.title, prompt.message, originLabel) { once.run() }
                 .setPositiveButton("OK") { _, _ -> once.run { done.complete(prompt.dismiss()) } }
                 .create()
             showOne(d, once)
         }, { once.run() })
     }
 
-    fun button(prompt: GeckoSession.PromptDelegate.ButtonPrompt, done: GeckoResult<GeckoSession.PromptDelegate.PromptResponse>) {
+    fun button(prompt: GeckoSession.PromptDelegate.ButtonPrompt, done: GeckoResult<GeckoSession.PromptDelegate.PromptResponse>, originLabel: String? = null) {
         val once = Once { done.complete(prompt.dismiss()) }
         withActivity({ a ->
-            val d = dialog(a, prompt.title, prompt.message) { once.run() }
+            val d = pageDialog(a, prompt.title, prompt.message, originLabel) { once.run() }
                 .setPositiveButton("OK") { _, _ ->
                     once.run { done.complete(prompt.confirm(GeckoSession.PromptDelegate.ButtonPrompt.Type.POSITIVE)) }
                 }
@@ -125,7 +141,7 @@ object PagePrompts {
         }, { once.run() })
     }
 
-    fun text(prompt: GeckoSession.PromptDelegate.TextPrompt, done: GeckoResult<GeckoSession.PromptDelegate.PromptResponse>) {
+    fun text(prompt: GeckoSession.PromptDelegate.TextPrompt, done: GeckoResult<GeckoSession.PromptDelegate.PromptResponse>, originLabel: String? = null) {
         val once = Once { done.complete(prompt.dismiss()) }
         withActivity({ a ->
             val field = EditText(a).apply {
@@ -133,7 +149,7 @@ object PagePrompts {
                 setText(prompt.defaultValue ?: "")
             }
             val container = LinearLayout(a).apply { setPadding(48, 16, 48, 0); addView(field) }
-            val d = dialog(a, prompt.title, prompt.message) { once.run() }
+            val d = pageDialog(a, prompt.title, prompt.message, originLabel) { once.run() }
                 .setView(container)
                 .setPositiveButton("OK") { _, _ ->
                     once.run { done.complete(prompt.confirm(field.text.toString())) }
@@ -144,12 +160,12 @@ object PagePrompts {
         }, { once.run() })
     }
 
-    fun choice(prompt: GeckoSession.PromptDelegate.ChoicePrompt, done: GeckoResult<GeckoSession.PromptDelegate.PromptResponse>) {
+    fun choice(prompt: GeckoSession.PromptDelegate.ChoicePrompt, done: GeckoResult<GeckoSession.PromptDelegate.PromptResponse>, originLabel: String? = null) {
         val once = Once { done.complete(prompt.dismiss()) }
         withActivity({ a ->
             val choices = prompt.choices.orEmpty()
-            val labels = choices.map { it.label ?: "" }.toTypedArray()
-            val builder = dialog(a, prompt.title, prompt.message) { once.run() }
+            val labels = choices.take(100).map { (it.label ?: "").take(200) }.toTypedArray()
+            val builder = pageDialog(a, prompt.title, prompt.message, originLabel) { once.run() }
             if (prompt.type == GeckoSession.PromptDelegate.ChoicePrompt.Type.MULTIPLE) {
                 val checked = BooleanArray(choices.size) { choices[it].selected }
                 builder.setMultiChoiceItems(labels, checked) { _, i, on -> checked[i] = on }
@@ -350,8 +366,8 @@ object PagePrompts {
         ExternalLaunch.cancelOne()
         if (resultCode == Activity.RESULT_OK && pending.prompt.type == GeckoSession.PromptDelegate.FilePrompt.Type.FOLDER) {
             val treeUri = data?.data
-            val grantFlags = (data?.flags ?: 0) and
-                (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            // Read only: a folder upload never needs a retained write grant.
+            val grantFlags = (data?.flags ?: 0) and Intent.FLAG_GRANT_READ_URI_PERMISSION
             if (treeUri != null && grantFlags != 0) {
                 runCatching { context.contentResolver.takePersistableUriPermission(treeUri, grantFlags) }
             }

@@ -23,6 +23,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.WindowManager
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.browser.customtabs.CustomTabsIntent
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -52,6 +53,10 @@ class MainActivity : FlutterFragmentActivity() {
         )
         /** Add to Home screen shortcut extra: the pinned https address. */
         const val EXTRA_PINNED_URL = "oxide_pinned_url"
+        /** Media notification tap: Dart tab id of the playing tab to open. */
+        const val EXTRA_OPEN_MEDIA_TAB = "oxide_open_media_tab"
+        /** Play update notification tap: "start" or "complete" (PlayUpdateManager). */
+        const val EXTRA_PLAY_UPDATE_ACTION = "oxide_play_update_action"
         /** BOOT_DEBUG (temporary): Dart boot log lines and the first-frame signal. Remove before release. */
         const val BOOT_CHANNEL = "org.oxide.browser/boot"
         /**
@@ -75,6 +80,24 @@ class MainActivity : FlutterFragmentActivity() {
 
         @Volatile
         private var pendingPickResultHolder: MethodChannel.Result? = null
+
+        /** Mode ("tree"/"create"/"open") of the pending pick, so onActivityResult
+         * can take only the grants that mode needs. */
+        @Volatile
+        private var pendingPickModeHolder: String? = null
+
+        /**
+         * URIs the system picker actually returned in this process, with the
+         * access the pick granted (uri -> (writeAllowed, expiryMs)). This is the
+         * provenance readTextFromUri/writeTextToUri check: Dart-supplied URIs
+         * that were never picked (or persisted, see isGrantedTextUri) are refused.
+         * Bounded and expiring; guarded by itself.
+         */
+        private val pickerGrantedUris = LinkedHashMap<String, Pair<Boolean, Long>>()
+        private const val PICKER_GRANT_TTL_MS = 60L * 60 * 1000
+        private const val MAX_PICKER_GRANTS = 32
+        /** External VIEW URLs longer than this are refused, like the other capture paths. */
+        private const val MAX_EXTERNAL_URL_CHARS = 8192
 
         /**
          * Second launch in a live process (radical simplification).
@@ -132,6 +155,12 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     private val main = Handler(Looper.getMainLooper())
+
+    /** Play flexible-update consent dialog result (PlayUpdateManager). */
+    private val playUpdateLauncher =
+        registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+            PlayUpdateManager.onFlowResult(result.resultCode)
+        }
     private var shieldSink: EventChannel.EventSink? = null
     private var torSink: EventChannel.EventSink? = null
     // The pending pickDestination result lives in the companion object, so an activity recreation
@@ -152,6 +181,28 @@ class MainActivity : FlutterFragmentActivity() {
      * bitmap identity so the 2s Home poll does not re-encode. */
     private var homeArtworkSource: android.graphics.Bitmap? = null
     private var homeArtworkBytes: ByteArray? = null
+
+    /** Small JPEG for a history thumbnail; null when no artwork. */
+    private fun artworkBytes(source: android.graphics.Bitmap?): ByteArray? {
+        val bmp = source ?: return null
+        val scaled = if (bmp.width > 160 || bmp.height > 160) {
+            val scale = 160f / maxOf(bmp.width, bmp.height)
+            android.graphics.Bitmap.createScaledBitmap(
+                bmp,
+                maxOf(1, (bmp.width * scale).toInt()),
+                maxOf(1, (bmp.height * scale).toInt()),
+                true,
+            )
+        } else {
+            bmp
+        }
+        val out = java.io.ByteArrayOutputStream()
+        return if (scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 75, out)) {
+            out.toByteArray()
+        } else {
+            null
+        }
+    }
 
     private fun homeMediaArtworkBytes(): ByteArray? {
         val bmp = MediaPlayback.artwork() ?: return null
@@ -204,10 +255,18 @@ class MainActivity : FlutterFragmentActivity() {
      * recreation does not lose them. Dart pulls one at a time with takeExternalLink and friends.
      */
     private val pendingExternalUrls = ArrayDeque<String>()
-    /** Add to Home screen taps: https addresses that must open in a standard tab. */
+    /**
+     * Legacy queue for Add to Home screen taps saved by an older build. The
+     * pinned-shortcut extra cannot be authenticated (any app can send it to
+     * the exported activity), so pinned URLs now go through the normal
+     * external-link policy in [pendingExternalUrls] instead of forcing a
+     * standard tab; anything restored into this queue is moved there too.
+     */
     private val pendingPinnedUrls = ArrayDeque<String>()
     private val pendingWebSearches = ArrayDeque<String>()
     private val pendingShortcuts = ArrayDeque<String>()
+    /** Media notification taps: playing tab ids Dart should select as-is. */
+    private val pendingMediaTabs = ArrayDeque<String>()
     /** When the last burn shortcut was accepted, for coalescing (elapsedRealtime). */
     private var lastBurnShortcutAtMs = -BURN_SHORTCUT_COALESCE_MS
     /** True once the launching intent was captured, so recreation never captures it a second time. */
@@ -291,16 +350,24 @@ class MainActivity : FlutterFragmentActivity() {
         // is the truth, so a handled link is never reopened and an unhandled one is never lost.
         if (savedInstanceState != null) {
             externalIntentCaptured = savedInstanceState.getBoolean("external_captured", false)
-            savedInstanceState.getStringArrayList("pending_urls")?.let { pendingExternalUrls.addAll(it) }
-            savedInstanceState.getStringArrayList("pending_pinned_urls")?.let { pendingPinnedUrls.addAll(it) }
+            savedInstanceState.getStringArrayList("pending_urls")?.let { urls ->
+                pendingExternalUrls.addAll(urls.filter { it.length <= MAX_EXTERNAL_URL_CHARS })
+            }
+            // Legacy pinned queue: route through the external-link policy (see above).
+            savedInstanceState.getStringArrayList("pending_pinned_urls")?.let { urls ->
+                pendingExternalUrls.addAll(urls.filter { it.length <= 2048 })
+            }
             savedInstanceState.getStringArrayList("pending_searches")?.let { pendingWebSearches.addAll(it) }
             savedInstanceState.getStringArrayList("pending_shortcuts")?.let { pendingShortcuts.addAll(it) }
+            savedInstanceState.getStringArrayList("pending_media_tabs")?.let { pendingMediaTabs.addAll(it) }
         }
         if (!externalIntentCaptured) {
             externalIntentCaptured = true
             captureExternalLink(intent)
             captureSharedText(intent)
             captureWebSearch(intent)
+            captureMediaTab(intent)
+            capturePlayUpdateAction(intent)
         }
         SitePolicy.load(applicationContext)
         CnameResolver.updateServers(applicationContext)
@@ -341,6 +408,7 @@ class MainActivity : FlutterFragmentActivity() {
         outState.putStringArrayList("pending_pinned_urls", ArrayList(pendingPinnedUrls))
         outState.putStringArrayList("pending_searches", ArrayList(pendingWebSearches))
         outState.putStringArrayList("pending_shortcuts", ArrayList(pendingShortcuts))
+        outState.putStringArrayList("pending_media_tabs", ArrayList(pendingMediaTabs))
     }
 
     // Trim only at RUNNING_CRITICAL and at BACKGROUND or above. Never at UI_HIDDEN.
@@ -429,6 +497,7 @@ class MainActivity : FlutterFragmentActivity() {
             RuntimePermissions.cancelAll()
             pendingPickResult?.let { pending ->
                 pendingPickResult = null
+                pendingPickModeHolder = null
                 pending.success(mapOf("ok" to false, "reason" to "cancelled"))
             }
         }
@@ -467,6 +536,38 @@ class MainActivity : FlutterFragmentActivity() {
         captureExternalLink(intent)
         captureSharedText(intent)
         captureWebSearch(intent)
+        captureMediaTab(intent)
+        if (capturePlayUpdateAction(intent)) {
+            platformChannel?.invokeMethod("playUpdateNotification", null)
+        }
+    }
+
+    /**
+     * Play update notification tap: remember "start"/"complete" for Dart
+     * (cold start: the startup check reads it; warm start: the
+     * playUpdateNotification signal above). Only those two values are
+     * accepted, and they only ever trigger a Play update check/flow.
+     */
+    private fun capturePlayUpdateAction(intent: Intent?): Boolean {
+        val action = intent?.getStringExtra(EXTRA_PLAY_UPDATE_ACTION) ?: return false
+        intent.removeExtra(EXTRA_PLAY_UPDATE_ACTION)
+        if (action != "start" && action != "complete") return false
+        PlayUpdateManager.pendingAction = action
+        return true
+    }
+
+    /**
+     * Media notification/thumbnail tap: queue the playing tab's id so
+     * Dart selects that exact existing tab — no new tab, no navigation,
+     * no reload. The extra is untrusted, so Dart re-checks that the id
+     * is an existing standard tab before selecting it.
+     */
+    private fun captureMediaTab(intent: Intent?) {
+        val tabId = intent?.getStringExtra(EXTRA_OPEN_MEDIA_TAB)?.trim() ?: return
+        intent.removeExtra(EXTRA_OPEN_MEDIA_TAB)
+        if (tabId.isEmpty() || tabId.length > 128) return
+        enqueuePending(pendingMediaTabs, tabId)
+        platformChannel?.invokeMethod("openMediaTab", null)
     }
 
     /** Handles Android WEB_SEARCH intents by routing the query text as a search shortcut/URL. */
@@ -497,9 +598,10 @@ class MainActivity : FlutterFragmentActivity() {
      * Pins a Home-screen shortcut (Add to Home screen) via
      * [android.content.pm.ShortcutManager.requestPinShortcut] (API 26+, our
      * minSdk). https only, real host, never .onion. The shortcut intent is an
-     * explicit ACTION_VIEW to this activity carrying EXTRA_PINNED_URL, so
-     * tapping it opens the page in a standard tab (not the external-link
-     * tab kind) on both cold and warm starts. The id is a hash of the address, so pinning the same page again
+     * explicit ACTION_VIEW to this activity carrying EXTRA_PINNED_URL. The
+     * extra cannot be authenticated, so a tap is routed through the normal
+     * external-link tab-kind policy on both cold and warm starts. The id is a
+     * hash of the address, so pinning the same page again
      * updates its shortcut instead of piling up copies. Nothing is stored by
      * Oxide itself; the launcher owns the shortcut.
      */
@@ -565,7 +667,11 @@ class MainActivity : FlutterFragmentActivity() {
         // Add to Home screen tap. Checked before the action/data so a
         // launcher that delivers the shortcut as a plain launch (data
         // dropped) still opens the site. https + real host + never .onion,
-        // re-checked here because extras are untrusted input.
+        // re-checked here because extras are untrusted input. There is no
+        // sender authentication for launcher shortcuts — any app can spoof
+        // this extra to the exported activity — so the URL is queued as a
+        // normal external link and Dart's external-link tab-kind policy
+        // applies, instead of forcing a history-recording standard tab.
         val pinned = intent.getStringExtra(EXTRA_PINNED_URL)
         if (pinned != null) {
             val pinnedUri = runCatching { Uri.parse(pinned) }.getOrNull()
@@ -575,7 +681,7 @@ class MainActivity : FlutterFragmentActivity() {
                 pinnedHost.isNotEmpty() && !pinnedHost.endsWith(".onion") &&
                 pinned.length <= 2048
             ) {
-                enqueuePending(pendingPinnedUrls, pinned)
+                enqueuePending(pendingExternalUrls, pinned)
                 intent.removeExtra(EXTRA_PINNED_URL)
                 intent.action = Intent.ACTION_MAIN
                 intent.data = null
@@ -591,7 +697,12 @@ class MainActivity : FlutterFragmentActivity() {
             return
         }
         if (scheme != "http" && scheme != "https") return
-        enqueuePending(pendingExternalUrls, uri.toString())
+        // Length cap, matching the pinned/shared/search paths: queued URLs are
+        // persisted in instance state, so an unbounded one risks an oversized
+        // bundle (TransactionTooLargeException) on save.
+        val url = uri.toString()
+        if (url.length > MAX_EXTERNAL_URL_CHARS) return
+        enqueuePending(pendingExternalUrls, url)
         // Consume the intent so a later recreation does not handle it again.
         intent.action = Intent.ACTION_MAIN
         platformChannel?.invokeMethod("externalLink", null)
@@ -655,26 +766,72 @@ class MainActivity : FlutterFragmentActivity() {
         ExternalLaunch.cancelOne()
         val pending = pendingPickResult ?: return
         pendingPickResult = null
+        val mode = pendingPickModeHolder
+        pendingPickModeHolder = null
         val uri = data?.data
         if (resultCode != RESULT_OK || uri == null) {
             pending.success(mapOf("ok" to false, "reason" to "cancelled"))
             return
         }
-        // Persist the grant so library actions (open/hash/delete) survive a restart. Only the
-        // read/write bits actually offered are taken, and only when the result offers a
-        // persistable grant at all; failure is logged (flags only, never the URI) and reported
-        // to Dart as persisted=false instead of being silently swallowed.
+        // Least privilege per mode: "open" (import) only reads, so no write or
+        // persistable grant is taken for it — the app must not retain write
+        // access to a document the user only picked to import. "tree"/"create"
+        // persist the grant so library actions (open/hash/delete) survive a
+        // restart. Only the read/write bits actually offered are taken, and
+        // only when the result offers a persistable grant at all; failure is
+        // logged (flags only, never the URI) and reported to Dart as
+        // persisted=false instead of being silently swallowed.
         val offered = data?.flags ?: 0
-        val flags = offered and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        val flags = if (mode == "open") 0 else offered and
+            (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         val persisted = if (flags != 0 && offered and Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION != 0) {
             runCatching { contentResolver.takePersistableUriPermission(uri, flags) }.isSuccess
         } else {
             false
         }
-        if (!persisted) {
+        if (!persisted && mode != "open") {
             DebugLog.add("saf", "persistable URI grant not taken (offeredFlags=$offered); access may not survive restart")
         }
+        // Provenance for readTextFromUri/writeTextToUri: this URI came from
+        // the picker, with write access only for create/tree picks.
+        recordPickerGrant(uri, writeAllowed = mode != "open")
         pending.success(mapOf("ok" to true, "uri" to uri.toString(), "persisted" to persisted))
+    }
+
+    /** Records a picker-returned URI as provenance for the text read/write handlers. */
+    private fun recordPickerGrant(uri: Uri, writeAllowed: Boolean) {
+        synchronized(pickerGrantedUris) {
+            val now = System.currentTimeMillis()
+            pickerGrantedUris.entries.removeAll { it.value.second < now }
+            pickerGrantedUris.remove(uri.toString())
+            pickerGrantedUris[uri.toString()] = writeAllowed to (now + PICKER_GRANT_TTL_MS)
+            while (pickerGrantedUris.size > MAX_PICKER_GRANTS) {
+                pickerGrantedUris.remove(pickerGrantedUris.keys.first())
+            }
+        }
+    }
+
+    /**
+     * True when [uri] may be read (or, with [write], overwritten) as text:
+     * content:// only (never file://, so app-private storage is unreachable),
+     * and either the picker returned it in this process with enough access,
+     * or a persisted SAF grant covers it. Anything else — a poisoned import
+     * or settings entry naming an arbitrary URI — is refused.
+     */
+    private fun isGrantedTextUri(uri: Uri, write: Boolean): Boolean {
+        if (uri.scheme != "content") return false
+        val now = System.currentTimeMillis()
+        synchronized(pickerGrantedUris) {
+            pickerGrantedUris.entries.removeAll { it.value.second < now }
+            val grant = pickerGrantedUris[uri.toString()]
+            if (grant != null && (!write || grant.first)) return true
+        }
+        return runCatching {
+            contentResolver.persistedUriPermissions.any { grant ->
+                (if (write) grant.isWritePermission else grant.isReadPermission) &&
+                    (uri == grant.uri || uri.toString().startsWith(grant.uri.toString() + "/"))
+            }
+        }.getOrDefault(false)
     }
 
     // The live manager is published so the Burn service can stop the same Tor.
@@ -714,6 +871,14 @@ class MainActivity : FlutterFragmentActivity() {
         // Daily filter-list auto-update (opt-out in Shield settings, default
         // on). KEEP policy: this never resets the 24 h period.
         FilterUpdateWorker.scheduleFromPrefs(applicationContext)
+        // Daily Google Play update check (opt-out in About > Updates,
+        // default on). Dart mirrors the toggle/language via
+        // setNativeConfig; scheduling here covers a process Dart has
+        // not pushed settings in yet.
+        PlayUpdateManager.configure(applicationContext, null, null)
+        PlayUpdateManager.onInstallState = { state ->
+            main.post { platformChannel?.invokeMethod("playUpdateState", state) }
+        }
         shieldEngine.onBlocked = { event ->
             main.post { shieldSink?.success(event) }
         }
@@ -781,7 +946,14 @@ class MainActivity : FlutterFragmentActivity() {
     // App-icon variants -> launcher activity-alias class names.
     // Manifest defaults: LauncherEmber enabled, the mono aliases disabled,
     // so COMPONENT_ENABLED_STATE_DEFAULT means "on" only for ember.
+    private fun pendingAppIcon(): String? =
+        getSharedPreferences("app_icon", MODE_PRIVATE).getString("pending_variant", null)
+            ?.takeIf { it in APP_ICON_ALIASES }
+
     private fun currentAppIcon(): String {
+        // A picked icon whose old alias is not disabled yet (deferred to
+        // background, below) is still the user's chosen icon.
+        pendingAppIcon()?.let { return it }
         for ((variant, alias) in APP_ICON_ALIASES) {
             val state = packageManager.getComponentEnabledSetting(
                 ComponentName(packageName, alias),
@@ -817,16 +989,21 @@ class MainActivity : FlutterFragmentActivity() {
                 if (variant == null || variant !in APP_ICON_ALIASES) {
                     result.success(mapOf("ok" to false, "reason" to "bad_variant"))
                 } else {
-                    // Enable the chosen alias first so the launcher never
-                    // sees zero Oxide entries, then disable the others.
-                    // DONT_KILL_APP keeps this process (and its tabs) alive.
-                    for ((name, alias) in APP_ICON_ALIASES) {
-                        if (name == variant) setAliasEnabled(alias, true)
-                    }
-                    for ((name, alias) in APP_ICON_ALIASES) {
-                        if (name != variant) setAliasEnabled(alias, false)
-                    }
-                    result.success(mapOf("ok" to true, "variant" to variant))
+                    // Enable the chosen alias now, but do NOT disable the
+                    // old one while this task is in the foreground: the
+                    // old alias is this task's launcher root, and
+                    // disabling it finishes the task / closes the app on
+                    // OriginOS and other OEM launchers despite
+                    // DONT_KILL_APP, while the pinned Home icon (pointing
+                    // at the old alias) never updates. The disable is
+                    // deferred to onStop (applyPendingAppIcon), when the
+                    // user has left the app and the launcher can swap the
+                    // entry. Persisted so a process death before then
+                    // still applies on the next backgrounding.
+                    setAliasEnabled(APP_ICON_ALIASES.getValue(variant), true)
+                    getSharedPreferences("app_icon", MODE_PRIVATE).edit()
+                        .putString("pending_variant", variant).apply()
+                    result.success(mapOf("ok" to true, "variant" to variant, "deferred" to true))
                 }
             }
             // Temporary debug log (DebugLog.kt).
@@ -938,6 +1115,8 @@ class MainActivity : FlutterFragmentActivity() {
                         "artist" to MediaPlayback.artist(),
                         "host" to host,
                         "playing" to MediaPlayback.isPlaying(),
+                        "tabId" to MediaPlayback.controlledTabId(),
+                        "url" to MediaPlayback.controlledUrl(),
                         "positionMs" to MediaPlayback.positionMs(),
                         "durationMs" to MediaPlayback.durationMs(),
                         "artwork" to if (hasMedia) homeMediaArtworkBytes() else null,
@@ -945,10 +1124,35 @@ class MainActivity : FlutterFragmentActivity() {
                 )
             }
 
+            "homeMediaHistory" -> {
+                // Media Queue playing-pages history, most recent first.
+                // Entries auto-remove natively on Stop/tab close/no-next
+                // track, so this list is always current when polled.
+                val entries = MediaPlayback.historyPages().map { page ->
+                    mapOf(
+                        "hasMedia" to true,
+                        "title" to page.notificationTitle(),
+                        "artist" to page.mediaArtist().ifBlank { page.notificationHost() },
+                        "host" to page.notificationHost(),
+                        "playing" to MediaPlayback.isPagePlaying(page),
+                        "tabId" to page.tabId(),
+                        "url" to page.mediaPageUrl().ifBlank { page.currentAddress() },
+                        "positionMs" to page.mediaPositionMs(),
+                        "durationMs" to page.mediaDurationMs(),
+                        "artwork" to artworkBytes(page.mediaArtwork()),
+                    )
+                }
+                result.success(mapOf("ok" to true, "entries" to entries))
+            }
+
             "homeMediaControl" -> {
                 when (call.argument<String>("action")) {
                     "play" -> MediaPlayback.setPlayback(true)
                     "pause" -> MediaPlayback.setPlayback(false)
+                    "stop" -> {
+                        MediaPlayback.stopPlayback()
+                        PlaybackService.stop(applicationContext)
+                    }
                     "next" -> MediaPlayback.nextTrack()
                     "previous" -> MediaPlayback.previousTrack()
                     "seek" -> {
@@ -981,7 +1185,14 @@ class MainActivity : FlutterFragmentActivity() {
             "fetchSuggestions" -> {
                 val url = call.argument<String>("url") ?: ""
                 val viaTor = call.argument<Boolean>("viaTor") ?: true
-                if (!SuggestionFetcher.isAllowed(url)) {
+                if (!viaTor && (OxideNativeFlags.torRunning || torManager.status.running ||
+                        TorRouteExtension.isTorActive())
+                ) {
+                    // Defence in depth, like the download/filter/sync handlers:
+                    // a direct suggestion fetch while Tor is active would send
+                    // the query and the real IP outside Tor.
+                    result.success(mapOf("ok" to false, "reason" to "tor_active_direct_blocked"))
+                } else if (!SuggestionFetcher.isAllowed(url)) {
                     result.success(mapOf("ok" to false, "reason" to "not_allowed"))
                 } else {
                     val proxy = torManager.socksProxy()
@@ -1078,6 +1289,11 @@ class MainActivity : FlutterFragmentActivity() {
                 result.success(mapOf("ok" to true))
             }
 
+            "takeOpenMediaTab" -> {
+                val tabId = pendingMediaTabs.removeFirstOrNull()
+                result.success(mapOf("ok" to (tabId != null), "tabId" to tabId))
+            }
+
             "takeWebSearch" -> {
                 val query = pendingWebSearches.removeFirstOrNull()
                 result.success(mapOf("ok" to (query != null), "query" to query))
@@ -1089,10 +1305,14 @@ class MainActivity : FlutterFragmentActivity() {
             }
 
             "takePinnedShortcut" -> {
-                // Add to Home screen: Dart opens this in a standard tab,
-                // bypassing the external-link tab-kind setting.
-                val url = pendingPinnedUrls.removeFirstOrNull()
-                result.success(mapOf("ok" to (url != null), "url" to url))
+                // Pinned URLs are queued as external links now (the extra is
+                // spoofable, so it must not bypass the external-link policy).
+                // Drain any legacy queue the same way and report none here;
+                // Dart's drain loop then pulls it via takeExternalLink.
+                while (pendingPinnedUrls.isNotEmpty()) {
+                    enqueuePending(pendingExternalUrls, pendingPinnedUrls.removeFirst())
+                }
+                result.success(mapOf("ok" to false, "url" to null))
             }
 
             "takeShortcut" -> {
@@ -1245,6 +1465,62 @@ class MainActivity : FlutterFragmentActivity() {
                     false
                 }
                 result.success(mapOf("ok" to opened))
+            }
+
+            // Monthly security-update reminder (UpdateReminderNotifier).
+            // Local only: Dart decides when a month has passed and passes
+            // translated text; no version is ever checked online.
+            "showUpdateReminderNotification" -> {
+                val title = call.argument<String>("title") ?: ""
+                val body = call.argument<String>("body") ?: ""
+                val shown = title.isNotBlank() &&
+                    UpdateReminderNotifier.show(applicationContext, title, body)
+                result.success(mapOf("ok" to shown))
+            }
+
+            "cancelUpdateReminderNotification" -> {
+                UpdateReminderNotifier.cancel(applicationContext)
+                result.success(mapOf("ok" to true))
+            }
+
+            "openPlayStoreListing" -> {
+                // Reminder "Update now" fallback / non-Play installs.
+                // market:// first, https listing as fallback.
+                result.success(
+                    mapOf("ok" to UpdateReminderNotifier.openPlayStore(this))
+                )
+            }
+
+            // Automatic Google Play update check (PlayUpdateManager):
+            // daily worker + throttled launch check, notification only
+            // when Play reports a newer version, flexible in-app flow.
+            "checkPlayUpdate" -> {
+                val force = call.argument<Boolean>("force") ?: false
+                PlayUpdateManager.check(
+                    applicationContext,
+                    force = force,
+                    notify = true,
+                ) { update -> result.success(update) }
+            }
+
+            "startPlayUpdate" -> {
+                PlayUpdateManager.pendingAction = null
+                PlayUpdateManager.startFlexible(this, playUpdateLauncher) { update ->
+                    result.success(update)
+                }
+            }
+
+            "completePlayUpdate" -> {
+                PlayUpdateManager.pendingAction = null
+                result.success(
+                    mapOf("ok" to PlayUpdateManager.complete(applicationContext))
+                )
+            }
+
+            "snoozePlayUpdate" -> {
+                PlayUpdateManager.pendingAction = null
+                PlayUpdateManager.snooze(applicationContext)
+                result.success(mapOf("ok" to true))
             }
 
             "clearSiteCookies" -> {
@@ -1514,7 +1790,7 @@ class MainActivity : FlutterFragmentActivity() {
                     result.success(mapOf("ok" to false, "reason" to "not_found"))
                 } else {
                     try {
-                        val intent = DownloadEngine.openIntent(applicationContext, uri, name, call.argument<Boolean>("share") ?: false)
+                        val intent = DownloadEngine.openIntent(applicationContext, uri, name, call.argument<Boolean>("share") ?: false, call.argument<Boolean>("play") ?: false)
                         ExternalLaunch.begin() // The open or share screen is outside the app
                         startActivity(intent)
                         result.success(mapOf("ok" to true))
@@ -1525,6 +1801,19 @@ class MainActivity : FlutterFragmentActivity() {
                         ExternalLaunch.cancelOne()
                         result.success(mapOf("ok" to false, "reason" to "open_failed"))
                     }
+                }
+            }
+
+            "downloadRename" -> {
+                val uri = call.argument<String>("uri")?.let { Uri.parse(it) }
+                val newName = call.argument<String>("newName") ?: ""
+                if (uri == null || newName.isBlank()) {
+                    result.success(mapOf("ok" to false, "reason" to "not_found"))
+                } else {
+                    Thread {
+                        val reply = DownloadEngine.rename(applicationContext, uri, newName)
+                        main.post { result.success(reply) }
+                    }.start()
                 }
             }
 
@@ -1634,23 +1923,27 @@ class MainActivity : FlutterFragmentActivity() {
                     return
                 }
                 pendingPickResult = result
+                val mode = call.argument<String>("mode")
+                pendingPickModeHolder = mode
                 val mime = call.argument<String>("mimeType")
-                // Every mode requests persistable read+write grants (the tree mode already did):
-                // without these flags the result grant cannot be persisted in onActivityResult,
-                // and a saved download's URI stops working after a restart.
+                // Tree/create request persistable read+write grants: without
+                // these flags the result grant cannot be persisted in
+                // onActivityResult, and a saved download's URI stops working
+                // after a restart. "open" (import) requests read only — no
+                // write, nothing persistable — because import never writes.
                 val persistable = Intent.FLAG_GRANT_READ_URI_PERMISSION or
                     Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
-                val intent = if (call.argument<String>("mode") == "create") {
+                val intent = if (mode == "create") {
                     Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
                         addFlags(persistable)
                         type = mime ?: "application/octet-stream"
                         putExtra(Intent.EXTRA_TITLE, call.argument<String>("suggestedName") ?: "download")
                     }
-                } else if (call.argument<String>("mode") == "open") {
+                } else if (mode == "open") {
                     Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
-                        addFlags(persistable)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         type = mime ?: "*/*"
                         if (mime == null) putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/json", "text/html", "text/plain"))
                     }
@@ -1665,6 +1958,7 @@ class MainActivity : FlutterFragmentActivity() {
                 } catch (_: Exception) {
                     ExternalLaunch.cancelOne()
                     pendingPickResult = null
+                    pendingPickModeHolder = null
                     result.success(mapOf("ok" to false, "reason" to "no_picker"))
                 }
             }
@@ -1675,6 +1969,7 @@ class MainActivity : FlutterFragmentActivity() {
                 Thread {
                     val res = runCatching {
                         val uri = android.net.Uri.parse(uriString)
+                        check(isGrantedTextUri(uri, write = false)) { "not_granted" }
                         contentResolver.openInputStream(uri)?.use { input ->
                             val maxBytes = 5 * 1024 * 1024
                             val out = java.io.ByteArrayOutputStream()
@@ -1768,6 +2063,7 @@ class MainActivity : FlutterFragmentActivity() {
                 Thread {
                     val ok = runCatching {
                         val uri = android.net.Uri.parse(uriString)
+                        check(isGrantedTextUri(uri, write = true)) { "not_granted" }
                         contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) }
                             ?: error("no_stream")
                     }.isSuccess
@@ -1982,6 +2278,13 @@ class MainActivity : FlutterFragmentActivity() {
             FilterDownloader.setAutoUpdate(applicationContext, on)
             FilterUpdateWorker.schedule(applicationContext, on)
         }
+        // Play update notifications opt-out + in-app language for the
+        // background worker's notification text.
+        PlayUpdateManager.configure(
+            applicationContext,
+            call.argument<Boolean>("updateReminderEnabled"),
+            call.argument<String>("appLanguage"),
+        )
         call.argument<List<Map<String, Any?>>>("filterDownloadItems")?.let { raw ->
             val items = raw.mapNotNull { m ->
                 val url = m["url"] as? String
@@ -2044,6 +2347,36 @@ class MainActivity : FlutterFragmentActivity() {
         // No wipe here. The app records when it went to the background and wipes after the
         // chosen delay (Immediately, 1 min or 5 min). Returning to the app cancels the wipe. Rotation never wipes.
         if (!isChangingConfigurations) scheduleBurnOnExit()
+        if (!isChangingConfigurations) applyPendingAppIcon()
+    }
+
+    /**
+     * Finishes an app-icon switch once the app is in the background:
+     * disables every alias except the picked one. Running this while
+     * foregrounded closed the app (the disabled alias roots the task),
+     * so it only ever runs from onStop. A short delay lets the launcher
+     * settle after the Home transition before its entry changes.
+     */
+    private fun applyPendingAppIcon() {
+        val variant = pendingAppIcon() ?: return
+        main.postDelayed({
+            // Only while still backgrounded: if the user came straight
+            // back, the next onStop retries instead of closing the task.
+            if (isFinishing || isDestroyed) return@postDelayed
+            val am = getSystemService(android.app.ActivityManager::class.java)
+            val foreground = am?.runningAppProcesses?.any {
+                it.pid == android.os.Process.myPid() &&
+                    it.importance <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
+            } ?: false
+            if (foreground) return@postDelayed
+            setAliasEnabled(APP_ICON_ALIASES.getValue(variant), true)
+            for ((name, alias) in APP_ICON_ALIASES) {
+                if (name != variant) setAliasEnabled(alias, false)
+            }
+            getSharedPreferences("app_icon", MODE_PRIVATE).edit()
+                .remove("pending_variant").apply()
+            BootLogger.log("main", "app icon applied: $variant")
+        }, 600)
     }
 
     /** Audit fix: how often a deferred burn-on-exit checks whether the external screen has closed. */

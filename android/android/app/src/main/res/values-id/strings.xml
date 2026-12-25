@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_channel_name">Pembaruan aplikasi</string>
+    <string name="update_available_title">Pembaruan Oxide tersedia</string>
+    <string name="update_available_body">Versi Oxide yang lebih baru siap di Google Play. Ketuk untuk memperbarui.</string>
+    <string name="update_downloaded_title">Pembaruan Oxide diunduh</string>
+    <string name="update_downloaded_body">Ketuk untuk memulai ulang Oxide dan menyelesaikan pemasangan pembaruan.</string>
+</resources>

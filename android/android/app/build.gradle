@@ -134,6 +134,9 @@ dependencies {
     // coroutines/ktx needed. Default WorkManager initializer via
     // androidx.startup; no manifest entry required.
     implementation "androidx.work:work-runtime:2.9.0"
+    // Google Play In-App Updates: automatic update check + notification +
+    // flexible in-app download for Play installs (PlayUpdateManager).
+    implementation "com.google.android.play:app-update:2.1.0"
 }
 
 // OX-160 guard: fail release packaging when signing is not configured, instead

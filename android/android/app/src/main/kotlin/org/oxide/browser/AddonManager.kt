@@ -60,6 +60,10 @@ object AddonManager {
     private const val KEY_UBLOCK_CHOICE = "ublock_user_choice"
     /** True once uBlock has been observed/installed under the default-on regime. */
     private const val KEY_UBLOCK_SEEN = "ublock_seen_installed"
+    /** "store" only when uBlock arrived via the AMO ublock-origin slug /
+     *  Oxide's own store install; "untrusted" for a local/other-slug .xpi
+     *  merely claiming uBlock's ID. Absent + seen = legacy trusted install. */
+    private const val KEY_UBLOCK_PROVENANCE = "ublock_provenance"
     private const val MAX_LOCAL_BYTES = 50L * 1024 * 1024
     private const val ICON_PX = 96
     /** The icon read gives up after this long, so the prompt is never held up by an icon. */
@@ -155,8 +159,26 @@ object AddonManager {
     private fun prefs(context: Context): SharedPreferences =
         prefs ?: context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).also { prefs = it }
 
-    /** Default private access for one extension: uBlock on, every other extension off. */
-    private fun defaultPrivateChoice(id: String): Boolean = id == UBlockExtension.ID
+    /** True only for a uBlock copy with store provenance (or a legacy
+     *  pre-provenance install already seen under the default-on regime). */
+    fun ublockProvenanceTrusted(): Boolean = when (prefs?.getString(KEY_UBLOCK_PROVENANCE, null)) {
+        "store" -> true
+        "untrusted" -> false
+        else -> ublockSeenInstalled()
+    }
+
+    fun markUblockProvenance(trusted: Boolean) {
+        try {
+            prefs?.edit()?.putString(
+                KEY_UBLOCK_PROVENANCE, if (trusted) "store" else "untrusted",
+            )?.commit()
+        } catch (_: Throwable) {
+        }
+    }
+
+    /** Default private access: provenanced uBlock on, every other extension off. */
+    private fun defaultPrivateChoice(id: String): Boolean =
+        id == UBlockExtension.ID && ublockProvenanceTrusted()
 
     /** The row's own "Allow in Private & Tor Tabs" choice, with its default. */
     fun privateChoice(id: String): Boolean =
@@ -432,6 +454,7 @@ object AddonManager {
                                 "uuid" to uuidFor(extension),
                                 "permissions" to permissions.toList(),
                                 "origins" to origins.toList(),
+                                "dataCollectionPermissions" to dataCollectionPermissions.toList(),
                                 "name" to (meta?.name?.takeIf { it.isNotBlank() } ?: extension.id),
                                 "creator" to (meta?.creatorName ?: ""),
                                 "version" to (meta?.version ?: ""),
@@ -489,7 +512,7 @@ object AddonManager {
     }
 
     /** Bundled by Oxide itself (uBlock). The Extensions screen lists it but does not offer Remove. */
-    fun isBundled(id: String): Boolean = id == UBlockExtension.ID
+    fun isBundled(id: String): Boolean = id == UBlockExtension.ID && ublockProvenanceTrusted()
 
     /** Oxide's own built-in module IDs (oxide-*@oxide.browser). Internal only together with isBuiltIn. */
     fun isOxideInternal(id: String): Boolean = id.startsWith("oxide-") && id.endsWith("@oxide.browser")
@@ -553,7 +576,9 @@ object AddonManager {
         // down (freeing its engine) BEFORE the install starts, never after, so
         // the two engines are never resident together (OOM). A failed
         // install restores the previous stand-down state.
-        val isUblockInstall = expectedId == UBlockExtension.ID || url.contains("/ublock-origin/")
+        // Only the AMO ublock-origin slug proves provenance; an expected
+        // ID or another slug claiming uBlock's ID does not stand Shield down.
+        val isUblockInstall = url.contains("/ublock-origin/")
         // A non-manual (onboarding/default) uBlock install never overrides an
         // explicit opt-out; a manual store install is itself the explicit ON.
         if (isUblockInstall && onboarding && ublockChoice() == UBlockChoice.OFF) {
@@ -597,11 +622,16 @@ object AddonManager {
                             }
                         else -> {
                             if (extension.id == UBlockExtension.ID) {
-                                markUblockSeenInstalled()
-                                UBlockExtension.noteEnabledState(extension.metaData?.enabled == true)
-                                // A manual store install is an explicit ON; an
-                                // onboarding/default install is not a user choice.
-                                if (!onboarding) recordUblockChoice(true)
+                                markUblockProvenance(isUblockInstall)
+                                if (isUblockInstall) {
+                                    markUblockSeenInstalled()
+                                    UBlockExtension.noteEnabledState(extension.metaData?.enabled == true)
+                                    // A manual store install is an explicit ON; an
+                                    // onboarding/default install is not a user choice.
+                                    if (!onboarding) recordUblockChoice(true)
+                                } else {
+                                    UBlockExtension.noteEnabledState(false)
+                                }
                             }
                             applyPrivate(runtime, extension) { applied ->
                                 finish(mapOf("ok" to true, "id" to extension.id, "uuid" to uuidFor(extension), "privateApplied" to applied))
@@ -658,8 +688,10 @@ object AddonManager {
             // copy: peek at the manifest id so Shield can stand down first.
             val pickedUblock = xpiDeclaresId(dest, UBlockExtension.ID)
             main.post {
+                // A local .xpi claiming uBlock's ID is an ordinary
+                // extension: no Shield stand-down, no private default,
+                // removable. Only store provenance earns uBlock treatment.
                 val ublockWasEnabled = UBlockExtension.installedAndEnabled
-                if (pickedUblock) UBlockExtension.noteEnabledState(true)
                 val settled = AtomicBoolean(false)
                 val done = { result: Map<String, Any?> ->
                     if (settled.compareAndSet(false, true)) {
@@ -690,10 +722,8 @@ object AddonManager {
                                     }
                                 else -> {
                                     if (extension.id == UBlockExtension.ID) {
-                                        // Picking the file is an explicit ON.
-                                        markUblockSeenInstalled()
-                                        recordUblockChoice(true)
-                                        UBlockExtension.noteEnabledState(extension.metaData?.enabled == true)
+                                        markUblockProvenance(false)
+                                        UBlockExtension.noteEnabledState(false)
                                     }
                                     applyPrivate(runtime, extension) { applied ->
                                         done(mapOf("ok" to true, "id" to extension.id, "uuid" to uuidFor(extension), "privateApplied" to applied))
@@ -784,7 +814,9 @@ object AddonManager {
         val meta = ext.metaData
         // Keep the Shield stand-down flag honest whenever the real list is
         // seen (covers changes made outside Oxide's own toggle paths).
-        if (ext.id == UBlockExtension.ID) UBlockExtension.noteEnabledState(meta?.enabled == true)
+        if (ext.id == UBlockExtension.ID) {
+            UBlockExtension.noteEnabledState(meta?.enabled == true && ublockProvenanceTrusted())
+        }
         return mapOf(
             "id" to ext.id,
             "name" to (meta?.name ?: ext.id),
@@ -927,7 +959,7 @@ object AddonManager {
         // acts: an OFF recorded now also stops a background default install
         // or retry that is still in flight, and a failed enable/disable is
         // reconciled to the recorded choice at next startup.
-        if (id == UBlockExtension.ID) {
+        if (id == UBlockExtension.ID && ublockProvenanceTrusted()) {
             recordUblockChoice(on)
             if (!on) UBlockExtension.cancelDefaultInstall()
         }
@@ -953,13 +985,15 @@ object AddonManager {
                             // engine) BEFORE Gecko starts uBlock's background
                             // page, so the two list compiles never peak
                             // together. A failed enable restores Shield.
-                            if (on && id == UBlockExtension.ID) UBlockExtension.noteEnabledState(true)
+                            if (on && id == UBlockExtension.ID && ublockProvenanceTrusted()) {
+                                UBlockExtension.noteEnabledState(true)
+                            }
                             val controller = runtime.webExtensionController
                             try {
                                 val result = if (on) controller.enable(ext, 1) else controller.disable(ext, 1)
                                 result.accept(
                                     { _ ->
-                                        if (id == UBlockExtension.ID) {
+                                        if (id == UBlockExtension.ID && ublockProvenanceTrusted()) {
                                             markUblockSeenInstalled()
                                             UBlockExtension.noteEnabledState(on)
                                         }
@@ -1008,7 +1042,9 @@ object AddonManager {
                                 if (id == UBlockExtension.ID) UBlockExtension.noteEnabledState(false)
                                 val cleared = try {
                                     val p = prefs ?: appContext?.let { prefs(it) }
-                                    p?.edit()?.remove(KEY_EXT_PRIVATE_PREFIX + id)?.commit() ?: false
+                                    p?.edit()?.remove(KEY_EXT_PRIVATE_PREFIX + id)
+                                        ?.apply { if (id == UBlockExtension.ID) remove(KEY_UBLOCK_PROVENANCE) }
+                                        ?.commit() ?: false
                                 } catch (_: Throwable) {
                                     false
                                 }

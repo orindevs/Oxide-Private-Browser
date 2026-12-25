@@ -110,7 +110,7 @@ object ReaderExtension {
             true
         }
         val listener = { extension: WebExtension? ->
-            val channel = ReaderChannel(privateMode)
+            val channel = ReaderChannel(privateMode, java.lang.ref.WeakReference(session))
             // Background port is shared; no per-session delegate (it would
             // shadow the background delegate for the same app name).
             onReady(channel)
@@ -142,7 +142,10 @@ data class ReaderProbe(
  * any tab kind); [probe] asks only whether it looks like an article (automatic icon check,
  * standard tabs only). One request is outstanding at a time; a new one supersedes the old.
  */
-class ReaderChannel(private val privateMode: Boolean = true) {
+class ReaderChannel(
+    private val privateMode: Boolean = true,
+    private val sessionRef: java.lang.ref.WeakReference<GeckoSession>? = null,
+) {
     private val main = Handler(Looper.getMainLooper())
     private var port: WebExtension.Port? = null
     private var waiting: ((Any?) -> Unit)? = null
@@ -213,6 +216,22 @@ class ReaderChannel(private val privateMode: Boolean = true) {
             onResult(null)
             return
         }
+        // Bind to this session's tab. The shared background extracts the
+        // ACTIVE tab, so a request for any other tab (or an unknown one)
+        // is refused rather than extracting whatever is active — which
+        // could be a private/Tor tab. The expected identity rides in the
+        // message for the background script to enforce as well, and the
+        // reply URL is verified below before anything is delivered.
+        val info = sessionRef?.get()?.let { TabManager.tabInfoForSession(it) }
+        if (info == null || !info.isActive) {
+            onResult(null)
+            return
+        }
+        if (probe && info.kindLabel != "standard" && info.kindLabel != "container") {
+            onResult(null)
+            return
+        }
+        val expectedUrl = info.url.substringBefore('#')
         finish(null) // supersede any outstanding request
         waiting = onResult
         waitingForProbe = probe
@@ -224,14 +243,33 @@ class ReaderChannel(private val privateMode: Boolean = true) {
         ReaderExtension.awaitReply(waitingId) { json ->
             if (waitingId < 0) return@awaitReply
             if (waitingForProbe) {
+                val replyUrl = json.optString("url").substringBefore('#')
+                // A probe answer for any other page is discarded, never delivered.
+                if (replyUrl.isEmpty() || (expectedUrl.isNotEmpty() && replyUrl != expectedUrl)) {
+                    finish(null)
+                    return@awaitReply
+                }
                 finish(ReaderProbe(json.optBoolean("ok"), json.optInt("blocks", 0).coerceAtLeast(0), json.optInt("chars", 0).coerceAtLeast(0), json.optString("url")))
             } else {
-                finish(json.optString("json").ifEmpty { null })
+                val articleJson = json.optString("json").ifEmpty { null }
+                val articleUrl = articleJson?.let {
+                    runCatching { JSONObject(it).optString("url") }.getOrDefault("")
+                }?.substringBefore('#').orEmpty()
+                if (articleJson == null || articleUrl.isEmpty() ||
+                    (expectedUrl.isNotEmpty() && articleUrl != expectedUrl)
+                ) {
+                    finish(null)
+                } else {
+                    finish(articleJson)
+                }
             }
         }
         try {
             current.postMessage(
                 JSONObject().put("type", if (probe) "probe" else "extract").put("id", waitingId)
+                    .put("expectedUrl", expectedUrl)
+                    .put("expectedTabKind", info.kindLabel)
+                    .put("privateMode", privateMode)
             )
         } catch (_: Throwable) {
             finish(null)

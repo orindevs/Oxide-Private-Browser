@@ -22,6 +22,9 @@ import java.util.Locale
  */
 object FilterDownloader {
     const val MAX_BYTES = 16L * 1024 * 1024
+    /** Caps for one run / stored set (default catalog is ~23 lists). */
+    const val MAX_ITEMS = 64
+    const val MAX_TOTAL_BYTES = 128L * 1024 * 1024
     private const val TIMEOUT_MS = 20_000
     /** Redirects followed per list. Each hop is checked the same way as the first URL. */
     private const val MAX_REDIRECTS = 3
@@ -229,6 +232,7 @@ object FilterDownloader {
      */
     fun setDownloadItems(context: Context, items: List<Pair<String, String>>) {
         val clean = items.filter { (url, file) -> NAME_RE.matches(file) && validateUrl(url) == null }
+            .distinctBy { it.second }.take(MAX_ITEMS)
         val array = org.json.JSONArray()
         for ((url, file) in clean) {
             array.put(org.json.JSONObject().put("url", url).put("file", file))
@@ -251,7 +255,7 @@ object FilterDownloader {
                     val file = obj.optString("file")
                     if (NAME_RE.matches(file) && validateUrl(url) == null) items.add(url to file)
                 }
-                if (items.isNotEmpty()) return items
+                if (items.isNotEmpty()) return items.distinctBy { it.second }.take(MAX_ITEMS)
             } catch (_: Throwable) {
                 // Corrupt stored set: fall through to the default catalog.
             }
@@ -431,8 +435,9 @@ object FilterDownloader {
         // Scriptlet/redirect resources ride along with every list download
         // (first launch, Force Update, daily worker) but are not a filter
         // list: strip its result so callers/UI counts stay list-only.
-        val withResources = if (items.any { it.second == RESOURCES_FILE }) items
-            else items + (RESOURCES_URL to RESOURCES_FILE)
+        val capped = items.distinctBy { it.second }.take(MAX_ITEMS)
+        val withResources = if (capped.any { it.second == RESOURCES_FILE }) capped
+            else capped + (RESOURCES_URL to RESOURCES_FILE)
         val results = synchronized(downloadLock) {
             downloadLocked(context, withResources, proxy, reportProgress)
         }
@@ -441,7 +446,7 @@ object FilterDownloader {
         if (!lastResourcesOk) {
             DebugLog.add("shield", "adblock resources download failed; built-in scriptlets only")
         }
-        return if (withResources.size == items.size) results else results.dropLast(1)
+        return if (withResources.size == capped.size) results else results.dropLast(1)
     }
 
     private fun downloadLocked(
@@ -451,7 +456,22 @@ object FilterDownloader {
         reportProgress: Boolean,
     ): List<Map<String, Any?>> {
         val out = dir(context).apply { mkdirs() }
+        val runBytes = java.util.concurrent.atomic.AtomicLong(0)
         return items.mapIndexed { index, (rawUrl, fileName) ->
+            // Tor starting mid-run stops further clearnet fetches.
+            if (proxy == null && TorRouteExtension.isTorActive()) {
+                return@mapIndexed mapOf<String, Any?>(
+                    "url" to rawUrl.trim(), "file" to fileName, "ok" to false, "rules" to 0,
+                    "error" to "Tor is on; the list was not downloaded directly.",
+                    "deferredTor" to true,
+                )
+            }
+            if (runBytes.get() >= MAX_TOTAL_BYTES) {
+                return@mapIndexed mapOf<String, Any?>(
+                    "url" to rawUrl.trim(), "file" to fileName, "ok" to false, "rules" to 0,
+                    "error" to "Filter update size limit reached for this run.",
+                )
+            }
             if (cancelRequested) {
                 return@mapIndexed mapOf<String, Any?>(
                     "url" to rawUrl.trim(), "file" to fileName, "ok" to false, "rules" to 0,
@@ -558,9 +578,15 @@ object FilterDownloader {
                         val buf = ByteArray(16 * 1024)
                         while (true) {
                             if (cancelRequested) throw IllegalStateException("Cancelled.")
+                            if (proxy == null && TorRouteExtension.isTorActive()) {
+                                throw IllegalStateException("Tor is on; download stopped.")
+                            }
                             val n = input.read(buf)
                             if (n < 0) break
                             total += n
+                            if (runBytes.addAndGet(n.toLong()) > MAX_TOTAL_BYTES) {
+                                throw IllegalStateException("Filter update size limit reached for this run.")
+                            }
                             if (total - lastReport >= 64 * 1024) {
                                 lastReport = total
                                 if (reportProgress) onProgress?.invoke(index, items.size, total, totalBytes)
@@ -571,6 +597,22 @@ object FilterDownloader {
                     }
                 }
                 if (total == 0L) return@mapIndexed fail("The downloaded list was empty; the previous list was kept.")
+                if (fileName == RESOURCES_FILE) {
+                    // Scriptlet resources are executable JS merged for page
+                    // injection: only a bounded JSON array of bounded
+                    // entries may replace the previous copy. (Integrity
+                    // pinning to a commit/hash is a maintainer decision;
+                    // alias/field allowlisting happens at merge time.)
+                    val valid = runCatching {
+                        val array = org.json.JSONArray(part.readText())
+                        array.length() in 1..512 && (0 until array.length()).all { i ->
+                            val obj = array.optJSONObject(i)
+                            obj != null && obj.optString("name").isNotEmpty() &&
+                                obj.optString("content").length in 1..2_000_000
+                        }
+                    }.getOrDefault(false)
+                    if (!valid) return@mapIndexed fail("Downloaded resources were invalid; the previous copy was kept.")
+                }
                 val rules = part.useLines { lines ->
                     lines.count { l ->
                         val t = l.trim()

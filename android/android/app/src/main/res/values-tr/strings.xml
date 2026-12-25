@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_channel_name">Uygulama güncellemeleri</string>
+    <string name="update_available_title">Oxide güncellemesi mevcut</string>
+    <string name="update_available_body">Google Play’de daha yeni bir Oxide sürümü hazır. Güncellemek için dokunun.</string>
+    <string name="update_downloaded_title">Oxide güncellemesi indirildi</string>
+    <string name="update_downloaded_body">Oxide’i yeniden başlatıp güncellemeyi kurmayı bitirmek için dokunun.</string>
+</resources>

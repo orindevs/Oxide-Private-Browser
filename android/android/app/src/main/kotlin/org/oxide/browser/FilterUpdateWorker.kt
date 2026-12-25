@@ -52,6 +52,11 @@ class FilterUpdateWorker(
         if (items.isEmpty()) return Result.success()
 
         val results = FilterDownloader.download(context, items, proxy = null, reportProgress = false)
+        if (results.any { it["deferredTor"] == true }) {
+            // Tor started mid-run: remaining lists were not fetched
+            // clearnet. Retry later (bounded), like Tor at entry.
+            return if (runAttemptCount < MAX_TOR_DEFERRALS) Result.retry() else Result.success()
+        }
         val anyOk = results.any { it["ok"] == true }
         val anyFailed = results.any { it["ok"] != true && it["cancelled"] != true }
         if (!anyOk) {

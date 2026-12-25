@@ -6,11 +6,28 @@
 /// refused here (not just hidden in the UI), so no caller can persist a
 /// private or onion visit by mistake.
 
+/// True for an onion host, however it is written: any case, with or
+/// without trailing dots (`name.onion.` is the same onion name and must
+/// never slip into a standard-tab store or a direct lookup).
+bool isOnionHost(String host) {
+  var h = host.trim().toLowerCase();
+  while (h.endsWith('.')) {
+    h = h.substring(0, h.length - 1);
+  }
+  return h == 'onion' || h.endsWith('.onion');
+}
+
+/// True when [url] points at an onion host (see [isOnionHost]).
+bool isOnionAddress(String url) {
+  final uri = Uri.tryParse(url.trim());
+  return uri != null && isOnionHost(uri.host);
+}
+
 bool isArchivableUrl(String url) {
   final uri = Uri.tryParse(url.trim());
   if (uri == null) return false;
   if (uri.scheme != 'http' && uri.scheme != 'https') return false;
-  if (uri.host.isEmpty || uri.host.toLowerCase().endsWith('.onion')) {
+  if (uri.host.isEmpty || isOnionHost(uri.host)) {
     return false;
   }
   return true;

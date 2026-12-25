@@ -116,13 +116,28 @@ object TranslateExtension {
         to: String,
         packsRoot: String,
         engine: String = "bergamot",
+        tabId: String? = null,
         onResult: (Map<String, Any?>) -> Unit,
     ) {
         val safeEngine = if (engine == "google") "google" else "bergamot"
+        // Bind to the requesting tab: the background extracts the ACTIVE
+        // tab, so refuse unless the requester is that tab, and refuse
+        // the Google engine for private/Tor/container tabs natively.
+        val info = tabId?.let { TabManager.tabInfo(it) }
+        if (info == null || !info.isActive) {
+            onResult(mapOf("ok" to false, "error" to "tab_not_active"))
+            return
+        }
+        if (safeEngine == "google" && info.kindLabel != "standard" && info.kindLabel != "container") {
+            onResult(mapOf("ok" to false, "error" to "private_tab"))
+            return
+        }
         start(packsRoot, onResult) { id ->
             JSONObject().put("type", "translate").put("id", id)
                 .put("engine", safeEngine)
                 .put("from", from).put("to", to)
+                .put("expectedUrl", info.url.substringBefore('#'))
+                .put("expectedTabKind", info.kindLabel)
         }
     }
 
@@ -131,13 +146,31 @@ object TranslateExtension {
      * The extension samples visible text and returns only lang/confidence;
      * no page text reaches native/Dart and nothing is sent to Google.
      */
-    fun detect(onResult: (Map<String, Any?>) -> Unit) {
-        start("", onResult) { id -> JSONObject().put("type", "detect").put("id", id) }
+    fun detect(tabId: String? = null, onResult: (Map<String, Any?>) -> Unit) {
+        val info = tabId?.let { TabManager.tabInfo(it) }
+        if (info == null || !info.isActive || (info.kindLabel != "standard" && info.kindLabel != "container")) {
+            onResult(mapOf("ok" to false, "error" to "tab_not_active"))
+            return
+        }
+        start("", onResult) { id ->
+            JSONObject().put("type", "detect").put("id", id)
+                .put("expectedUrl", info.url.substringBefore('#'))
+                .put("expectedTabKind", info.kindLabel)
+        }
     }
 
     /** "Show original": restore the active tab's original text nodes. */
-    fun restore(onResult: (Map<String, Any?>) -> Unit) {
-        start("", onResult) { id -> JSONObject().put("type", "restore").put("id", id) }
+    fun restore(tabId: String? = null, onResult: (Map<String, Any?>) -> Unit) {
+        val info = tabId?.let { TabManager.tabInfo(it) }
+        if (info == null || !info.isActive) {
+            onResult(mapOf("ok" to false, "error" to "tab_not_active"))
+            return
+        }
+        start("", onResult) { id ->
+            JSONObject().put("type", "restore").put("id", id)
+                .put("expectedUrl", info.url.substringBefore('#'))
+                .put("expectedTabKind", info.kindLabel)
+        }
     }
 
     private fun start(packsRoot: String, onResult: (Map<String, Any?>) -> Unit, message: (Long) -> JSONObject) {
@@ -167,6 +200,15 @@ object TranslateExtension {
             finish(mapOf("ok" to false, "error" to "engine_disconnected"))
         }
     }
+
+    /** Completes only if [current] is still the pending request (superseded streams no-op). */
+    private fun finishIfCurrent(current: Pending, result: Map<String, Any?>) {
+        val isCurrent = synchronized(this) { pending?.id == current.id }
+        if (isCurrent) finish(result)
+    }
+
+    private fun isCurrent(current: Pending): Boolean =
+        synchronized(this) { pending?.id == current.id }
 
     private fun finish(result: Map<String, Any?>) {
         val done: Pending?
@@ -233,13 +275,15 @@ object TranslateExtension {
      * thread; port posts are thread-safe in GeckoView.
      */
     private fun streamPacks(current: Pending, json: JSONObject) {
-        val currentPort = port ?: return finish(mapOf("ok" to false, "error" to "engine_disconnected"))
+        if (!isCurrent(current)) return
+        val currentPort = port ?: return finishIfCurrent(current, mapOf("ok" to false, "error" to "engine_disconnected"))
         try {
             val pairs = json.optJSONArray("pairs") ?: JSONArray()
             val loaded = json.optJSONObject("loaded") ?: JSONObject()
             val from = json.optString("from")
             val to = json.optString("to")
             for (i in 0 until pairs.length()) {
+                if (!isCurrent(current)) return
                 val pair = pairs.optString(i)
                 if (!PAIR_RE.matches(pair)) {
                     return abort(current, "bad_pair:$pair")
@@ -267,7 +311,11 @@ object TranslateExtension {
                 }
                 if (loaded.optString(pair) == key && key.isNotEmpty()) continue
                 // Verify + collect before sending anything for this pack.
+                if (files.length() == 0 || files.length() > 16) {
+                    return abort(current, "bad_pack:$pair")
+                }
                 val verified = mutableListOf<Triple<String, String, File>>()
+                var packBytes = 0L
                 for (j in 0 until files.length()) {
                     val entry = files.getJSONObject(j)
                     val type = entry.optString("type")
@@ -278,16 +326,26 @@ object TranslateExtension {
                         return abort(current, "bad_pack:$pair")
                     }
                     val file = File(dir, name)
-                    if (!file.isFile) return abort(current, "missing_pack:$pair")
+                    // Canonical containment: a symlink may not escape the pack dir.
+                    val canonicalDir = dir.canonicalFile
+                    val canonicalFile = file.canonicalFile
+                    if (canonicalFile.parentFile != canonicalDir || !canonicalFile.isFile) {
+                        return abort(current, "missing_pack:$pair")
+                    }
+                    // Fail closed: every entry must carry size and SHA-256.
                     val expectedSize = entry.optLong("size", -1)
-                    if (expectedSize > 0 && file.length() != expectedSize) {
+                    if (expectedSize <= 0 || canonicalFile.length() != expectedSize) {
                         return abort(current, "pack_corrupt:$pair")
                     }
+                    packBytes += expectedSize
+                    if (packBytes > 256L * 1024 * 1024) return abort(current, "pack_corrupt:$pair")
                     val expectedHash = entry.optString("hash").lowercase()
-                    if (expectedHash.isNotEmpty() && sha256(file) != expectedHash) {
+                    if (!Regex("^[0-9a-f]{64}$").matches(expectedHash) ||
+                        sha256(canonicalFile) != expectedHash
+                    ) {
                         return abort(current, "pack_corrupt:$pair")
                     }
-                    verified.add(Triple(type, name, file))
+                    verified.add(Triple(type, name, canonicalFile))
                 }
                 val beginFiles = JSONArray()
                 for ((type, name, file) in verified) {
@@ -304,6 +362,7 @@ object TranslateExtension {
                         .put("files", beginFiles)
                 )
                 for ((type, _, file) in verified) {
+                    if (!isCurrent(current)) return
                     file.inputStream().buffered().use { input ->
                         val buffer = ByteArray(CHUNK_BYTES)
                         var index = 0
@@ -328,6 +387,7 @@ object TranslateExtension {
                     JSONObject().put("type", "pack-end").put("id", current.id).put("pair", pair)
                 )
             }
+            if (!isCurrent(current)) return
             currentPort.postMessage(JSONObject().put("type", "packs-ready").put("id", current.id))
         } catch (t: Throwable) {
             DebugLog.add("translate", "pack stream failed: ${t.javaClass.simpleName}", persist = false)
@@ -336,11 +396,12 @@ object TranslateExtension {
     }
 
     private fun abort(current: Pending, error: String) {
+        if (!isCurrent(current)) return
         try {
             port?.postMessage(JSONObject().put("type", "abort").put("id", current.id))
         } catch (_: Throwable) {
         }
-        finish(mapOf("ok" to false, "error" to error))
+        finishIfCurrent(current, mapOf("ok" to false, "error" to error))
     }
 
     private fun sha256(file: File): String {

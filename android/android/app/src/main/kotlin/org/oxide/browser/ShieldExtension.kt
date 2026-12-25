@@ -202,7 +202,7 @@ object ShieldExtension {
     private val cnameWorkers = java.util.concurrent.ThreadPoolExecutor(
         4, 4, 30L, java.util.concurrent.TimeUnit.SECONDS,
         java.util.concurrent.LinkedBlockingQueue<Runnable>(32),
-        java.util.concurrent.ThreadPoolExecutor.DiscardPolicy(),
+        java.util.concurrent.ThreadPoolExecutor.AbortPolicy(), // Abort, not Discard: a silently dropped lookup would leave the host in cnameInFlight forever
     )
 
     /** The longest a request waits for its CNAME answer. Past it the request is allowed (fail open). */

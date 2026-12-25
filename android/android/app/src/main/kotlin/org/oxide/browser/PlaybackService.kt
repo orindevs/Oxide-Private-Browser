@@ -21,9 +21,12 @@ import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.IBinder
 import android.os.PowerManager
 import android.view.KeyEvent
+import android.widget.RemoteViews
 import org.mozilla.geckoview.MediaSession as GeckoMediaSession
 
 /**
@@ -66,6 +69,30 @@ class PlaybackService : Service() {
     private var islandShown: Boolean = false
     /** vivo scene registration attempted (once per service instance is enough). */
     private var islandSceneRegistered: Boolean = false
+    /**
+     * One-second progress ticker while playing: the notification's
+     * progress bar/times (and the media session position) advance with
+     * playback instead of freezing at the last position the site
+     * reported — YouTube reports position once at 0:00 and then rarely.
+     */
+    private val progressHandler = Handler(Looper.getMainLooper())
+    private var progressTickScheduled: Boolean = false
+    private val progressTicker = Runnable {
+        progressTickScheduled = false
+        if (!stopping && MediaPlayback.controlled != null) refresh()
+    }
+
+    private fun scheduleProgressTicker() {
+        if (progressTickScheduled || stopping) return
+        if (!MediaPlayback.playingNow || MediaPlayback.durationMs() <= 0) return
+        progressTickScheduled = true
+        progressHandler.postDelayed(progressTicker, 1_000L)
+    }
+
+    private fun cancelProgressTicker() {
+        progressHandler.removeCallbacks(progressTicker)
+        progressTickScheduled = false
+    }
 
     private val noisyReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -123,7 +150,8 @@ class PlaybackService : Service() {
                 PendingIntent.getBroadcast(
                     this@PlaybackService, 5,
                     Intent(this@PlaybackService, MediaButtonReceiver::class.java)
-                        .setAction(Intent.ACTION_MEDIA_BUTTON),
+                        .setAction(Intent.ACTION_MEDIA_BUTTON)
+                        .putExtra(MediaButtonReceiver.EXTRA_TOKEN, mintMediaButtonToken()),
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
                 )
             )
@@ -178,6 +206,7 @@ class PlaybackService : Service() {
         publishSession(playing)
         showForeground(playing, force = true)
         applyPowerState(playing)
+        scheduleProgressTicker()
         return START_NOT_STICKY
     }
 
@@ -191,6 +220,7 @@ class PlaybackService : Service() {
     }
 
     override fun onDestroy() {
+        cancelProgressTicker()
         // Detach only: backgroundWanted is cleared by the deliberate-end
         // paths before they destroy us, so if it is still set this destroy
         // was unexpected and MediaPlayback may restart us on the next
@@ -212,6 +242,7 @@ class PlaybackService : Service() {
 
     private fun stopPlaybackAndSelf() {
         stopping = true
+        cancelProgressTicker()
         // Clears backgroundWanted/retention first (posted), so trailing
         // pause/navigation/metadata reports cannot revive the session.
         MediaPlayback.stopPlayback()
@@ -223,6 +254,7 @@ class PlaybackService : Service() {
     /** Session over without touching page playback (tab gone, setting off, stale start). */
     private fun stopSessionAndSelf() {
         stopping = true
+        cancelProgressTicker()
         MediaPlayback.endBackgroundSession()
         unmountIsland()
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -252,10 +284,14 @@ class PlaybackService : Service() {
             playing, MediaPlayback.isTransitioning(),
             MediaPlayback.title(), MediaPlayback.artist(), MediaPlayback.host(),
             System.identityHashCode(MediaPlayback.artwork()),
-            // On vivo the island pill carries a progress ring, so a whole
-            // percent of progress is a visible change worth re-posting;
-            // elsewhere position stays session-only as before.
-            if (isVivoIslandDevice()) islandProgressPercent() else -1,
+            // The notification now carries the in-app progress bar and
+            // times, so each elapsed second while playing is a visible
+            // change worth re-posting (the ticker drives this).
+            if (MediaPlayback.durationMs() > 0 && !MediaPlayback.isTransitioning()) {
+                MediaPlayback.positionMs() / 1_000L
+            } else {
+                -1L
+            },
         ).joinToString("|")
         if (!force && signature == lastShownSignature) {
             // Signature unchanged, but the user/OEM may have dismissed the
@@ -320,6 +356,7 @@ class PlaybackService : Service() {
         publishSession(playing)
         applyPowerState(playing)
         showForeground(playing)
+        scheduleProgressTicker()
     }
 
     private fun publishSession(playing: Boolean) {
@@ -387,6 +424,8 @@ class PlaybackService : Service() {
                 .setBufferedPosition(if (position >= 0) position else 0L)
                 .build()
         )
+        // Keep the session tap target on the current playing tab.
+        s.setSessionActivity(openAppPendingIntent())
         s.isActive = true
     }
 
@@ -399,15 +438,32 @@ class PlaybackService : Service() {
 
     private fun buildNotification(playing: Boolean): Notification {
         val openApp = openAppPendingIntent()
+        val transitioning = MediaPlayback.isTransitioning()
+        val durationMs = MediaPlayback.durationMs()
+        val positionMs = MediaPlayback.positionMs()
+        val timeText = if (durationMs > 0 && !transitioning) {
+            "${formatMediaTime(positionMs)} / ${formatMediaTime(durationMs)}"
+        } else {
+            ""
+        }
+        val artistLine = listOf(MediaPlayback.artist(), timeText)
+            .filter { it.isNotBlank() }.joinToString(" · ")
         val builder = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_oxide)
             .setContentTitle(MediaPlayback.title())
-            .setContentText(MediaPlayback.artist())
+            .setContentText(artistLine)
             .setSubText(MediaPlayback.host())
             .setContentIntent(openApp)
             .setDeleteIntent(servicePendingIntent(4, ACTION_STOP))
             .setCategory(Notification.CATEGORY_TRANSPORT)
-            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setPublicVersion(
+                Notification.Builder(this, CHANNEL_ID)
+                    .setSmallIcon(R.drawable.ic_stat_oxide)
+                    .setContentTitle("Oxide")
+                    .setContentText("Background audio")
+                    .build()
+            )
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             // Ongoing for the whole session, not just while playing: the
@@ -459,13 +515,32 @@ class PlaybackService : Service() {
             ).build()
         )
 
+        // Progress bar like the in-app Now Playing card: setProgress
+        // for surfaces that render the standard bar, plus a decorated
+        // media custom view (artwork/title/artist/orange progress bar/
+        // times) so the notification panel itself looks like the app
+        // card. DecoratedMediaCustomViewStyle keeps the media-session
+        // association, compact actions and lock-screen/QS controls.
+        if (durationMs > 0 && !transitioning) {
+            builder.setProgress(
+                (durationMs / 1_000L).toInt().coerceAtLeast(1),
+                (positionMs / 1_000L).toInt().coerceAtLeast(0),
+                false
+            )
+        } else if (transitioning) {
+            builder.setProgress(0, 0, true)
+        }
+        builder.setCustomContentView(mediaRemoteViews(expanded = false, art = art))
+        builder.setCustomBigContentView(mediaRemoteViews(expanded = true, art = art))
         val token = session?.sessionToken
         if (token != null) {
             builder.setStyle(
-                Notification.MediaStyle()
+                Notification.DecoratedMediaCustomViewStyle()
                     .setMediaSession(token)
                     .setShowActionsInCompactView(*compact.toIntArray())
             )
+        } else {
+            builder.setStyle(Notification.DecoratedCustomViewStyle())
         }
         // vivo/iQOO OriginOS: Origin Player only follows allowlisted
         // packages, so this notification also carries vivo's SuperX
@@ -473,6 +548,61 @@ class PlaybackService : Service() {
         // addVivoIslandExtras. No-op everywhere else.
         if (isVivoIslandDevice()) addVivoIslandExtras(builder, playing, art)
         return builder.build()
+    }
+
+    /** m:ss (h:mm:ss past an hour), --:-- when unknown. */
+    private fun formatMediaTime(ms: Long): String {
+        if (ms < 0) return "--:--"
+        val total = ms / 1_000L
+        val h = total / 3_600L
+        val m = (total % 3_600L) / 60L
+        val sec = (total % 60L).toString().padStart(2, '0')
+        return if (h > 0) "$h:${m.toString().padStart(2, '0')}:$sec" else "$m:$sec"
+    }
+
+    /**
+     * The Now Playing card as notification content: same artwork,
+     * title, artist, orange progress bar and position/duration times
+     * as Home. Rebuilt on every refresh; the one-second ticker keeps
+     * the bar and times moving while playing.
+     */
+    private fun mediaRemoteViews(expanded: Boolean, art: Bitmap?): RemoteViews {
+        val views = RemoteViews(
+            packageName,
+            if (expanded) R.layout.notification_media_expanded
+            else R.layout.notification_media_compact
+        )
+        val transitioning = MediaPlayback.isTransitioning()
+        val durationMs = MediaPlayback.durationMs()
+        val positionMs = MediaPlayback.positionMs()
+        views.setTextViewText(R.id.media_title, MediaPlayback.title())
+        views.setTextViewText(R.id.media_artist, MediaPlayback.artist())
+        if (art != null) {
+            views.setImageViewBitmap(R.id.media_artwork, art)
+        } else {
+            views.setImageViewResource(R.id.media_artwork, R.drawable.ic_stat_oxide)
+        }
+        if (durationMs > 0 && !transitioning) {
+            val permille = ((positionMs.coerceAtLeast(0L) * 1_000L) / durationMs)
+                .toInt().coerceIn(0, 1_000)
+            views.setProgressBar(R.id.media_progress, 1_000, permille, false)
+        } else {
+            views.setProgressBar(R.id.media_progress, 1_000, 0, transitioning)
+        }
+        if (expanded) {
+            views.setTextViewText(
+                R.id.media_position,
+                if (transitioning) "--:--" else formatMediaTime(positionMs)
+            )
+            views.setTextViewText(
+                R.id.media_duration,
+                if (transitioning) "--:--" else formatMediaTime(durationMs)
+            )
+        }
+        views.setOnClickPendingIntent(R.id.media_root, openAppPendingIntent())
+        // Thumbnail tap explicitly: same playing tab, no reload.
+        views.setOnClickPendingIntent(R.id.media_artwork, openAppPendingIntent())
+        return views
     }
 
     // ---- Vivo Origin Island (SuperX) -----------------------------------
@@ -688,11 +818,20 @@ class PlaybackService : Service() {
         }
     }
 
+    /**
+     * Tap target for the notification/thumbnail/session: opens Oxide
+     * on the exact playing tab (Dart selects it as-is, no reload),
+     * not merely the app wherever it was left.
+     */
     private fun openAppPendingIntent(): PendingIntent =
         PendingIntent.getActivity(
             this, 0,
             Intent(this, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK),
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(
+                    MainActivity.EXTRA_OPEN_MEDIA_TAB,
+                    MediaPlayback.controlledTabId()
+                ),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
@@ -757,7 +896,9 @@ class PlaybackService : Service() {
                 ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Oxide:BackgroundAudio")
                 ?.apply { setReferenceCounted(false) }
                 .also { wakeLock = it }
-            if (lock != null && !lock.isHeld) lock.acquire()
+            // Bounded: re-acquired by refresh while playing; a missed
+            // release can no longer hold the CPU awake forever.
+            lock?.acquire(WAKE_LOCK_TIMEOUT_MS) // refresh extends the bound
         } catch (_: Throwable) { }
     }
 
@@ -772,7 +913,7 @@ class PlaybackService : Service() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channel = NotificationChannel(CHANNEL_ID, "Background audio", NotificationManager.IMPORTANCE_LOW)
         channel.setShowBadge(false)
-        channel.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        channel.lockscreenVisibility = Notification.VISIBILITY_PRIVATE
         nm.createNotificationChannel(channel)
     }
 
@@ -782,6 +923,14 @@ class PlaybackService : Service() {
         const val ACTION_NEXT = "org.oxide.browser.PLAYBACK_NEXT"
         const val ACTION_PREV = "org.oxide.browser.PLAYBACK_PREV"
         const val CHANNEL_ID = "oxide_playback"
+        private const val WAKE_LOCK_TIMEOUT_MS = 30L * 60 * 1000
+        /** Per-process token only the MediaSession PendingIntent carries;
+         *  direct broadcasts from other apps to the exported receiver
+         *  do not have it and are ignored. */
+        @Volatile var mediaButtonToken: String = ""
+            private set
+        fun mintMediaButtonToken(): String =
+            java.util.UUID.randomUUID().toString().also { mediaButtonToken = it }
         const val NOTIF_ID = 4107
         /** vivo SuperX scene name the island framework matches on. */
         const val ISLAND_SCENE = "TRAIN"
@@ -843,8 +992,15 @@ class PlaybackService : Service() {
  * and private/Tor tabs are never controlled, so they are unreachable.
  */
 class MediaButtonReceiver : BroadcastReceiver() {
+    companion object { const val EXTRA_TOKEN = "org.oxide.browser.MEDIA_BUTTON_TOKEN" }
+
     override fun onReceive(context: Context?, intent: Intent?) {
         if (intent?.action != Intent.ACTION_MEDIA_BUTTON) return
+        // Only the system-mediated MediaSession PendingIntent (which
+        // carries our per-process token) may control playback. A direct
+        // broadcast from another app to this exported receiver cannot.
+        val expected = PlaybackService.mediaButtonToken
+        if (expected.isEmpty() || intent.getStringExtra(EXTRA_TOKEN) != expected) return
         val event = if (Build.VERSION.SDK_INT >= 33) {
             intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
         } else {

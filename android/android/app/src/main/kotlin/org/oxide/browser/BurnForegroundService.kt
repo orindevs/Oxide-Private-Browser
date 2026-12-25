@@ -169,6 +169,15 @@ class BurnForegroundService : Service() {
             .setContentText(text)
             .setContentIntent(openPending)
             .setOngoing(true)
+            // Lock screen: generic public version only; title/count/Burn
+            // action stay behind the device lock.
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(
+                NotificationCompat.Builder(this, CHANNEL_ID)
+                    .setSmallIcon(R.drawable.ic_stat_oxide)
+                    .setContentTitle("Oxide is running")
+                    .build()
+            )
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -183,6 +192,7 @@ class BurnForegroundService : Service() {
             mgr.deleteNotificationChannel(OLD_CHANNEL_ID)
             val channel = NotificationChannel(CHANNEL_ID, "Private tabs open", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = "Shows while a private or onion tab is open, with a Burn Now button"
+                lockscreenVisibility = Notification.VISIBILITY_PRIVATE
                 setShowBadge(false)
                 setSound(null, null)
                 enableVibration(false)

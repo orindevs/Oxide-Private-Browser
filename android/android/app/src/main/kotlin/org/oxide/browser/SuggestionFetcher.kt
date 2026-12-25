@@ -21,7 +21,6 @@ object SuggestionFetcher {
     /** Host to path of each allowed endpoint. */
     private val allowed: Map<String, String> = mapOf(
         "duckduckgo.com" to "/ac/",
-        "search.brave.com" to "/api/suggest",
         "suggestqueries.google.com" to "/complete/search",
         "kagi.com" to "/api/autosuggest",
         "api.qwant.com" to "/v3/suggest",

@@ -229,8 +229,15 @@ object VaultBridge {
      * No CryptoObject: it opens nothing, it only stops an accidental or unattended wipe.
      * Calls back with "ok", "biometrics_unavailable", or "auth_error:<code>".
      */
+    /** Single-use, short-lived authorization minted only by a successful
+     *  [confirmClear] biometric prompt; [reset] requires it. */
+    @Volatile private var resetAuthorizedUntilMs = 0L
+
     fun confirmClear(activity: FragmentActivity, onDone: (String) -> Unit) =
-        confirmPrompt(activity, "Delete all saved logins?", "This removes every saved password. It cannot be undone.", onDone)
+        confirmPrompt(activity, "Delete all saved logins?", "This removes every saved password. It cannot be undone.", { reason ->
+            if (reason == "ok") resetAuthorizedUntilMs = System.currentTimeMillis() + 60_000L
+            onDone(reason)
+        })
 
     /**
      * Biometric Tab Lock. Shows a fingerprint or face prompt before private tabs are shown again.
@@ -308,6 +315,10 @@ object VaultBridge {
      * retried. Returns true only when both halves are gone.
      */
     fun reset(ctx: Context): Boolean {
+        // Native authentication gate: only a fresh confirmClear success
+        // authorizes deleting the vault, whatever Dart asked for.
+        if (System.currentTimeMillis() > resetAuthorizedUntilMs) return false
+        resetAuthorizedUntilMs = 0L
         val cleared = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().commit()
         if (!cleared) return false
         return runCatching {

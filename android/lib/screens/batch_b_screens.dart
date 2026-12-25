@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../services/app_language.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -224,7 +225,7 @@ class _ArchivedTabsScreenState extends ConsumerState<ArchivedTabsScreen> {
               ),
             ),
             IconButton(
-              tooltip: 'Delete archived tab',
+              tooltip: 'Delete archived tab'.tr,
               onPressed: () async {
                 await DataStore.removeArchivedTab(item.url);
                 await _reload();
@@ -502,7 +503,7 @@ class _FingerprintSelfTestScreenState
                             );
                         Navigator.of(context).popUntil((r) => r.isFirst);
                       },
-                      child: const Text('Open example.com'),
+                      child:  Text('Open example.com'.tr),
                     ),
                   ],
                 ),

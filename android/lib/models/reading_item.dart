@@ -1,3 +1,5 @@
+import 'batch_b_models.dart';
+
 /// One saved Reading List entry: URL + title first; extracted article
 /// JSON attaches later when Reader extraction provides it.
 class ReadingItem {
@@ -24,7 +26,7 @@ class ReadingItem {
     final uri = Uri.tryParse(url.trim());
     if (uri == null) return false;
     if (uri.scheme != 'http' && uri.scheme != 'https') return false;
-    if (uri.host.isEmpty || uri.host.endsWith('.onion')) return false;
+    if (uri.host.isEmpty || isOnionHost(uri.host)) return false;
     return true;
   }
 
@@ -40,9 +42,8 @@ class ReadingItem {
   static ReadingItem? tryFromJson(Map<String, dynamic> e) {
     final url = '${e['url'] ?? ''}'.trim();
     if (!isSaveableUrl(url)) return null;
-    int atOf(Object? v) => v is num
-        ? v.toInt()
-        : (v is String ? int.tryParse(v) ?? 0 : 0);
+    int atOf(Object? v) =>
+        v is num ? v.toInt() : (v is String ? int.tryParse(v) ?? 0 : 0);
     final article = e['article'];
     return ReadingItem(
       url: url,

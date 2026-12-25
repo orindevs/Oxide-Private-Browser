@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_channel_name">ایپ اپ ڈیٹس</string>
+    <string name="update_available_title">Oxide اپ ڈیٹ دستیاب ہے</string>
+    <string name="update_available_body">Google Play پر Oxide کا نیا ورژن تیار ہے۔ اپ ڈیٹ کے لیے تھپتھپائیں۔</string>
+    <string name="update_downloaded_title">Oxide اپ ڈیٹ ڈاؤن لوڈ ہو گئی</string>
+    <string name="update_downloaded_body">Oxide کو دوبارہ شروع کر کے اپ ڈیٹ کی تنصیب مکمل کرنے کے لیے تھپتھپائیں۔</string>
+</resources>
