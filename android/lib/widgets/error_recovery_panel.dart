@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../services/app_language.dart';
+
+import '../services/diagnostic_console.dart';
 import '../services/profiles.dart';
 import '../state/settings_provider.dart';
 import '../theme/oxide_typography.dart';
@@ -30,7 +33,9 @@ class ErrorRecoveryPanel extends StatefulWidget {
         .split('\n')
         .where((l) => l.trim().isNotEmpty)
         .take(stackLines);
-    return [details.exceptionAsString(), ...stack].join('\n');
+    // Exception text can embed the page address that triggered the
+    // error; redact hosts/URLs before it is shown or copied.
+    return redactForLog([details.exceptionAsString(), ...stack].join('\n'));
   }
 
   @override
@@ -82,8 +87,8 @@ class _ErrorRecoveryPanelState extends State<ErrorRecoveryPanel> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
-                'Oxide hit a problem',
+              Text(
+                'Oxide hit a problem'.tr,
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w600,
@@ -91,8 +96,8 @@ class _ErrorRecoveryPanelState extends State<ErrorRecoveryPanel> {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Copy the report, or reset the saved settings and reload.',
+              Text(
+                'Copy the report, or reset the saved settings and reload.'.tr,
                 style: TextStyle(fontSize: 14, color: _muted),
               ),
               const SizedBox(height: 16),
@@ -122,16 +127,16 @@ class _ErrorRecoveryPanelState extends State<ErrorRecoveryPanel> {
                       foregroundColor: Colors.white,
                     ),
                     onPressed: _copy,
-                    child: const Text('Copy error'),
+                    child: Text('Copy error'.tr),
                   ),
                   OutlinedButton(
                     style: OutlinedButton.styleFrom(foregroundColor: _text),
                     onPressed: _resetSettings,
-                    child: const Text('Reset settings'),
+                    child: Text('Reset settings'.tr),
                   ),
                   FilledButton.tonal(
                     onPressed: widget.onReload,
-                    child: const Text('Reload'),
+                    child: Text('Reload'.tr),
                   ),
                 ],
               ),

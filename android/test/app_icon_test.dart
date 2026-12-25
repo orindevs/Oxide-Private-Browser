@@ -6,7 +6,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oxide_browser/widgets/app_icon_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -14,6 +16,9 @@ void main() {
   final calls = <MethodCall>[];
 
   setUp(() {
+    // Without this the settings load fails and its retry timer is still
+    // pending when the test ends.
+    SharedPreferences.setMockInitialValues({});
     calls.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
@@ -35,7 +40,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: AppIconPicker())),
+      const ProviderScope(child: MaterialApp(home: Scaffold(body: AppIconPicker()))),
     );
     await tester.pump();
     expect(find.text('Ember'), findsOneWidget);
@@ -55,10 +60,12 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      const MaterialApp(
+      const ProviderScope(
+        child: MaterialApp(
         home: Scaffold(
           backgroundColor: Color(0xFF121214),
           body: Center(child: AppIconPicker()),
+        ),
         ),
       ),
     );
@@ -81,6 +88,17 @@ void main() {
     // Exactly the three aliases carry LAUNCHER; MainActivity does not.
     expect('android.intent.category.LAUNCHER'.allMatches(manifest), hasLength(3));
     expect(manifest, contains('android.intent.action.VIEW'));
+  });
+
+  test('icon switch defers disabling old alias to background', () {
+    final main = File(
+      'android/app/src/main/kotlin/org/oxide/browser/MainActivity.kt',
+    ).readAsStringSync();
+    // Regression: disabling the foreground task's launcher alias closed
+    // the app and the pinned Home icon never updated (OriginOS).
+    expect(main, contains('pending_variant'));
+    expect(main, contains('applyPendingAppIcon()'));
+    expect(main, contains('"deferred" to true'));
   });
 
   test('mono icon resources exist for both variants', () {

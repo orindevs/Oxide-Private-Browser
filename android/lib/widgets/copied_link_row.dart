@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../services/app_language.dart';
+
+import '../services/host_classification.dart';
 import '../services/omnibox_resolver.dart';
 import '../theme/oxide_colors.dart';
 import '../theme/oxide_typography.dart';
@@ -99,14 +102,48 @@ class _CopiedLinkRowState extends State<CopiedLinkRow> {
       OxideToast.show(context, "Clipboard doesn't contain a link.");
       return;
     }
-    widget.onOpen(url);
+    // Show where this goes before opening: clipboard text can be planted
+    // by another app or page, so the destination is never a surprise.
+    final uri = Uri.tryParse(url);
+    final host = uri?.host ?? '';
+    final warnings = <String>[
+      if (uri?.scheme == 'http') 'This link is not encrypted (http).'.tr,
+      if (isNonPublicHost(host))
+        'This link points to a local-network device or a raw address, not a normal website name.'
+            .tr,
+    ];
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: OxideColors.surfaceElevated,
+        title: Text('Open copied link?'.tr),
+        content: Text(
+          [
+            'It goes to {0}:'.trf([host]),
+            url,
+            ...warnings,
+          ].join('\n\n'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('Cancel'.tr),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('Open'.tr),
+          ),
+        ],
+      ),
+    );
+    if (sure == true && mounted) widget.onOpen(url);
   }
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Open copied link. Clipboard is read only when you tap.',
+      label: 'Open copied link. Clipboard is read only when you tap.'.tr,
       child: Material(
         color: OxideColors.surfaceCard,
         borderRadius: BorderRadius.circular(16),
@@ -142,7 +179,7 @@ class _CopiedLinkRowState extends State<CopiedLinkRow> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'Open copied link',
+                        'Open copied link'.tr,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -153,7 +190,7 @@ class _CopiedLinkRowState extends State<CopiedLinkRow> {
                         ),
                       ),
                       Text(
-                        'Read only when you tap',
+                        'Read only when you tap'.tr,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(

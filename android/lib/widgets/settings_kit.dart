@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../models/settings_model.dart';
+import '../services/app_language.dart';
 import '../theme/oxide_motion.dart';
 import '../theme/oxide_text_scaling.dart';
 
@@ -208,7 +209,12 @@ class SubScreen extends StatelessWidget {
   const SubScreen({required this.title, this.subtitle, required this.children});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<AppLanguage>(
+        valueListenable: AppStrings.notifier,
+        builder: (context, _, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     // Settings rows are laid out for font scales up to 2x; clamp beyond.
     return OxideTextScaling.clamped(
       context,
@@ -237,7 +243,7 @@ class SubScreen extends StatelessWidget {
                       child: Row(
                         children: [
                           IconButton(
-                            tooltip: 'Back',
+                            tooltip: 'Back'.tr,
                             onPressed: () => Navigator.of(context).maybePop(),
                             icon: OxideIcon(
                               'back',
@@ -248,7 +254,7 @@ class SubScreen extends StatelessWidget {
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
-                              title,
+                              title.tr,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: OxideTypography.screenHeader,
@@ -267,7 +273,7 @@ class SubScreen extends StatelessWidget {
                       child: Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: Text(
-                          subtitle!,
+                          subtitle!.tr,
                           style: OxideTypography.settingSubtitle,
                         ),
                       ),
@@ -275,9 +281,9 @@ class SubScreen extends StatelessWidget {
                   Expanded(
                     child: ListView(
                       padding: EdgeInsets.fromLTRB(
-                        16,
-                        subtitle != null ? 10 : 16,
-                        16,
+                        kOxidePageGutter,
+                        subtitle != null ? 10 : kOxidePageGutter,
+                        kOxidePageGutter,
                         32,
                       ),
                       children: children,
@@ -297,9 +303,14 @@ class GroupLabel extends StatelessWidget {
   final String text;
   const GroupLabel(this.text);
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<AppLanguage>(
+        valueListenable: AppStrings.notifier,
+        builder: (context, _, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 14, 4, 10),
+      padding: const EdgeInsets.fromLTRB(4, kOxideSectionGap, 4, 10),
       child: Row(
         children: [
           Container(
@@ -313,7 +324,7 @@ class GroupLabel extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              text.toUpperCase(),
+              text.tr.toUpperCase(),
               style: OxideTypography.sectionHeader,
             ),
           ),
@@ -372,7 +383,12 @@ class ToggleRow extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<AppLanguage>(
+        valueListenable: AppStrings.notifier,
+        builder: (context, _, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     return HighlightableRow(
       title: title,
       child: Padding(
@@ -394,10 +410,10 @@ class ToggleRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: OxideTypography.settingTitle),
+                  Text(title.tr, style: OxideTypography.settingTitle),
                   if (subtitle != null) ...[
                     const SizedBox(height: 3),
-                    Text(subtitle!, style: OxideTypography.settingSubtitle),
+                    Text(subtitle!.tr, style: OxideTypography.settingSubtitle),
                   ],
                 ],
               ),
@@ -434,7 +450,12 @@ class SelectRow<T> extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<AppLanguage>(
+        valueListenable: AppStrings.notifier,
+        builder: (context, _, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     final selected = value == groupValue;
     return HighlightableRow(
       title: title,
@@ -452,10 +473,10 @@ class SelectRow<T> extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: OxideTypography.settingTitle),
+                    Text(title.tr, style: OxideTypography.settingTitle),
                     if (subtitle != null) ...[
                       const SizedBox(height: 3),
-                      Text(subtitle!, style: OxideTypography.settingSubtitle),
+                      Text(subtitle!.tr, style: OxideTypography.settingSubtitle),
                     ],
                   ],
                 ),
@@ -480,7 +501,7 @@ class SelectRow<T> extends StatelessWidget {
                   ),
                 ),
                 child: selected
-                    ? const OxideIcon('check', size: 14, color: Colors.white)
+                    ? OxideIcon('check', size: 14, color: OxideColors.onAccent)
                     : null,
               ),
             ],
@@ -512,7 +533,12 @@ class ActionRow extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<AppLanguage>(
+        valueListenable: AppStrings.notifier,
+        builder: (context, _, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     return HighlightableRow(
       title: title,
       child: InkWell(
@@ -537,14 +563,14 @@ class ActionRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      title,
+                      title.tr,
                       style: OxideTypography.settingTitle.copyWith(
                         color: titleColor,
                       ),
                     ),
                     if (subtitle != null) ...[
                       const SizedBox(height: 3),
-                      Text(subtitle!, style: OxideTypography.settingSubtitle),
+                      Text(subtitle!.tr, style: OxideTypography.settingSubtitle),
                     ],
                   ],
                 ),
@@ -578,7 +604,12 @@ class StatusRow extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<AppLanguage>(
+        valueListenable: AppStrings.notifier,
+        builder: (context, _, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     return HighlightableRow(
       title: title,
       child: Padding(
@@ -593,10 +624,10 @@ class StatusRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: OxideTypography.settingTitle),
+                  Text(title.tr, style: OxideTypography.settingTitle),
                   if (subtitle != null) ...[
                     const SizedBox(height: 3),
-                    Text(subtitle!, style: OxideTypography.settingSubtitle),
+                    Text(subtitle!.tr, style: OxideTypography.settingSubtitle),
                   ],
                 ],
               ),
@@ -604,7 +635,7 @@ class StatusRow extends StatelessWidget {
             const SizedBox(width: 8),
             Flexible(
               child: Text(
-                status,
+                status.tr,
                 textAlign: TextAlign.end,
                 style: OxideTypography.settingSubtitle.copyWith(
                   color: OxideColors.textSecondary,
@@ -642,7 +673,7 @@ RoundedRectangleBorder get oxideDialogShape => RoundedRectangleBorder(
 Widget dialogCancelButton(BuildContext context, [String label = 'Cancel']) {
   return TextButton(
     onPressed: () => Navigator.pop(context),
-    child: Text(label, style: TextStyle(color: OxideColors.textSecondary)),
+    child: Text(label.tr, style: TextStyle(color: OxideColors.textSecondary)),
   );
 }
 
@@ -655,7 +686,7 @@ Widget dialogActionButton(
   return TextButton(
     onPressed: onPressed,
     child: Text(
-      label,
+      label.tr,
       style: TextStyle(
         color: danger ? OxideColors.statusBurn : OxideColors.accentPrimary,
         fontWeight: FontWeight.w600,
@@ -666,7 +697,7 @@ Widget dialogActionButton(
 
 InputDecoration dialogDeco(String hint) {
   return InputDecoration(
-    hintText: hint,
+    hintText: hint.tr,
     hintStyle: TextStyle(
       color: OxideColors.textSecondary,
       fontFamily: OxideTypography.ui,
@@ -729,7 +760,7 @@ Future<void> pickOption(
                         child: Align(
                           alignment: AlignmentDirectional.centerStart,
                           child: Text(
-                            title,
+                            title.tr,
                             style: OxideTypography.screenHeader.copyWith(
                               fontSize: 18,
                             ),
@@ -744,7 +775,7 @@ Future<void> pickOption(
                             Navigator.pop(context);
                           },
                           title: Text(
-                            opt,
+                            opt.tr,
                             style: TextStyle(
                               fontFamily: OxideTypography.ui,
                               fontSize: 14,
@@ -821,7 +852,7 @@ Future<void> pickEnumOption<T>(
                         child: Align(
                           alignment: AlignmentDirectional.centerStart,
                           child: Text(
-                            title,
+                            title.tr,
                             style: OxideTypography.screenHeader.copyWith(
                               fontSize: 18,
                             ),
@@ -836,7 +867,7 @@ Future<void> pickEnumOption<T>(
                             Navigator.pop(context);
                           },
                           title: Text(
-                            label(v),
+                            label(v).tr,
                             style: TextStyle(
                               fontFamily: OxideTypography.ui,
                               fontSize: 14,

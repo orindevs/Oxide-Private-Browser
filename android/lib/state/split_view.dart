@@ -70,7 +70,13 @@ bool splitEligible(TabModel tab) =>
 /// onion page, and the two panes never mix isolation contexts.
 List<TabModel> splitCandidates(List<TabModel> tabs, TabModel primary) => [
   for (final t in tabs)
-    if (t.id != primary.id && t.kind == primary.kind && splitEligible(t)) t,
+    if (t.id != primary.id &&
+        t.kind == primary.kind &&
+        // Standard panes stay in one Space: another Space's tab
+        // titles never surface in this Space's split picker.
+        (primary.kind != TabKind.standard || t.spaceId == primary.spaceId) &&
+        splitEligible(t))
+      t,
 ];
 
 /// The split that should actually render for [activeId], or null.
@@ -92,6 +98,10 @@ SplitViewState? reconcileSplit(
   }
   if (primary == null || secondary == null) return null;
   if (primary.kind != secondary.kind) return null;
+  if (primary.kind == TabKind.standard &&
+      primary.spaceId != secondary.spaceId) {
+    return null;
+  }
   if (!splitEligible(primary) || !splitEligible(secondary)) return null;
   if (activeId == split.primaryId) return split;
   if (activeId == split.secondaryId) return split.swapped();

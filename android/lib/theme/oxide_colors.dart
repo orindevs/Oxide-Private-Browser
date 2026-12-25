@@ -30,6 +30,13 @@ class OxideColors {
   static Color accentTint = const Color(0x24FF6B2B); // ~14% alpha
   static Color accentSoft = const Color(0x33FF6B2B);
 
+  /// Foreground that stays readable ON the accent (button text, switch
+  /// thumb, check marks). White on ember/violet/blue, dark ink on the
+  /// white and monochrome accents — white-on-white made the White icon's
+  /// accent invisible on every filled control.
+  static Color get onAccent =>
+      accentPrimary.computeLuminance() > 0.45 ? const Color(0xFF17171A) : white;
+
   // Status (fixed)
   static const Color statusSuccess = Color(0xFF22C55E);
   static const Color statusSuccessBg = Color(0x1F22C55E); // ~12%
@@ -83,8 +90,30 @@ class OxideColors {
     end: Alignment.bottomRight,
   );
 
-  static LinearGradient get burnGradient => const LinearGradient(
-    colors: [Color(0xFFFF6B2B), Color(0xFFFF4D2A)],
+  /// Every toggle in the app follows the chosen accent (ember by
+  /// default, white accent = white track). Single source for the app
+  /// theme and screenshot/golden harnesses: a harness that pumps a bare
+  /// MaterialApp otherwise shows Flutter's default purple M3 switch,
+  /// which is not a colour Oxide ever ships.
+  static SwitchThemeData get switchTheme => SwitchThemeData(
+    thumbColor: WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.selected)) return onAccent;
+      return textSecondary;
+    }),
+    trackColor: WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.selected)) return accentPrimary;
+      return borderDashed;
+    }),
+    trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.selected)) return accentPrimary;
+      return borderSubtle;
+    }),
+  );
+
+  /// Burn animation follows the chosen accent (white accent = white
+  /// flame/particles), not a fixed ember red.
+  static LinearGradient get burnGradient => LinearGradient(
+    colors: [accentGradientStart, accentPrimary],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
   );

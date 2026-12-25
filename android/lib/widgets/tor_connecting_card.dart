@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../services/app_language.dart';
 
 import 'package:flutter/material.dart';
 
@@ -180,7 +181,7 @@ class _TorConnectingCardState extends State<TorConnectingCard>
             ),
             const SizedBox(height: 16),
             Text(
-              'Connecting to Tor Network...',
+              'Connecting to Tor Network...'.tr,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: OxideTypography.ui,
@@ -191,7 +192,7 @@ class _TorConnectingCardState extends State<TorConnectingCard>
             ),
             const SizedBox(height: 6),
             Text(
-              subtitle,
+              subtitle.tr,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: OxideTypography.ui,
@@ -221,7 +222,7 @@ class _TorConnectingCardState extends State<TorConnectingCard>
             if (_stalled) ...[
               const SizedBox(height: 10),
               Text(
-                'Taking longer than usual. Bridges can help on networks that block Tor.',
+                'Taking longer than usual. Bridges can help on networks that block Tor.'.tr,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: OxideTypography.ui,
@@ -245,7 +246,7 @@ class _TorConnectingCardState extends State<TorConnectingCard>
                       fontSize: 13,
                     ),
                   ),
-                  child: const Text('Configure Tor Bridges'),
+                  child: Text('Configure Tor Bridges'.tr),
                 ),
                 TextButton(
                   onPressed: widget.onCancel,
@@ -257,7 +258,7 @@ class _TorConnectingCardState extends State<TorConnectingCard>
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  child: const Text('Cancel'),
+                  child: Text('Cancel'.tr),
                 ),
               ],
             ),

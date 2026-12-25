@@ -5,10 +5,14 @@
 // then opens a fresh standard Home.
 // No scope touches another scope's tabs, in BrowserProvider or in TabManager (native).
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/tab_model.dart';
+import '../services/app_language.dart';
 import '../services/data_store.dart';
+import '../services/network_insights.dart';
 import '../services/platform_service.dart';
+import '../services/tracker_report.dart';
 import '../services/thumbnail_store.dart';
 import '../state/browser_provider.dart';
 import '../state/notice_provider.dart';
@@ -69,13 +73,20 @@ class BurnProgress {
 /// Summary toast with real counts, so Burn visibly did something even from
 /// Home with a single tab (where the screen otherwise looks unchanged).
 String burnSummaryFor(BurnScope scope, BurnProgress p) {
-  final tabs = p.tabsClosed == 1 ? '1 tab' : '${p.tabsClosed} tabs';
+  final tabs = p.tabsClosed == 1 ? '1 tab'.tr : '{0} tabs'.trf([p.tabsClosed]);
   return switch (scope) {
     BurnScope.standard =>
-      'Burned $tabs · ${p.historyEntries} history '
-          '${p.historyEntries == 1 ? 'entry' : 'entries'}, cookies & cache cleared.',
-    BurnScope.private => 'Burned $tabs · private data wiped.',
-    BurnScope.tor => 'Burned $tabs · Tor data wiped, new circuit.',
+      p.historyEntries == 1
+          ? 'Burned {0} · {1} history entry, cookies & cache cleared.'.trf([
+              tabs,
+              p.historyEntries,
+            ])
+          : 'Burned {0} · {1} history entries, cookies & cache cleared.'.trf([
+              tabs,
+              p.historyEntries,
+            ]),
+    BurnScope.private => 'Burned {0} · private data wiped.'.trf([tabs]),
+    BurnScope.tor => 'Burned {0} · Tor data wiped, new circuit.'.trf([tabs]),
   };
 }
 
@@ -171,6 +182,14 @@ Future<bool> runNewTorIdentity(WidgetRef ref) async {
     ThumbnailStore.remove(id);
   }
   var ok = closes.every((c) => c);
+  // Diagnostic logs are a browsing trace too (mixed-scope buffer,
+  // redacted but retained): a new identity clears them.
+  try {
+    final r = await PlatformService.instance.clearDebugLogs();
+    if (r['ok'] != true) ok = false;
+  } catch (_) {
+    ok = false;
+  }
   ok = await ref.read(torProvider.notifier).newCircuit() && ok;
   if (!ref
       .read(browserProvider)
@@ -234,6 +253,14 @@ Future<bool> runBurnScope(
   var ok = closes.every((c) => c);
   switch (scope) {
     case BurnScope.private:
+      // Private shortcuts are stored on disk; burning private tabs
+      // removes them too instead of leaving them for the next session.
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove('private_speed_dials_v1');
+      } catch (_) {
+        ok = false;
+      }
       // The lock covers onion tabs too. Burning only the private
       // tabs must not unlock onion tabs that remain open.
       if (!ref.read(browserProvider).tabs.any((t) => t.kind == TabKind.onion)) {
@@ -278,6 +305,15 @@ Future<bool> runBurnScope(
         browser.forgetClosedTabs();
         ok = await DataStore.clearArchivedTabs() && ok;
         browser.resetShieldTotals();
+        // Tracker-report domains and the network-insights host log are
+        // browsing traces too; a standard Burn clears them as well.
+        ok = await TrackerReport.clear() && ok;
+        try {
+          await NetworkInsights.clearLog();
+          await NetworkInsights.clearMeter();
+        } catch (_) {
+          ok = false;
+        }
       } else {
         ok = false;
       }
@@ -285,6 +321,16 @@ Future<bool> runBurnScope(
         browser.createTab(kind: TabKind.standard);
       }
       break;
+  }
+  // Diagnostic logs are a browsing trace too: the buffer mixes
+  // scopes (private/Tor lines are memory-only, standard lines are
+  // persisted), so every Burn clears it rather than leaving the
+  // burned scope's lines behind. A failed clear fails the Burn.
+  try {
+    final r = await PlatformService.instance.clearDebugLogs();
+    if (r['ok'] != true) ok = false;
+  } catch (_) {
+    ok = false;
   }
   report(ok ? BurnStage.done : BurnStage.failed);
   if (!ok) {

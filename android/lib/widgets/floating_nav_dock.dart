@@ -1,5 +1,6 @@
 import 'oxide_glass.dart';
 import '../services/customise_layout.dart';
+import '../services/app_language.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -15,7 +16,8 @@ import 'predictive_back_dismiss.dart';
 import '../theme/oxide_haptics.dart';
 
 /// Fire button colour: burnt orange.
-const Color kDockFireColor = Color(0xFFF05A24);
+/// Burn flame in the dock follows the accent colour.
+Color get kDockFireColor => OxideColors.accentPrimary;
 
 /// Slides the bottom bar down out of the screen in auto-hide mode. The slide is a translate by the
 /// bar's whole reserved height ([offset] = clearance * (1 - v)), so the bar is entirely off-screen when hidden.
@@ -142,7 +144,7 @@ class FloatingNavDock extends StatelessWidget {
       OxideIcon(icon, size: 18, color: color),
       const SizedBox(width: 10),
       Text(
-        label,
+        label.tr,
         style: TextStyle(
           color: OxideColors.textPrimary,
           fontFamily: OxideTypography.ui,
@@ -316,7 +318,7 @@ class FloatingNavDock extends StatelessWidget {
           switch (id) {
             'search' => _dockIcon(
               iconName: 'search',
-              label: 'Search',
+              label: 'Search'.tr,
               onTap: onSearch,
             ),
             'newTab' => _newTabButton(context),
@@ -327,7 +329,7 @@ class FloatingNavDock extends StatelessWidget {
               key: moreKey,
               child: _dockIcon(
                 iconName: 'more_vert',
-                label: 'Menu',
+                label: 'Menu'.tr,
                 onTap: onMore,
               ),
             ),
@@ -522,7 +524,7 @@ class FloatingNavDock extends StatelessWidget {
                 child: Container(
                   key: ValueKey<String>('dock-tab-count-$tabCount'),
                   // Small square matching the 21 dp dock icons (
-                  // Reduced on request — `alignment: center` made it
+                  // Qasim asked for it reduced — `alignment: center` made it
                   // expand to fill the whole slot). Min size, not
                   // fixed: 3-digit counts and 2x font grow the badge instead
                   // of clipping. The 44x44 slot around it keeps the tap
@@ -615,7 +617,7 @@ Future<void> showContainerPickerSheet(
                           color: OxideColors.textPrimary,
                         ),
                         title: Text(
-                          'New Tab',
+                          'New Tab'.tr,
                           style: TextStyle(
                             color: OxideColors.textPrimary,
                             fontFamily: OxideTypography.ui,
@@ -642,7 +644,7 @@ Future<void> showContainerPickerSheet(
                               ),
                             ),
                             subtitle: Text(
-                              'Own cookies and logins',
+                              'Own cookies and logins'.tr,
                               style: TextStyle(
                                 color: OxideColors.textSecondary,
                                 fontSize: 12,

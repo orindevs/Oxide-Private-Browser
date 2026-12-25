@@ -97,7 +97,7 @@ void main() {
     expect(manifest, contains('android:foregroundServiceType="mediaPlayback"'));
     // Android MediaSession = lock-screen + headset/Bluetooth controls.
     expect(svc, contains('MediaSession(this, "OxidePlayback")'));
-    expect(svc, contains('Notification.MediaStyle()'));
+    expect(svc, contains('Notification.DecoratedMediaCustomViewStyle()'));
     expect(svc, contains('Notification.VISIBILITY_PUBLIC'));
     expect(svc, contains('override fun onPlay()'));
     expect(svc, contains('override fun onPause()'));
@@ -411,7 +411,7 @@ void main() {
   });
 
   test('notification Burn keeps standard-tab background video alive', () {
-    // 22 Dec: video playing in a normal tab (media notification up),
+    // Qasim 22 Dec: video playing in a normal tab (media notification up),
     // private tabs open, Burn Now from the notification killed the video
     // and reopening reloaded the page. The burn sync rebuilt the shell
     // onto the standard tab while backgrounded, which looked like
@@ -426,7 +426,8 @@ void main() {
       contains('page.isShownTab() && !pageCovered && appInForeground'),
     );
     // Closing an untracked private/Tor page never publishes/refreshes media.
-    expect(playback, contains('if (!tracked) return@post'));
+    // History-only pages leave the queue; still no publish/refresh.
+    expect(playback, contains('forgetFromHistory(source)'));
     final main = read(
       'android/app/src/main/kotlin/org/oxide/browser/MainActivity.kt',
     );

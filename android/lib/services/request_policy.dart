@@ -58,8 +58,21 @@ bool isLocalHttpHost(String rawHost) {
         host.startsWith('fd');
   }
   final parts = host.split('.');
-  if (parts.length == 1) return true; // single-label intranet name
-  if (parts.length == 4 && parts.every((e) => int.tryParse(e) != null)) {
+  if (parts.length == 1) {
+    // Single-label intranet name — but a bare number (decimal or hex) is
+    // an IPv4 literal to Gecko (2130706433, 0x7f000001), not a name, and
+    // may be a public address. Never exempt those.
+    if (RegExp(r'^(0x[0-9a-f]+|[0-9]+)$').hasMatch(host)) return false;
+    return true;
+  }
+  // Only canonical dotted-decimal IPv4 may be exempted. Gecko's WHATWG
+  // parser reads a leading-zero part as octal (010.1.2.3 is 8.1.2.3) and
+  // accepts short/hex forms, so any non-canonical spelling must fall
+  // through to the upgrade/warning instead of being classified here
+  // with decimal parsing the engine does not share.
+  final canonical = RegExp(r'^(0|[1-9][0-9]*)$');
+  if (parts.length == 4 &&
+      parts.every((e) => canonical.hasMatch(e) && int.parse(e) <= 255)) {
     final a = int.parse(parts[0]);
     final b = int.parse(parts[1]);
     return a == 10 ||

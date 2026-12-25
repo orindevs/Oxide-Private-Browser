@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/app_language.dart';
 
 import '../theme/oxide_colors.dart';
 import '../theme/oxide_typography.dart';
@@ -10,7 +11,7 @@ import 'oxide_icon.dart';
 /// translation the same bar becomes the way back with "Show original".
 /// Dismissing it never sends page text anywhere.
 class TranslateOfferBar extends StatelessWidget {
-  const TranslateOfferBar({
+  TranslateOfferBar({
     super.key,
     required this.sourceLanguageName,
     required this.targetLanguageName,
@@ -55,7 +56,7 @@ class TranslateOfferBar extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    title,
+                    title.tr,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: OxideTypography.settingTitle.copyWith(
@@ -64,7 +65,7 @@ class TranslateOfferBar extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    subtitle,
+                    subtitle.tr,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: OxideTypography.settingSubtitle.copyWith(
@@ -91,7 +92,7 @@ class TranslateOfferBar extends StatelessWidget {
                   minimumSize: const Size(44, 44),
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   backgroundColor: OxideColors.accentPrimary,
-                  foregroundColor: Colors.white,
+                  foregroundColor: OxideColors.onAccent,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),

@@ -54,6 +54,8 @@ class ProfileSwitcher {
     final currentId = Profiles.cachedActiveId ?? Profiles.defaultId;
     if (targetId == currentId) return true;
     _busy = true;
+    var flipped = false;
+    var keepFrozen = false;
     Profiles.switchInFlight = true;
     _ref.read(profileSwitchingProvider.notifier).state = true;
     try {
@@ -91,6 +93,7 @@ class ProfileSwitcher {
       }
 
       final ok = await Profiles.switchTo(targetId);
+      flipped = ok;
       if (!ok) {
         // Routing never flipped: outgoing state is still in memory and
         // its tabs reload from their addresses when shown again.
@@ -121,10 +124,29 @@ class ProfileSwitcher {
       _ref.read(activeProfileIdProvider.notifier).state = targetId;
       return true;
     } catch (_) {
+      // A failure after routing flipped must not leave the outgoing
+      // profile's in-memory data writing into the new profile: switch
+      // routing back and reload the outgoing profile. If even that
+      // fails, keep switchInFlight set so sync/backup stay stopped
+      // until the app restarts into a consistent profile.
+      if (flipped) {
+        try {
+          final back = await Profiles.switchTo(currentId);
+          if (!back) throw StateError('rollback switch failed');
+          await _ref.read(settingsProvider.notifier).reloadForProfile();
+          await _ref
+              .read(browserProvider.notifier)
+              .replaceStandardSessionForProfile();
+          _ref.read(activeProfileIdProvider.notifier).state = currentId;
+        } catch (_) {
+          keepFrozen = true;
+          return false;
+        }
+      }
       return false;
     } finally {
       _busy = false;
-      Profiles.switchInFlight = false;
+      if (!keepFrozen) Profiles.switchInFlight = false;
       _ref.read(profileSwitchingProvider.notifier).state = false;
     }
   }

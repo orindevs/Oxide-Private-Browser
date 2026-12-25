@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../services/app_language.dart';
 
 import 'package:flutter/material.dart';
 
@@ -87,9 +88,9 @@ class _BurnProgressSheetState extends State<BurnProgressSheet>
                                     ? 'triangle_alert'
                                     : 'burn_flame',
                                 size: 52,
-                                color: done
-                                    ? OxideColors.accentPrimary
-                                    : OxideColors.statusBurn,
+                                color: failed
+                                    ? OxideColors.statusBurn
+                                    : OxideColors.accentPrimary,
                               ),
                             ),
                           ],
@@ -101,10 +102,10 @@ class _BurnProgressSheetState extends State<BurnProgressSheet>
                 const SizedBox(height: 12),
                 Text(
                   done
-                      ? 'Burned'
+                      ? 'Burned'.tr
                       : failed
-                      ? 'Burn did not finish'
-                      : 'Burning…',
+                      ? 'Burn did not finish'.tr
+                      : 'Burning…'.tr,
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
@@ -117,9 +118,10 @@ class _BurnProgressSheetState extends State<BurnProgressSheet>
                       ? burnSummaryFor(widget.scope, p)
                       : failed
                       ? (p.errors.isEmpty
-                            ? 'Some data may not be wiped. Try again.'
-                            : 'Some data may not be wiped (${p.errors.join(', ')}). Try again.')
-                      : p.label,
+                            ? 'Some data may not be wiped. Try again.'.tr
+                            : 'Some data may not be wiped ({0}). Try again.'
+                                .trf([p.errors.join(', ')]))
+                      : p.label.tr,
                   textAlign: TextAlign.center,
                   style: TextStyle(color: OxideColors.textSecondary),
                 ),
@@ -130,14 +132,16 @@ class _BurnProgressSheetState extends State<BurnProgressSheet>
                     value: p.fraction,
                     minHeight: 6,
                     backgroundColor: OxideColors.surfaceElevated,
-                    color: OxideColors.statusBurn,
+                    color: failed
+                        ? OxideColors.statusBurn
+                        : OxideColors.accentPrimary,
                   ),
                 ),
                 if (failed) ...[
                   const SizedBox(height: 16),
                   FilledButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Close'),
+                    child: Text('Close'.tr),
                   ),
                 ],
               ],
@@ -165,8 +169,8 @@ class _EmberParticles extends CustomPainter {
       final x = size.width / 2 + math.cos(angle) * radius * 0.8;
       final y = size.height / 2 + 18 - 52 * phase;
       paint.color = Color.lerp(
-        const Color(0xFFFFC28A),
-        const Color(0xFFF05A24),
+        OxideColors.accentGradientStart,
+        OxideColors.accentPrimary,
         phase,
       )!.withValues(alpha: (1 - phase) * 0.9);
       canvas.drawCircle(Offset(x, y), 2.6 * (1 - phase) + 0.6, paint);
@@ -174,5 +178,5 @@ class _EmberParticles extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _EmberParticles old) => old.t != t;
+  bool shouldRepaint(covariant _EmberParticles old) => true; // accent can change
 }

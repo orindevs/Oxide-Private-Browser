@@ -8,6 +8,7 @@ import '../models/settings_json.dart';
 import '../state/browser_provider.dart';
 import '../state/settings_provider.dart';
 import 'data_store.dart';
+import 'host_classification.dart';
 import 'platform_service.dart';
 import 'profiles.dart';
 import 'sync_engine.dart';
@@ -228,11 +229,7 @@ class SyncService {
     final tabs = ref
         .read(browserProvider)
         .tabs
-        .where(
-          (t) =>
-              !t.isPrivate &&
-              !(Uri.tryParse(t.url)?.host.endsWith('.onion') ?? false),
-        )
+        .where((t) => !t.isPrivate && !isOnionUrlString(t.url))
         .map((t) => <String, dynamic>{'url': t.url, 'title': t.title})
         .toList();
 
@@ -356,10 +353,17 @@ class SyncService {
       final seenTabUrls = <Object?>{};
       var sawTabs = false;
 
+      // Aggregate per-round caps: the per-peer caps in SyncEngine do
+      // not bound 32 peers merging into one store (32k shield
+      // exceptions, ~160k bookmarks). One peer's worth per round is
+      // the ceiling; excess from later peers is truncated.
+      List<T> capped<T>(List<T> rows, int already, int cap) =>
+          rows.take(cap - already < 0 ? 0 : cap - already).toList();
+
       for (final raw in raws) {
         final peer = SyncEngine.parse(raw);
         if (peer == null) continue;
-        final plan = SyncEngine.plan(
+        final rawPlan = SyncEngine.plan(
           peer: peer,
           localTypes: types,
           localBookmarks: localBookmarks,
@@ -368,6 +372,37 @@ class SyncService {
           localReadingList: localReading,
           localShieldExceptions: localShield,
           localHistory: localHistory,
+        );
+        final plan = SyncPlan(
+          bookmarks: capped(
+            rawPlan.bookmarks,
+            bookmarksToAdd.length,
+            SyncEngine.maxItems,
+          ),
+          speedDials: capped(
+            rawPlan.speedDials,
+            dialsToAdd.length,
+            SyncEngine.maxItems,
+          ),
+          settings: rawPlan.settings,
+          settingsAt: rawPlan.settingsAt,
+          tabs: rawPlan.tabs,
+          readingList: capped(
+            rawPlan.readingList,
+            readingToAdd.length,
+            SyncEngine.maxReadingSync,
+          ),
+          shieldExceptions: capped(
+            rawPlan.shieldExceptions,
+            shieldToAdd.length,
+            SyncEngine.maxShieldHosts,
+          ),
+          history: capped(
+            rawPlan.history,
+            historyToAdd.length,
+            SyncEngine.maxHistorySync,
+          ),
+          sentTabs: capped(rawPlan.sentTabs, sentToAdd.length, maxInbox),
         );
         if (plan.bookmarks.isNotEmpty) {
           bookmarksToAdd.addAll(plan.bookmarks);
@@ -409,9 +444,20 @@ class SyncService {
       }
 
       if (profileChanged()) return SyncOutcome.failed('profile_switched');
+      // Re-check before every apply write: DataStore keys follow the
+      // active profile at call time, so a switch completing mid-apply
+      // must abort (and roll back) instead of merging peer data into
+      // the new profile. Each write captures its key synchronously
+      // once started, so checking immediately before the call is
+      // enough to pin that write to this round's profile.
+      void ensureProfile() {
+        if (profileChanged()) throw StateError('profile_switched');
+      }
+
       // (apply): bookmarks (atomic in DataStore), then dials, then the
       // synced-tabs list, settings last. Any throw lands in the catch below,
       // which rolls back what it can and reports a partial outcome.
+      ensureProfile();
       if (bookmarksToAdd.isNotEmpty) {
         bookmarksAdded = await DataStore.mergeBookmarks(bookmarksToAdd);
         // Only roll back URLs this round provably added: if fewer were added
@@ -423,6 +469,7 @@ class SyncService {
           );
         }
       }
+      ensureProfile();
       if (dialsToAdd.isNotEmpty) {
         // The merge itself (URL dedupe + id re-key against the
         // freshest list) runs inside DataStore's lock, so a dial edited
@@ -432,6 +479,7 @@ class SyncService {
         addedDialIds.addAll(merged.addedIds);
         if (merged.added > 0) await browserNotifier.reloadSpeedDials();
       }
+      ensureProfile();
       if (readingToAdd.isNotEmpty) {
         final merged = await DataStore.mergeReadingBackup(readingToAdd);
         readingAdded = merged.added;
@@ -441,6 +489,7 @@ class SyncService {
           );
         }
       }
+      ensureProfile();
       if (historyToAdd.isNotEmpty) {
         final merged = await DataStore.mergeHistoryBackup(historyToAdd);
         historyAdded = merged.added;
@@ -450,6 +499,7 @@ class SyncService {
           );
         }
       }
+      ensureProfile();
       if (shieldToAdd.isNotEmpty) {
         shieldBefore = await DataStore.siteShieldOff();
         final union = {...shieldBefore, ...shieldToAdd};
@@ -460,10 +510,12 @@ class SyncService {
           shieldBefore = null;
         }
       }
+      ensureProfile();
       if (sawTabs) {
         previousSyncedTabs = syncedTabsNotifier.state;
         syncedTabsNotifier.state = allTabs;
       }
+      ensureProfile();
       if (settingsToApply != null) {
         settingsBefore = settingsJson;
         // Mark before applying: applySynced can throw after changing state.
@@ -471,6 +523,7 @@ class SyncService {
         await settingsNotifier.applySynced(settingsToApply, settingsAtToApply);
       }
 
+      ensureProfile();
       if (sentToAdd.isNotEmpty) {
         // Dedupe by id against every round before this one, persist the
         // inbox (newest first, cap 50) and the seen ids (cap 200).
@@ -497,6 +550,7 @@ class SyncService {
           sentReceived = fresh.length;
         }
       } else {
+        ensureProfile();
         // Keep the provider honest even when nothing new arrived.
         sentInboxNotifier.state = _decodeRows(prefs, inboxKey, maxInbox);
       }
@@ -507,7 +561,8 @@ class SyncService {
           : 0;
       if (peers >= 1 &&
           pendingSent.isNotEmpty &&
-          types.contains(SyncTypes.sendToDevice)) {
+          types.contains(SyncTypes.sendToDevice) &&
+          !profileChanged()) {
         // Delivered: drop exactly the ids this payload carried (a tab
         // queued during the round stays queued). Best-effort — if this
         // write fails the tabs resend next round and receivers dedupe.
@@ -550,7 +605,12 @@ class SyncService {
           sentReceived > 0 ||
           settingsApplied ||
           previousSyncedTabs != null;
-      if (settingsApplied && settingsBefore != null) {
+      // If the profile changed mid-round, DataStore/settings writes
+      // would now land in the new profile: skip rollback writes rather
+      // than corrupt it. The round reports partial, and what was
+      // applied stays in the profile that synced.
+      final rollbackSafe = !profileChanged();
+      if (rollbackSafe && settingsApplied && settingsBefore != null) {
         try {
           // Dedicated restore path: applySynced now filters to the sync
           // allowlist, so rollback restores through its own entry point.
@@ -560,7 +620,7 @@ class SyncService {
           );
         } catch (_) {}
       }
-      if (addedDialIds.isNotEmpty) {
+      if (rollbackSafe && addedDialIds.isNotEmpty) {
         try {
           // Locked removal, so a dial edited during rollback is not
           // clobbered by a stale whole-list snapshot.
@@ -572,12 +632,12 @@ class SyncService {
           await browserNotifier.reloadSpeedDials();
         } catch (_) {}
       }
-      for (final url in addedReadingUrls) {
+      for (final url in (rollbackSafe ? addedReadingUrls : const <String>[])) {
         try {
           await DataStore.removeReadingItem(url);
         } catch (_) {}
       }
-      if (addedHistoryUrls.isNotEmpty) {
+      if (rollbackSafe && addedHistoryUrls.isNotEmpty) {
         try {
           final rows = await DataStore.history();
           await DataStore.replaceBackupSection(
@@ -586,22 +646,25 @@ class SyncService {
           );
         } catch (_) {}
       }
-      if (shieldBefore != null) {
+      if (rollbackSafe && shieldBefore != null) {
         try {
           await DataStore.saveSiteShieldOff(shieldBefore);
+          // Push the restored set to the live shield engine too, or
+          // peer-added exceptions stay lowered until the next replace.
+          await PlatformService.instance.replaceSiteShield(shieldBefore);
         } catch (_) {}
       }
-      for (final url in addedBookmarkUrls) {
+      for (final url in (rollbackSafe ? addedBookmarkUrls : const <String>[])) {
         try {
           await DataStore.removeBookmark(url);
         } catch (_) {}
       }
-      if (previousSyncedTabs != null) {
+      if (rollbackSafe && previousSyncedTabs != null) {
         try {
           syncedTabsNotifier.state = previousSyncedTabs;
         } catch (_) {}
       }
-      if (previousSentInbox != null) {
+      if (rollbackSafe && previousSentInbox != null) {
         try {
           final prefs = await SharedPreferences.getInstance();
           if (sentInboxBefore == null) {

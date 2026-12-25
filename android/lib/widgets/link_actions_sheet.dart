@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/tab_model.dart';
+import '../services/app_language.dart';
 import '../services/page_actions.dart';
 import '../theme/oxide_colors.dart';
 import '../theme/oxide_typography.dart';
@@ -54,7 +55,7 @@ void showLinkActionsSheet(
                     _iconFor(action),
                     const SizedBox(width: 14),
                     Text(
-                      _labelFor(action),
+                      _labelFor(action).tr,
                       style: TextStyle(
                         fontFamily: OxideTypography.ui,
                         fontSize: 15,

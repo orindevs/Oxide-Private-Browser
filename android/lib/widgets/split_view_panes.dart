@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../services/app_language.dart';
 
 import '../models/tab_model.dart';
 import '../state/split_view.dart';
@@ -158,7 +159,7 @@ class _Pane extends StatelessWidget {
               const SizedBox(width: 7),
               Expanded(
                 child: Text(
-                  title,
+                  title.tr,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -207,13 +208,13 @@ class _Pane extends StatelessWidget {
           if (onSwap != null)
             _headerButton(
               icon: 'arrow_left_right',
-              label: 'Focus this tab',
+              label: 'Focus this tab'.tr,
               onTap: onSwap!,
             ),
           if (onCloseSplit != null)
             _headerButton(
               icon: 'close',
-              label: 'Close split view',
+              label: 'Close split view'.tr,
               onTap: onCloseSplit!,
             ),
         ],
@@ -272,7 +273,7 @@ class _SplitDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     final horizontal = axis == Axis.horizontal;
     return Semantics(
-      label: 'Split divider. Drag to resize the panes.',
+      label: 'Split divider. Drag to resize the panes.'.tr,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onHorizontalDragUpdate: horizontal ? (d) => onDrag(d.delta.dx) : null,

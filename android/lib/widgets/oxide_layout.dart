@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+import '../services/app_language.dart';
 
 import 'package:flutter/material.dart';
 
@@ -23,6 +24,16 @@ const double kOxideContentMaxWidth = 720;
 /// Dialogs and bottom sheets cap here so they stay a focused card
 /// instead of a full-width slab on expanded windows.
 const double kOxideSheetMaxWidth = 560;
+
+/// Shared spacing rhythm (re-audit 2026-12-23): one page gutter, one
+/// card gap, one card padding, one section gap. Screens that hand-roll
+/// 10/14/15px variants drift apart visually; new card/section surfaces
+/// use these instead of inventing a neighbour value.
+const double kOxidePageGutter = 16;
+const double kOxideCardGap = 12;
+const double kOxideCardPadding = 14;
+const double kOxideSectionGap = 20;
+const double kOxideRowGap = 8;
 
 enum OxideWindowClass { compact, medium, expanded }
 
@@ -161,7 +172,7 @@ class OxideEmptyState extends StatelessWidget {
           ),
           SizedBox(height: compact ? 12 : 16),
           Text(
-            title,
+            title.tr,
             style: compact
                 ? OxideTypography.settingTitle.copyWith(
                     fontWeight: FontWeight.w600,
@@ -173,7 +184,7 @@ class OxideEmptyState extends StatelessWidget {
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
             child: Text(
-              message,
+              message.tr,
               style: OxideTypography.settingSubtitle,
               textAlign: TextAlign.center,
             ),
@@ -220,7 +231,7 @@ class OxideLoadingState extends StatelessWidget {
             CircularProgressIndicator(color: OxideColors.accentPrimary),
             const SizedBox(height: 14),
             Text(
-              label,
+              label.tr,
               style: OxideTypography.settingSubtitle,
               textAlign: TextAlign.center,
             ),
@@ -266,7 +277,7 @@ class OxideErrorState extends StatelessWidget {
             ),
             SizedBox(height: compact ? 12 : 16),
             Text(
-              title,
+              title.tr,
               style: compact
                   ? OxideTypography.settingTitle.copyWith(
                       fontWeight: FontWeight.w600,
@@ -278,7 +289,7 @@ class OxideErrorState extends StatelessWidget {
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Text(
-                message,
+                message.tr,
                 style: OxideTypography.settingSubtitle,
                 textAlign: TextAlign.center,
               ),
@@ -288,7 +299,7 @@ class OxideErrorState extends StatelessWidget {
               FilledButton(
                 onPressed: onRetry,
                 style: FilledButton.styleFrom(minimumSize: const Size(44, 44)),
-                child: const Text('Retry'),
+                child: Text('Retry'.tr),
               ),
             ],
           ],

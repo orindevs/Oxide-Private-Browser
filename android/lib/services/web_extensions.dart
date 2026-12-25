@@ -17,8 +17,8 @@ String _css(String id, String css) {
 final String _forceZoomJs =
     r'''
 (function () {
-  if (window['__GUARD__']) return;
-  window['__GUARD__'] = true;
+  if (window[__GUARD__]) return;
+  window[__GUARD__] = true;
   function fix() {
     var metas = document.querySelectorAll('meta[name="viewport"]');
     for (var i = 0; i < metas.length; i++) {
@@ -32,7 +32,7 @@ final String _forceZoomJs =
   new MutationObserver(fix).observe(document, { childList: true, subtree: true });
 })();
 '''
-        .replaceAll('__GUARD__', pageGuardName('zf'));
+        .replaceAll('__GUARD__', pageGuardJs('zf'));
 
 /// Reduce Motion. GeckoView 162 has no public pref API, so the page is told in two ways:
 /// `matchMedia` answers `prefers-reduced-motion: reduce` for scripts, and a stylesheet ends animations and
@@ -41,8 +41,8 @@ final String _forceZoomJs =
 final String _reduceMotionJs =
     r'''
 (function () {
-  if (window['__GUARD__']) return;
-  window['__GUARD__'] = true;
+  if (window[__GUARD__]) return;
+  window[__GUARD__] = true;
   var mm = window.matchMedia;
   if (typeof mm === 'function') {
     window.matchMedia = function (q) {
@@ -58,7 +58,7 @@ final String _reduceMotionJs =
   }
 })();
 '''
-        .replaceAll('__GUARD__', pageGuardName('rm'));
+        .replaceAll('__GUARD__', pageGuardJs('rm'));
 
 /// Always Show Page Scrollbars. Asks for classic scrollbars on web content. On Android the
 /// platform may still use overlay scrollbars, so this is best-effort.
@@ -98,16 +98,74 @@ const String _cookieSelectors =
     '[id*="cookie-banner" i], [class*="cookie-banner" i], [id*="cookieconsent" i], [class*="cookie-notice" i]';
 
 /// Common paywall overlays. A heuristic: it hides the overlay element and restores scrolling.
+/// Loaded content only: hiding an overlay never fetches or unlocks text the
+/// site did not load. Deliberately no broad [class*="subscribe"] rule here:
+/// CSS cannot tell a subscribe box from a misnamed article container
+/// (e.g. "subscriber-article"), so that filtering lives in Reader
+/// extraction, which can. Normal tabs only (tweaks extension is
+/// incognito:not_allowed); Reader Mode is the private/Tor route.
 const String _paywallSelectors =
-    '.tp-modal, .tp-backdrop, #didomi-host, [id*="paywall" i], [class*="paywall" i]';
+    '.tp-modal, .tp-backdrop, #didomi-host, [id*="paywall" i], [class*="paywall" i], '
+    '[id*="regwall" i], [class*="regwall" i]';
+
+/// Account-prompt hiding, live version: gates often inject seconds
+/// after load, so a static stylesheet misses them. This watches for
+/// gate overlays (paywall/regwall classes, or a modal dialog whose
+/// copy is a subscribe/sign-in call to action), hides them, restores
+/// page scrolling, and removes blur/clip the gate put on the loaded
+/// article. Loaded content only: it never fetches, unlocks or
+/// rewrites text the site did not load, and it never clicks anything.
+final String _paywallHideJs =
+    r'''
+(function () {
+  if (window[__GUARD__]) return;
+  window[__GUARD__] = true;
+  var SEL = '.tp-modal,.tp-backdrop,#didomi-host,[id*="paywall" i],[class*="paywall" i],[id*="regwall" i],[class*="regwall" i]';
+  var CTA = /create (a |an |your )?account to (read|continue)|subscribe to (continue|read)|sign in to continue reading|member-only story|read the full (story|article)|you have reached your (free )?article limit/i;
+  function hide(el) {
+    if (el && el.style) el.style.setProperty('display', 'none', 'important');
+  }
+  function sweep() {
+    var nodes = document.querySelectorAll(SEL);
+    for (var i = 0; i < nodes.length; i++) hide(nodes[i]);
+    var dialogs = document.querySelectorAll('[aria-modal="true"],[role="dialog"]');
+    for (var j = 0; j < dialogs.length; j++) {
+      var t = (dialogs[j].textContent || '').replace(/\s+/g, ' ');
+      if (t.length < 600 && CTA.test(t)) hide(dialogs[j]);
+    }
+    var root = document.documentElement, body = document.body;
+    [root, body].forEach(function (el) {
+      if (!el || !el.style) return;
+      if (el.style.overflow === 'hidden') el.style.setProperty('overflow', 'auto', 'important');
+      if (el.style.position === 'fixed') el.style.setProperty('position', 'static', 'important');
+    });
+    var blurred = document.querySelectorAll('article,main,[itemprop="articleBody"]');
+    for (var k = 0; k < blurred.length; k++) {
+      var st = blurred[k].style;
+      if (st && /blur/.test(st.filter || '')) st.setProperty('filter', 'none', 'important');
+      if (st && st.maxHeight && st.maxHeight !== 'none' && /hidden/.test(st.overflow || '')) {
+        st.setProperty('max-height', 'none', 'important');
+        st.setProperty('overflow', 'visible', 'important');
+      }
+    }
+  }
+  sweep();
+  var timer = null;
+  new MutationObserver(function () {
+    if (timer) return;
+    timer = setTimeout(function () { timer = null; sweep(); }, 300);
+  }).observe(document.documentElement, { childList: true, subtree: true });
+})();
+'''
+        .replaceAll('__GUARD__', pageGuardJs('pw'));
 
 /// SponsorBlock: YouTube watch pages only. Uses the public hash-prefix API, so the full video ID
 /// is not sent. Skipped segments are jumped over once each.
 final String _sponsorBlockJs =
     r'''
 (function () {
-  if (window['__GUARD__']) return;
-  window['__GUARD__'] = true;
+  if (window[__GUARD__]) return;
+  window[__GUARD__] = true;
   // Anchored host test: youtube.com and youtube-nocookie.com (and their
   // subdomains) only. A substring test also ran on notyoutube.com and
   // youtube.com.evil.example, leaking a hash prefix + timing to SponsorBlock
@@ -160,7 +218,7 @@ final String _sponsorBlockJs =
   setInterval(tick, 500);
 })();
 '''
-        .replaceAll('__GUARD__', pageGuardName('sb'));
+        .replaceAll('__GUARD__', pageGuardJs('sb'));
 
 /// The four built-in tweaks. Empty string when all are off. Only standard tabs get these.
 String builtInExtensionsScript({
@@ -188,6 +246,7 @@ String builtInExtensionsScript({
         '$_paywallSelectors{display:none !important}'
             'html,body{overflow:auto !important;position:static !important}',
       ),
+    if (paywallBypass) _paywallHideJs,
     if (sponsorBlock) _sponsorBlockJs,
     if (addonStoreLabel) addonStoreLabelScript,
   ];

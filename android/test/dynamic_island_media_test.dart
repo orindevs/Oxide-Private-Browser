@@ -33,7 +33,7 @@ void main() {
     expect(svc, contains('ACTION_FAST_FORWARD'));
     expect(svc, contains('setBufferedPosition'));
     expect(svc, contains('FOREGROUND_SERVICE_IMMEDIATE'));
-    expect(svc, contains('Notification.MediaStyle()'));
+    expect(svc, contains('Notification.DecoratedMediaCustomViewStyle()'));
     expect(svc, contains('setShowActionsInCompactView'));
   });
 

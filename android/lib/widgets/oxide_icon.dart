@@ -15,6 +15,7 @@ class OxideIcon extends StatelessWidget {
     // Downloads manager
     'image': LucideIcons.image,
     'film': LucideIcons.film,
+    'music': LucideIcons.music,
     'file': LucideIcons.file,
     'package': LucideIcons.package,
     'pause': LucideIcons.pause,
@@ -38,6 +39,7 @@ class OxideIcon extends StatelessWidget {
     'house': LucideIcons.house,
     'move_horizontal': LucideIcons.moveHorizontal,
     'move_vertical': LucideIcons.moveVertical,
+    'grip': LucideIcons.gripVertical,
     'arrow_left_right': LucideIcons.arrowLeftRight,
     'rotate_cw': LucideIcons.rotateCw,
     'external_link': LucideIcons.externalLink,
@@ -143,6 +145,15 @@ class OxideIcon extends StatelessWidget {
     'more_horiz': LucideIcons.ellipsis,
     'arrow_right': LucideIcons.arrowRight,
     'list_music': LucideIcons.listMusic,
+    // Shield sheet Site controls + Boosts
+    'braces': LucideIcons.braces,
+    'cookie': LucideIcons.cookie,
+    'shredder': LucideIcons.shredder,
+    'a_large_small': LucideIcons.aLargeSmall,
+    'panel_top': LucideIcons.panelTop,
+    'mouse_pointer_click': LucideIcons.mousePointerClick,
+    'message_square_off': LucideIcons.messageSquareOff,
+    'type': LucideIcons.type,
     // Weather conditions (Open-Meteo WMO codes)
     'cloud': LucideIcons.cloud,
     'cloud_sun': LucideIcons.cloudSun,

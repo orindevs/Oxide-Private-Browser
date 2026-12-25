@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../services/app_language.dart';
+
 import '../models/tab_model.dart';
 import '../services/thumbnail_store.dart';
 import '../state/browser_provider.dart';
@@ -13,19 +15,23 @@ import '../theme/oxide_haptics.dart';
 
 /// The copy of the confirmation for one mode. Plural and singular are both handled.
 String closeAllTitleFor(TabKind kind) => switch (kind) {
-      TabKind.standard => 'Close all tabs?',
-      TabKind.privateTab => 'Close all private tabs?',
-      TabKind.onion => 'Close all Tor tabs?',
-    };
+  TabKind.standard => 'Close all tabs?',
+  TabKind.privateTab => 'Close all private tabs?',
+  TabKind.onion => 'Close all Tor tabs?',
+};
 
 /// Asks, then closes every tab of [kind] only — for standard tabs,
 /// only the active Space's, so another Space's tabs are never closed
 /// unseen. A standard close leaves one fresh standard Home in that Space.
 /// Returns true when tabs were closed.
-Future<bool> confirmCloseAllTabsOfKind(BuildContext context, WidgetRef ref, TabKind kind) async {
+Future<bool> confirmCloseAllTabsOfKind(
+  BuildContext context,
+  WidgetRef ref,
+  TabKind kind,
+) async {
   final count = ref.read(browserProvider).visibleTabsForKind(kind).length;
   if (count == 0) {
-    OxideToast.show(context, 'No tabs to close in this mode.');
+    OxideToast.show(context, 'No tabs to close in this mode.'.tr);
     return false;
   }
   final ok = await showDialog<bool>(
@@ -35,18 +41,32 @@ Future<bool> confirmCloseAllTabsOfKind(BuildContext context, WidgetRef ref, TabK
     builder: (ctx) => PredictiveBackDismiss(
       sheet: false,
       child: AlertDialog(
-      title: Text(closeAllTitleFor(kind)),
-      content: Text('This closes $count ${count == 1 ? 'tab' : 'tabs'} in this mode. It cannot be undone.'),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-        TextButton(
-          onPressed: () {
-            OxideHaptics.heavy();
-            Navigator.pop(ctx, true);
-          },
-          child: const Text('Close all', style: TextStyle(color: Color(0xFFE5484D))),
+        title: Text(closeAllTitleFor(kind).tr),
+        content: Text(
+          count == 1
+              ? 'This closes {0} tab in this mode. It cannot be undone.'.trf([
+                  count,
+                ])
+              : 'This closes {0} tabs in this mode. It cannot be undone.'.trf([
+                  count,
+                ]),
         ),
-      ],
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('Cancel'.tr),
+          ),
+          TextButton(
+            onPressed: () {
+              OxideHaptics.heavy();
+              Navigator.pop(ctx, true);
+            },
+            child: Text(
+              'Close all'.tr,
+              style: TextStyle(color: Color(0xFFE5484D)),
+            ),
+          ),
+        ],
       ),
     ),
   );

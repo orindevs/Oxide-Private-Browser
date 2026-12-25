@@ -79,6 +79,11 @@ void main() {
       await tester.tap(find.byType(CopiedLinkRow));
       await tester.pump();
       expect(reads, 1);
+      // The destination is shown first; nothing opens until confirmed.
+      expect(opened, isNull);
+      expect(find.textContaining('example.com'), findsWidgets);
+      await tester.tap(find.text('Open'));
+      await tester.pump();
       expect(opened, 'https://example.com/copied');
     });
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../services/app_language.dart';
 import '../theme/oxide_colors.dart';
 import '../theme/oxide_motion.dart';
 import '../theme/oxide_text_scaling.dart';
@@ -74,9 +75,9 @@ class OxideToast {
     _dismiss = hide;
     entry = OverlayEntry(
       builder: (_) => _ToastView(
-        message: message,
+        message: message.tr,
         shown: shown,
-        actionLabel: actionLabel,
+        actionLabel: actionLabel?.tr,
         onAction: onAction == null
             ? null
             : () {
@@ -154,7 +155,7 @@ class _ToastView extends StatelessWidget {
                     child: Semantics(
                       liveRegion: true,
                       child: Text(
-                        message,
+                        message.tr,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(

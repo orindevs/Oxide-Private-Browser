@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'bounded_http.dart';
+
 /// VirusTotal hash lookup (opt-in, bring your own API key).
 /// Only the SHA-256 hash is sent — the file is never uploaded. Even the
 /// hash goes to VirusTotal (Google/Chronicle) with the user's key and IP,
@@ -119,10 +121,18 @@ Future<({int status, String body})> _httpFetch(Uri uri, String apiKey) async {
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
   try {
     final req = await client.getUrl(uri);
+    // Never follow a redirect with the user's API key attached.
+    req.followRedirects = false;
     req.headers.set('x-apikey', apiKey);
     req.headers.set('accept', 'application/json');
     final res = await req.close().timeout(const Duration(seconds: 20));
-    final body = await res.transform(utf8.decoder).join();
+    final body = utf8.decode(
+      await readBoundedBody(
+        res,
+        maxBytes: 256 * 1024,
+        timeout: const Duration(seconds: 20),
+      ),
+    );
     return (status: res.statusCode, body: body);
   } finally {
     client.close(force: true);

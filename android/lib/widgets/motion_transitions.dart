@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../theme/oxide_colors.dart';
 
 import 'package:flutter/material.dart';
 
@@ -228,9 +229,9 @@ class _EmberPainter extends CustomPainter {
     final paint = Paint()
       ..shader = RadialGradient(
         colors: [
-          const Color(0xFFFFC28A).withValues(alpha: opacity),
-          const Color(0xFFF05A24).withValues(alpha: 0.92 * opacity),
-          const Color(0xFF7A1F08).withValues(alpha: 0.85 * opacity),
+          OxideColors.accentGradientStart.withValues(alpha: opacity),
+          OxideColors.accentPrimary.withValues(alpha: 0.92 * opacity),
+          OxideColors.accentGradientEnd.withValues(alpha: 0.85 * opacity),
         ],
         stops: const [0.0, 0.55, 1.0],
       ).createShader(rect);
@@ -250,8 +251,8 @@ class _EmberPainter extends CustomPainter {
         center.dy + math.sin(angle) * dist * 0.7 - 130 * phase * phase,
       );
       particle.color = Color.lerp(
-        const Color(0xFFFFC28A),
-        const Color(0xFFF05A24),
+        OxideColors.accentGradientStart,
+        OxideColors.accentPrimary,
         phase,
       )!.withValues(alpha: (1 - phase) * opacity);
       canvas.drawCircle(pos, 3.2 * (1 - phase) + 0.7, particle);

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../services/app_language.dart';
+
 import 'oxide_glass.dart';
 
 import 'package:flutter/services.dart';
@@ -38,9 +40,11 @@ class SpacesStrip extends StatelessWidget {
     );
     final index = spaces.indexOf(active);
     return Semantics(
-      label:
-          'Space ${active.name}, ${index + 1} of ${spaces.length}. '
-          'Swipe to switch Space.',
+      label: 'Space {0}, {1} of {2}. Swipe to switch Space.'.trf([
+        active.name,
+        index + 1,
+        spaces.length,
+      ]),
       child: GestureDetector(
         // Swipe/switch: a sideways fling moves to the neighbouring Space.
         onHorizontalDragEnd: (details) {
@@ -67,7 +71,7 @@ class SpacesStrip extends StatelessWidget {
             children: [
               _chevron(
                 icon: 'chevron_left',
-                label: 'Previous Space',
+                label: 'Previous Space'.tr,
                 onTap: () {
                   final prev = Spaces.neighbour(
                     spaces,
@@ -126,7 +130,7 @@ class SpacesStrip extends StatelessWidget {
               ),
               _chevron(
                 icon: 'chevron_right',
-                label: 'Next Space',
+                label: 'Next Space'.tr,
                 onTap: () {
                   final next = Spaces.neighbour(
                     spaces,
@@ -252,7 +256,7 @@ class _SpacesSheetBodyState extends State<_SpacesSheetBody> {
     if (!mounted) return;
     if (!ok) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not create that Space.')),
+        SnackBar(content: Text('Could not create that Space.'.tr)),
       );
       return;
     }
@@ -296,13 +300,14 @@ class _SpacesSheetBodyState extends State<_SpacesSheetBody> {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-                  child: Text('Spaces', style: OxideTypography.screenHeader),
+                  child: Text('Spaces'.tr, style: OxideTypography.screenHeader),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
                   child: Text(
-                    'Each Space has its own tabs and colour. '
-                    'Swipe the Space pill in Tabs to move between them.',
+                    ('Each Space has its own tabs and colour. '
+                            'Swipe the Space pill in Tabs to move between them.')
+                        .tr,
                     style: OxideTypography.settingSubtitle,
                   ),
                 ),
@@ -354,7 +359,7 @@ class _SpacesSheetBodyState extends State<_SpacesSheetBody> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  widget.bindingLabel(space),
+                                  _bindingLabelText(widget.bindingLabel(space)),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: OxideTypography.settingSubtitle,
@@ -370,7 +375,7 @@ class _SpacesSheetBodyState extends State<_SpacesSheetBody> {
                             ),
                           if (!space.isDerived)
                             IconButton(
-                              tooltip: 'Delete Space',
+                              tooltip: 'Delete Space'.tr,
                               onPressed: () => _delete(space),
                               icon: OxideIcon(
                                 'trash',
@@ -399,7 +404,7 @@ class _SpacesSheetBodyState extends State<_SpacesSheetBody> {
                         ),
                         const SizedBox(width: 14),
                         Text(
-                          'New Space',
+                          'New Space'.tr,
                           style: TextStyle(
                             fontFamily: OxideTypography.ui,
                             fontSize: 15,
@@ -424,7 +429,7 @@ class _SpacesSheetBodyState extends State<_SpacesSheetBody> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          Spaces.isolationNote,
+                          Spaces.isolationNote.tr,
                           style: OxideTypography.settingSubtitle,
                         ),
                       ),
@@ -438,6 +443,38 @@ class _SpacesSheetBodyState extends State<_SpacesSheetBody> {
       ),
     );
   }
+}
+
+/// The host's binding label joins English parts with ' · ' (some carry a
+/// user-chosen profile/group/container name); translate each part as a
+/// template, keeping those names untranslated.
+String _bindingLabelText(String label) {
+  String part(String p) {
+    if (p.endsWith(' profile')) {
+      return '{0} profile'.trf([p.substring(0, p.length - 8)]);
+    }
+    if (p.endsWith(' group')) {
+      return '{0} group'.trf([p.substring(0, p.length - 6)]);
+    }
+    if (p.endsWith(' container')) {
+      return '{0} container'.trf([p.substring(0, p.length - 10)]);
+    }
+    final container = RegExp(r'^Container (\d+)$').firstMatch(p);
+    if (container != null) return 'Container {0}'.trf([container.group(1)]);
+    return p.tr;
+  }
+
+  return label.split(' · ').map(part).join(' · ');
+}
+
+/// [Spaces.nameError] sentences; the length one carries the limit.
+String _spaceErrorText(String error) {
+  final m = RegExp(r'^Keep the name under (\d+) characters\.$')
+      .firstMatch(error);
+  if (m != null) {
+    return 'Keep the name under {0} characters.'.trf([m.group(1)]);
+  }
+  return error.tr;
 }
 
 class _CreateSpaceDialog extends StatefulWidget {
@@ -487,7 +524,7 @@ class _CreateSpaceDialogState extends State<_CreateSpaceDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: _label),
+        Text(label.tr, style: _label),
         const SizedBox(height: 4),
         DropdownButton<T?>(
           value: value,
@@ -520,7 +557,7 @@ class _CreateSpaceDialogState extends State<_CreateSpaceDialog> {
         side: BorderSide(color: OxideColors.borderSubtle),
       ),
       title: Text(
-        'New Space',
+        'New Space'.tr,
         style: OxideTypography.screenHeader.copyWith(fontSize: 18),
       ),
       content: SingleChildScrollView(
@@ -538,7 +575,7 @@ class _CreateSpaceDialogState extends State<_CreateSpaceDialog> {
                 color: OxideColors.textPrimary,
               ),
               decoration: InputDecoration(
-                labelText: 'Space name',
+                labelText: 'Space name'.tr,
                 counterText: '',
                 labelStyle: _label,
                 enabledBorder: UnderlineInputBorder(
@@ -555,14 +592,14 @@ class _CreateSpaceDialogState extends State<_CreateSpaceDialog> {
             if (_error != null) ...[
               const SizedBox(height: 6),
               Text(
-                _error!,
+                _spaceErrorText(_error!),
                 style: OxideTypography.settingSubtitle.copyWith(
                   color: OxideColors.statusBurn,
                 ),
               ),
             ],
             const SizedBox(height: 14),
-            Text('Theme colour', style: _label),
+            Text('Theme colour'.tr, style: _label),
             const SizedBox(height: 8),
             Row(
               children: [
@@ -617,7 +654,7 @@ class _CreateSpaceDialogState extends State<_CreateSpaceDialog> {
               label: 'Tab group',
               value: _groupId,
               items: [
-                const DropdownMenuItem(value: null, child: Text('No group')),
+                DropdownMenuItem(value: null, child: Text('No group'.tr)),
                 for (final g in widget.groups)
                   DropdownMenuItem(value: g.id, child: Text(g.name)),
               ],
@@ -627,10 +664,7 @@ class _CreateSpaceDialogState extends State<_CreateSpaceDialog> {
               label: 'Container',
               value: _containerSlot,
               items: [
-                const DropdownMenuItem(
-                  value: null,
-                  child: Text('No container'),
-                ),
+                DropdownMenuItem(value: null, child: Text('No container'.tr)),
                 for (final i in namedContainers)
                   DropdownMenuItem(
                     value: i,
@@ -640,10 +674,8 @@ class _CreateSpaceDialogState extends State<_CreateSpaceDialog> {
               onChanged: (v) => setState(() => _containerSlot = v),
             ),
             Text(
-              'A new Space starts fresh; tabs you already have stay '
-              'in your first Space. Only a '
-              'container keeps a site\'s cookies and logins apart; '
-              'without one, Spaces on the same profile share them.',
+              'A new Space starts fresh; tabs you already have stay in your first Space. Only a container keeps a site\'s cookies and logins apart; without one, Spaces on the same profile share them.'
+                  .tr,
               style: OxideTypography.settingSubtitle,
             ),
           ],
@@ -653,7 +685,7 @@ class _CreateSpaceDialogState extends State<_CreateSpaceDialog> {
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: Text(
-            'Cancel',
+            'Cancel'.tr,
             style: TextStyle(color: OxideColors.textSecondary),
           ),
         ),
@@ -676,7 +708,7 @@ class _CreateSpaceDialogState extends State<_CreateSpaceDialog> {
             );
           },
           child: Text(
-            'Create',
+            'Create'.tr,
             style: TextStyle(
               color: OxideColors.accentPrimary,
               fontWeight: FontWeight.w600,

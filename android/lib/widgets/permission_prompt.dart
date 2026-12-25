@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../services/app_language.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -16,6 +18,18 @@ typedef _QueuedPrompt = ({
   DateTime enqueuedAt,
   DateTime deadline,
 });
+
+// Plain label for a native permission key (camera, mic, location,
+// notifications, autoplay, drm); unknown keys are shown verbatim.
+String _kindLabel(String kind) => switch (kind) {
+  'camera' => 'Camera'.tr,
+  'mic' => 'Microphone'.tr,
+  'location' => 'Location'.tr,
+  'notifications' => 'Notifications'.tr,
+  'autoplay' => 'Autoplay'.tr,
+  'drm' => 'DRM'.tr,
+  _ => kind.tr,
+};
 
 /// Listens for native permission requests and shows them one at a time.
 /// A prompt that is dismissed counts as Block. Native also denies after 60 seconds,
@@ -90,7 +104,26 @@ class PermissionPromptListener {
   final DateTime Function() _now;
 
   StreamSubscription<Map<String, dynamic>>? _sub;
+
+  /// Flood bound: at most this many prompts wait at once; the rest are
+  /// refused at once instead of queueing minutes of dialogs.
+  static const int maxQueued = 5;
+
+  /// Permissions Oxide can describe and grant. Anything else (or an
+  /// empty list) is refused, never shown as a plain Allow.
+  static const Set<String> knownKinds = {
+    'camera',
+    'mic',
+    'location',
+    'notifications',
+    'autoplay',
+    'drm',
+  };
+
   final List<_QueuedPrompt> _queue = [];
+
+  /// Hosts the user just blocked, so a page cannot re-ask at once.
+  final Map<String, DateTime> _blockedAt = {};
   bool _showing = false;
   bool _disposed = false;
 
@@ -128,6 +161,35 @@ class PermissionPromptListener {
       return;
     }
     final enqueuedAt = _now();
+    final rawKinds = event['kinds'];
+    final kinds = rawKinds is List
+        ? rawKinds.map((e) => e.toString()).toList()
+        : <String>[];
+    // Never ask the user to Allow a permission Oxide cannot name.
+    if (kinds.isEmpty || kinds.any((k) => !knownKinds.contains(k))) {
+      unawaited(_respond(id, false));
+      return;
+    }
+    final host = '${event['host'] ?? ''}';
+    final blockedAt = _blockedAt[host];
+    if (blockedAt != null &&
+        enqueuedAt.difference(blockedAt) < const Duration(seconds: 30)) {
+      unawaited(_respond(id, false));
+      return;
+    }
+    // Coalesce duplicates and cap the queue: excess requests are
+    // refused now rather than shown one after another.
+    final dupe = _queue.any((q) {
+      final qKinds = q.event['kinds'];
+      return '${q.event['host'] ?? ''}' == host &&
+          '${q.event['tabId'] ?? ''}' == '${event['tabId'] ?? ''}' &&
+          qKinds is List &&
+          qKinds.map((e) => e.toString()).join(',') == kinds.join(',');
+    });
+    if (dupe || _queue.length >= maxQueued) {
+      unawaited(_respond(id, false));
+      return;
+    }
     _queue.add((
       event: event,
       enqueuedAt: enqueuedAt,
@@ -254,7 +316,7 @@ class PermissionPromptListener {
         final rawHost = event['host'];
         final host = rawHost is String && rawHost.isNotEmpty
             ? rawHost
-            : 'This site';
+            : 'This site'.tr;
         final rawKinds = event['kinds'];
         final kinds = rawKinds is List
             ? rawKinds.map((e) => e.toString()).toList()
@@ -285,19 +347,28 @@ class PermissionPromptListener {
             _dismissCurrent = dismissAsBlock;
             expiry ??= Timer(remaining, dismissAsBlock);
             final request = kinds.isEmpty
-                ? '$host wants to use a device permission.'
-                : '$host wants to use: ${kinds.join(', ')}.';
+                ? '{0} wants to use a device permission.'.trf([host])
+                : '{0} wants to use: {1}.'.trf([
+                    host,
+                    kinds.map(_kindLabel).join(', '),
+                  ]);
             return AlertDialog(
               backgroundColor: OxideColors.surfaceElevated,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
                 side: BorderSide(color: OxideColors.borderSubtle),
               ),
-              title: Text('Allow $host?', style: OxideTypography.screenHeader),
+              title: Text(
+                'Allow {0}?'.trf([host]),
+                style: OxideTypography.screenHeader,
+              ),
               content: Text(
                 tabLabel == null
                     ? request
-                    : '$request\n\nRequested from a $tabLabel.',
+                    : '{0}\n\nRequested from a {1}.'.trf([
+                        request,
+                        tabLabel.tr,
+                      ]),
                 style: TextStyle(
                   color: OxideColors.textSecondary,
                   fontFamily: OxideTypography.ui,
@@ -307,14 +378,14 @@ class PermissionPromptListener {
                 TextButton(
                   onPressed: () => Navigator.pop(ctx, false),
                   child: Text(
-                    'Block',
+                    'Block'.tr,
                     style: TextStyle(color: OxideColors.textSecondary),
                   ),
                 ),
                 TextButton(
                   onPressed: () => Navigator.pop(ctx, true),
                   child: Text(
-                    'Allow',
+                    'Allow'.tr,
                     style: TextStyle(
                       color: OxideColors.accentPrimary,
                       fontWeight: FontWeight.w600,
@@ -330,7 +401,11 @@ class PermissionPromptListener {
         // Allow is too late: native has denied / the answer was not given
         // in the clear. Only honour an answer inside the window.
         final inTime = !_expired(item) && !_isLocked();
-        await _respond(id, inTime && (allow ?? false));
+        final granted = inTime && (allow ?? false);
+        if (!granted && rawHost is String && rawHost.isNotEmpty) {
+          _blockedAt[rawHost] = _now();
+        }
+        await _respond(id, granted);
       }
     } catch (_) {
       // A bad event/dialog error must never leave _showing stuck.

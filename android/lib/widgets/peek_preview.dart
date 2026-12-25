@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../services/app_language.dart';
+
 import '../models/reading_item.dart';
 import '../models/tab_model.dart';
 import '../services/page_actions.dart' show isMenuLink;
@@ -11,10 +13,13 @@ import 'oxide_glass.dart';
 import 'oxide_icon.dart';
 import 'page_context_sheet.dart' show cleanPageUrl;
 
-/// Peek: the floating card for a long-pressed link. It shows what is
-/// already known locally — the link's title text, its domain and whether
-/// Shields are on for that site — and offers Open, Open in split, Save
-/// and Copy clean link.
+/// Long-press link menu, Chrome-shaped: a preview header (title,
+/// domain, clean URL — all already known locally) over the exact
+/// Chrome action list, mapped to Oxide: Open, Open in new tab,
+/// Open in Private Tab, Open in Tor Tab, Open in Container...,
+/// Save to Reading List, Copy clean link, Download Link, Share Link
+/// (plus Open in split on tablet/foldable). Ember glass, Lucide icons,
+/// 56px rows, dividers, drag handle, bottom spacing.
 /// Privacy rules:
 /// - Nothing is fetched to build the card. No prefetch, no preview
 /// request, no favicon lookup: the destination site learns nothing
@@ -26,7 +31,21 @@ import 'page_context_sheet.dart' show cleanPageUrl;
 /// - Save (Reading List, written to disk) is standard-only and refuses
 /// .onion addresses, exactly like every other save path.
 /// - Copy copies the clean link (tracking parameters removed).
-enum PeekAction { open, openInSplit, save, copyClean }
+enum PeekAction {
+  open,
+  openNewTab,
+  openInSplit,
+  openPrivateTab,
+  openTorTab,
+  openContainer,
+  save,
+  copyClean,
+  downloadLink,
+  shareLink,
+}
+
+/// [slot] is set only for [PeekAction.openContainer].
+typedef PeekActionCallback = void Function(PeekAction action, int? slot);
 
 /// The kind an Open / Open in split from [source] must use: always the
 /// source kind itself.
@@ -38,16 +57,25 @@ List<PeekAction> peekActionsFor(
   TabKind source,
   String url, {
   bool splitSupported = true,
+  bool extensionPage = false,
 }) {
   if (!isMenuLink(url)) return const [];
   return [
     PeekAction.open,
-    // Split view is tablet/foldable-only (>= 600dp); on a phone the
-    // action is not offered at all.
+    PeekAction.openNewTab,
     if (splitSupported) PeekAction.openInSplit,
+    // Chrome's Incognito row, Oxide-mapped. Only from standard: from
+    // Private it is redundant, from Tor it would downgrade the link
+    // out of Tor, so it is never offered there.
+    if (source == TabKind.standard) PeekAction.openPrivateTab,
+    if (source != TabKind.onion) PeekAction.openTorTab,
+    if (source == TabKind.standard) PeekAction.openContainer,
     if (source == TabKind.standard && ReadingItem.isSaveableUrl(url))
       PeekAction.save,
     PeekAction.copyClean,
+    // Downloads are refused in Private tabs, so no dead row there.
+    if (source != TabKind.privateTab) PeekAction.downloadLink,
+    if (!extensionPage) PeekAction.shareLink,
   ];
 }
 
@@ -57,9 +85,28 @@ String peekActionLabel(PeekAction a, TabKind source) => switch (a) {
     TabKind.privateTab => 'Open in Private',
     TabKind.onion => 'Open in Tor',
   },
+  PeekAction.openNewTab => 'Open in New Tab',
   PeekAction.openInSplit => 'Open in split',
-  PeekAction.save => 'Save',
+  PeekAction.openPrivateTab => 'Open in Private Tab',
+  PeekAction.openTorTab => 'Open in Tor Tab',
+  PeekAction.openContainer => 'Open in Container...',
+  PeekAction.save => 'Save to Reading List',
   PeekAction.copyClean => 'Copy clean link',
+  PeekAction.downloadLink => 'Download Link',
+  PeekAction.shareLink => 'Share Link',
+};
+
+String peekActionIcon(PeekAction a) => switch (a) {
+  PeekAction.open => 'external_link',
+  PeekAction.openNewTab => 'tabs',
+  PeekAction.openInSplit => 'split_view',
+  PeekAction.openPrivateTab => 'incognito_glasses',
+  PeekAction.openTorTab => 'onion_circuit',
+  PeekAction.openContainer => 'briefcase',
+  PeekAction.save => 'bookmark',
+  PeekAction.copyClean => 'copy',
+  PeekAction.downloadLink => 'download',
+  PeekAction.shareLink => 'share',
 };
 
 /// Everything the card shows, derived locally from the long-press target.
@@ -115,20 +162,24 @@ class PeekPreviewData {
   }
 }
 
-/// Shows the Peek card for a long-pressed link. [onAction] runs after the
-/// card closes; the caller opens with [peekOpenKind] so the kind rules
-/// above hold. Returns false (showing nothing) for non-web links.
+/// Shows the long-press link menu as a Chrome-style bottom sheet.
+/// [onAction] runs after the sheet closes; the caller opens with
+/// [peekOpenKind] so the kind rules above hold. Returns false
+/// (showing nothing) for non-web links.
 bool showPeekPreview(
   BuildContext context, {
   required PageContextTarget target,
   required TabKind source,
   Set<String> shieldOffHosts = const {},
-  required void Function(PeekAction action) onAction,
+  List<String> containerNames = const [],
+  bool extensionPage = false,
+  required PeekActionCallback onAction,
 }) {
   if (peekActionsFor(
     source,
     target.linkUrl,
     splitSupported: splitViewSupported(MediaQuery.sizeOf(context).width),
+    extensionPage: extensionPage,
   ).isEmpty) {
     return false;
   }
@@ -137,52 +188,48 @@ bool showPeekPreview(
     source: source,
     shieldOffHosts: shieldOffHosts,
   );
-  showGeneralDialog<void>(
+  showModalBottomSheet<void>(
     context: context,
-    barrierDismissible: true,
-    barrierLabel: 'Dismiss link preview',
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
     barrierColor: const Color(0x99000000),
-    transitionDuration: const Duration(milliseconds: 180),
-    transitionBuilder: (context, animation, _, child) {
-      final curved = CurvedAnimation(parent: animation, curve: Curves.easeOut);
-      return FadeTransition(
-        opacity: curved,
-        child: ScaleTransition(
-          scale: Tween<double>(begin: 0.96, end: 1).animate(curved),
-          child: child,
-        ),
-      );
-    },
-    pageBuilder: (dialogContext, _, _) => SafeArea(
-      child: Align(
-        alignment: Alignment.bottomCenter,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
-          child: PeekPreviewCard(
-            data: data,
-            onAction: (action) {
-              Navigator.pop(dialogContext);
-              onAction(action);
-            },
-          ),
-        ),
-      ),
+    builder: (sheetContext) => PeekPreviewCard(
+      data: data,
+      containerNames: containerNames,
+      extensionPage: extensionPage,
+      onAction: (action, slot) {
+        Navigator.pop(sheetContext);
+        onAction(action, slot);
+      },
     ),
   );
   return true;
 }
 
-/// The floating Peek card itself (OLED surface, ember accent), kept
-/// separate so tests can pump it without the dialog route.
-class PeekPreviewCard extends StatelessWidget {
+/// The Chrome-shaped link menu itself: preview header, then the
+/// action list. Kept separate so tests/goldens can pump it directly.
+class PeekPreviewCard extends StatefulWidget {
   const PeekPreviewCard({
     super.key,
     required this.data,
     required this.onAction,
+    this.containerNames = const [],
+    this.extensionPage = false,
   });
 
   final PeekPreviewData data;
-  final void Function(PeekAction action) onAction;
+  final PeekActionCallback onAction;
+  final List<String> containerNames;
+  final bool extensionPage;
+
+  @override
+  State<PeekPreviewCard> createState() => _PeekPreviewCardState();
+}
+
+class _PeekPreviewCardState extends State<PeekPreviewCard> {
+  bool _pickingContainer = false;
+
+  PeekPreviewData get data => widget.data;
 
   @override
   Widget build(BuildContext context) {
@@ -190,129 +237,264 @@ class PeekPreviewCard extends StatelessWidget {
       data.source,
       data.cleanUrl,
       splitSupported: splitViewSupported(MediaQuery.sizeOf(context).width),
+      extensionPage: widget.extensionPage,
     );
     return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 520),
+      constraints: BoxConstraints(
+        maxWidth: 560,
+        maxHeight: MediaQuery.sizeOf(context).height * 0.88,
+      ),
       child: OxideGlassSheet(
-        margin: EdgeInsets.zero,
+        margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
         overWeb: true,
         solid: data.source != TabKind.standard,
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+        padding: EdgeInsets.zero,
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: OxideColors.accentTint,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Center(
-                    child: OxideIcon(
-                      data.source == TabKind.onion
-                          ? 'onion_circuit'
-                          : data.source == TabKind.privateTab
-                          ? 'incognito_glasses'
-                          : 'globe',
-                      size: 19,
-                      color: OxideColors.accentPrimary,
+                const SizedBox(height: 10),
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: OxideColors.borderSubtle,
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        data.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: OxideTypography.ui,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: OxideColors.textPrimary,
-                        ),
+                _header(),
+                Divider(height: 1, color: OxideColors.borderSubtle),
+                if (_pickingContainer)
+                  ..._containerRows()
+                else
+                  for (var i = 0; i < actions.length; i++) ...[
+                    if (i > 0)
+                      Divider(
+                        height: 1,
+                        indent: 68,
+                        color: OxideColors.borderSubtle.withValues(alpha: 0.6),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        data.domain,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: OxideTypography.ui,
-                          fontSize: 12.5,
-                          color: OxideColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                OxideIcon(
-                  data.isSecure ? 'lock' : 'lock_open',
-                  size: 16,
-                  color: data.isSecure
-                      ? OxideColors.statusSuccess
-                      : OxideColors.statusBurn,
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                _chip(
-                  icon: data.shieldsOn ? 'shield_check' : 'shield_off',
-                  label: data.shieldLabel,
-                  color: data.shieldsOn
-                      ? OxideColors.statusSuccess
-                      : OxideColors.statusBurn,
-                ),
-                if (data.kindLabel.isNotEmpty)
-                  _chip(
-                    icon: data.source == TabKind.onion
-                        ? 'onion_circuit'
-                        : 'incognito_glasses',
-                    label: data.kindLabel,
-                    color: data.source == TabKind.onion
-                        ? OxideColors.statusOnion
-                        : OxideColors.textSecondary,
-                  ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              data.cleanUrl,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: OxideTypography.ui,
-                fontSize: 11.5,
-                color: OxideColors.textMuted,
-              ),
-            ),
-            const SizedBox(height: 12),
-            // Compact 2-column action grid; an odd last action spans.
-            for (var i = 0; i < actions.length; i += 2) ...[
-              if (i > 0) const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(child: _actionButton(actions[i], primary: i == 0)),
-                  if (i + 1 < actions.length) ...[
-                    const SizedBox(width: 8),
-                    Expanded(child: _actionButton(actions[i + 1])),
+                    _row(
+                      label: peekActionLabel(actions[i], data.source),
+                      icon: peekActionIcon(actions[i]),
+                      primary: actions[i] == PeekAction.open,
+                      trailing: actions[i] == PeekAction.openContainer
+                          ? 'chevron_right'
+                          : null,
+                      onTap: actions[i] == PeekAction.openContainer
+                          ? () => setState(() => _pickingContainer = true)
+                          : () => widget.onAction(actions[i], null),
+                    ),
                   ],
-                ],
+                const SizedBox(height: 14),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _header() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: OxideColors.accentTint,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: OxideColors.borderSubtle),
+                ),
+                child: Center(
+                  child: OxideIcon(
+                    data.source == TabKind.onion
+                        ? 'onion_circuit'
+                        : data.source == TabKind.privateTab
+                        ? 'incognito_glasses'
+                        : 'globe',
+                    size: 22,
+                    color: OxideColors.accentPrimary,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      data.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: OxideTypography.ui,
+                        fontSize: 16,
+                        height: 1.25,
+                        fontWeight: FontWeight.w600,
+                        color: OxideColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        OxideIcon(
+                          data.isSecure ? 'lock' : 'lock_open',
+                          size: 13,
+                          color: data.isSecure
+                              ? OxideColors.statusSuccess
+                              : OxideColors.statusBurn,
+                        ),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            '${data.domain} · '
+                            '${(data.isSecure ? 'Secure' : 'Not secure').tr}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: OxideTypography.ui,
+                              fontSize: 12.5,
+                              color: OxideColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ],
-          ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            data.cleanUrl,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: OxideTypography.ui,
+              fontSize: 11.5,
+              height: 1.35,
+              color: OxideColors.textMuted,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              _chip(
+                icon: data.shieldsOn ? 'shield_check' : 'shield_off',
+                label: data.shieldLabel,
+                color: data.shieldsOn
+                    ? OxideColors.statusSuccess
+                    : OxideColors.statusBurn,
+              ),
+              if (data.kindLabel.isNotEmpty)
+                _chip(
+                  icon: data.source == TabKind.onion
+                      ? 'onion_circuit'
+                      : 'incognito_glasses',
+                  label: data.kindLabel,
+                  color: data.source == TabKind.onion
+                      ? OxideColors.statusOnion
+                      : OxideColors.textSecondary,
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _containerRows() {
+    final names = widget.containerNames;
+    return [
+      _row(
+        label: 'Back',
+        icon: 'back',
+        onTap: () => setState(() => _pickingContainer = false),
+      ),
+      if (names.every((n) => n.isEmpty))
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+          child: Text(
+            'No containers yet. Set them up in Settings.'.tr,
+            style: TextStyle(
+              fontFamily: OxideTypography.ui,
+              fontSize: 13,
+              color: OxideColors.textSecondary,
+            ),
+          ),
+        ),
+      for (var slot = 0; slot < names.length; slot++)
+        if (names[slot].isNotEmpty)
+          _row(
+            label: names[slot],
+            icon: 'briefcase',
+            translate: false,
+            onTap: () => widget.onAction(PeekAction.openContainer, slot),
+          ),
+    ];
+  }
+
+  Widget _row({
+    required String label,
+    required String icon,
+    required VoidCallback onTap,
+    bool primary = false,
+    bool translate = true,
+    String? trailing,
+  }) {
+    final shown = translate ? label.tr : label;
+    return Semantics(
+      button: true,
+      label: shown,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          height: 56,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Row(
+            children: [
+              OxideIcon(
+                icon,
+                size: 22,
+                color: primary
+                    ? OxideColors.accentPrimary
+                    : OxideColors.textSecondary,
+              ),
+              const SizedBox(width: 26),
+              Expanded(
+                child: Text(
+                  shown,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: OxideTypography.ui,
+                    fontSize: 15.5,
+                    fontWeight: primary ? FontWeight.w600 : FontWeight.w500,
+                    color: primary
+                        ? OxideColors.accentPrimary
+                        : OxideColors.textPrimary,
+                  ),
+                ),
+              ),
+              if (trailing != null)
+                OxideIcon(trailing, size: 18, color: OxideColors.textMuted),
+            ],
+          ),
         ),
       ),
     );
@@ -336,7 +518,7 @@ class PeekPreviewCard extends StatelessWidget {
           OxideIcon(icon, size: 13, color: color),
           const SizedBox(width: 6),
           Text(
-            label,
+            label.tr,
             style: TextStyle(
               fontFamily: OxideTypography.ui,
               fontSize: 11.5,
@@ -345,65 +527,6 @@ class PeekPreviewCard extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _actionButton(PeekAction action, {bool primary = false}) {
-    final label = peekActionLabel(action, data.source);
-    final icon = switch (action) {
-      PeekAction.open => 'external_link',
-      PeekAction.openInSplit => 'split_view',
-      PeekAction.save => 'bookmark',
-      PeekAction.copyClean => 'copy',
-    };
-    return Semantics(
-      button: true,
-      label: label,
-      child: InkWell(
-        onTap: () => onAction(action),
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: primary ? OxideColors.accentTint : OxideColors.surfaceCard,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: primary
-                  ? OxideColors.accentPrimary
-                  : OxideColors.borderSubtle,
-            ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              OxideIcon(
-                icon,
-                size: 17,
-                color: primary
-                    ? OxideColors.accentPrimary
-                    : OxideColors.textSecondary,
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: OxideTypography.ui,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: primary
-                        ? OxideColors.accentPrimary
-                        : OxideColors.textPrimary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

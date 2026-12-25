@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/tab_model.dart';
@@ -15,6 +16,10 @@ import '../services/userscripts.dart';
 import '../services/thumbnail_store.dart';
 import '../services/vault_store.dart';
 import '../screens/reader_view.dart';
+import '../services/app_language.dart';
+import '../theme/oxide_colors.dart';
+import '../theme/oxide_typography.dart';
+import '../widgets/permission_prompt.dart';
 import '../services/webview_manager.dart';
 import 'browser_provider.dart';
 import 'login_provider.dart';
@@ -140,6 +145,13 @@ final webViewManagerProvider = Provider<WebViewManager>((ref) {
     }
   };
 
+  // Page-triggered download bound: the first download from a site in
+  // a short window starts as before; repeats in that window need the
+  // user's confirmation, and only a few may wait for an answer, so a
+  // page cannot fill storage with automatic downloads.
+  final recentPageDownloads = <String, DateTime>{};
+  var pendingDownloadPrompts = 0;
+
   // Page-link downloads. Private tabs are refused. Onion tabs download through Tor (Download Settings).
   manager.onDownloadRequest = (tabId, url, fileName) {
     final tabs = ref.read(browserProvider).tabs.where((t) => t.id == tabId);
@@ -158,13 +170,64 @@ final webViewManagerProvider = Provider<WebViewManager>((ref) {
           'Downloads are off in private tabs.';
       return;
     }
+    final host = Uri.tryParse(url)?.host.toLowerCase() ?? '';
+    final now = DateTime.now();
+    recentPageDownloads.removeWhere(
+      (_, at) => now.difference(at) > const Duration(seconds: 30),
+    );
+    final repeat = host.isNotEmpty && recentPageDownloads.containsKey(host);
+    recentPageDownloads[host] = now;
+    Future<void> start() => DownloadStarter.start(
+      settings: ref.read(settingsProvider),
+      url: url,
+      fileName: fileName,
+      viaTor: viaTor,
+    ).then((res) => ref.read(noticeProvider.notifier).state = res.message);
+    if (!repeat) {
+      unawaited(start());
+      return;
+    }
+    if (pendingDownloadPrompts >= 3) {
+      ref.read(noticeProvider.notifier).state = 'This site tried to start many downloads. Extra downloads were blocked.'
+          .tr;
+      return;
+    }
+    final context = oxideNavigatorKey.currentContext;
+    if (context == null) {
+      ref.read(noticeProvider.notifier).state =
+          'Extra download from this site was blocked.'.tr;
+      return;
+    }
+    pendingDownloadPrompts++;
     unawaited(
-      DownloadStarter.start(
-        settings: ref.read(settingsProvider),
-        url: url,
-        fileName: fileName,
-        viaTor: viaTor,
-      ).then((res) => ref.read(noticeProvider.notifier).state = res.message),
+      showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              backgroundColor: OxideColors.surfaceElevated,
+              title: Text('Download again from {0}?'.trf([host])),
+              content: Text(
+                'This site is starting another download{0}. Only allow it if you asked for this file.'
+                    .trf([
+                      fileName.isEmpty ? '' : ' ({0})'.trf([fileName]),
+                    ]),
+                style: OxideTypography.settingSubtitle,
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: Text('Block'.tr),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: Text('Download'.tr),
+                ),
+              ],
+            ),
+          )
+          .then((sure) {
+            if (sure == true) return start();
+          })
+          .whenComplete(() => pendingDownloadPrompts--),
     );
   };
   manager.onDownloadBlocked = (tabId) {
@@ -329,7 +392,12 @@ final webViewManagerProvider = Provider<WebViewManager>((ref) {
           containerSlot: e.slot,
           url: e.url ?? '',
         );
-    if (!adopted) return;
+    if (!adopted) {
+      // Refused (tab cap, kind mismatch): close the native orphan
+      // rather than leaving a live session no tab model owns.
+      manager.disposeTab(e.tabId);
+      return;
+    }
     final tabs = ref.read(browserProvider).tabs.where((t) => t.id == e.tabId);
     if (tabs.isNotEmpty) manager.ensureTab(tabs.first);
   });

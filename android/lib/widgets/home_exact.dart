@@ -6,7 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../services/home_wallpaper.dart';
+import '../services/app_language.dart';
 import '../services/home_widgets.dart';
+import '../theme/oxide_colors.dart';
 import '../theme/oxide_typography.dart';
 import 'oxide_icon.dart';
 import 'site_icon.dart';
@@ -169,6 +171,11 @@ class HomeExactView extends StatefulWidget {
   final bool showNowPlaying;
   final bool showFocus;
 
+  /// Drag-and-drop rearranging of the sections below. Off by default
+  /// (Customize Home switch): no grip handles over the cards and no
+  /// reorderable list, so Home reads clean. On: grips appear.
+  final bool dragRearrange;
+
   /// Opens Customize Home (wallpaper + widget toggles). Replaces the old
   /// profile avatar (removed; Profiles lives in Settings).
   /// No top-right menu here: the bottom bar already has the Menu button,
@@ -185,6 +192,10 @@ class HomeExactView extends StatefulWidget {
   final VoidCallback onMediaPrevious;
   final ValueChanged<int> onMediaSeek;
   final VoidCallback onMediaQueue;
+
+  /// Thumbnail tap: open the exact playing tab (no reload). Null or an
+  /// empty tab id leaves the thumbnail inert.
+  final ValueChanged<String>? onMediaOpen;
   final VoidCallback onFocusTap;
   final VoidCallback onFocusLongPress;
 
@@ -201,6 +212,7 @@ class HomeExactView extends StatefulWidget {
     this.showWeather = true,
     this.showNowPlaying = true,
     this.showFocus = true,
+    this.dragRearrange = false,
     required this.onCustomize,
     required this.onSearchTap,
     required this.onShortcutTap,
@@ -213,6 +225,7 @@ class HomeExactView extends StatefulWidget {
     required this.onMediaPrevious,
     required this.onMediaSeek,
     required this.onMediaQueue,
+    this.onMediaOpen,
     required this.onFocusTap,
     required this.onFocusLongPress,
   });
@@ -230,6 +243,9 @@ class _HomeExactViewState extends State<HomeExactView> {
   /// Seek slider position while dragging (null = follow the session).
   double? _seekDrag;
 
+  /// Drag-and-drop section order (persisted; see HomeSectionOrder).
+  List<String> _sectionOrder = HomeSectionOrder.defaults;
+
   /// Seek target awaiting session confirmation, so the slider does not
   /// snap back to the stale end position while the seek lands.
   double? _seekPending;
@@ -239,6 +255,9 @@ class _HomeExactViewState extends State<HomeExactView> {
   void initState() {
     super.initState();
     _arm();
+    HomeSectionOrder.load().then((order) {
+      if (mounted) setState(() => _sectionOrder = order);
+    });
   }
 
   void _arm() {
@@ -303,17 +322,116 @@ class _HomeExactViewState extends State<HomeExactView> {
         ],
         const SizedBox(height: 12),
         _searchPill(),
-        if (widget.showShortcuts) ...[
-          const SizedBox(height: 10),
-          _shortcutPages(),
-        ],
-        if (widget.showWeather) ...[const SizedBox(height: 8), _weatherCard()],
-        if (widget.showNowPlaying) ...[
-          const SizedBox(height: 8),
-          _nowPlayingCard(),
-        ],
-        if (widget.showFocus) ...[const SizedBox(height: 8), _focusCard()],
+        const SizedBox(height: 12),
+        _reorderableSections(),
       ],
+    );
+  }
+
+  /// Home sections in the user's saved order. Dragging is opt-in
+  /// (Customize Home): off = plain column, no grips over the cards;
+  /// on = drag by the grip at a section's top-centre. Order persists
+  /// either way; hidden sections keep their place in the stored order.
+  Widget _reorderableSections() {
+    final sections = <String, Widget>{
+      if (widget.showShortcuts) 'shortcuts': _shortcutPages(),
+      if (widget.showWeather) 'weather': _weatherCard(),
+      if (widget.showNowPlaying) 'nowPlaying': _nowPlayingCard(),
+      if (widget.showFocus) 'focus': _focusCard(),
+    };
+    final visible = [
+      for (final id in _sectionOrder)
+        if (sections.containsKey(id)) id,
+    ];
+    if (visible.isEmpty) return const SizedBox.shrink();
+    if (!widget.dragRearrange) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < visible.length; i++) ...[
+            if (i > 0) const SizedBox(height: 12),
+            sections[visible[i]]!,
+          ],
+        ],
+      );
+    }
+    return ReorderableListView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      buildDefaultDragHandles: false,
+      itemCount: visible.length,
+      onReorder: (oldIndex, newIndex) {
+        setState(() {
+          if (newIndex > oldIndex) newIndex--;
+          final movedVisible = [...visible];
+          final id = movedVisible.removeAt(oldIndex);
+          movedVisible.insert(newIndex, id);
+          // Merge back into the full stored order (hidden sections
+          // keep their slots).
+          var i = 0;
+          _sectionOrder = [
+            for (final existing in _sectionOrder)
+              if (sections.containsKey(existing))
+                movedVisible[i++]
+              else
+                existing,
+          ];
+        });
+        HomeSectionOrder.save(_sectionOrder);
+      },
+      proxyDecorator: (child, index, animation) => Material(
+        type: MaterialType.transparency,
+        child: AnimatedBuilder(
+          animation: animation,
+          builder: (context, child) =>
+              Transform.scale(scale: 1 + 0.02 * animation.value, child: child),
+          child: child,
+        ),
+      ),
+      itemBuilder: (context, index) {
+        final id = visible[index];
+        return Padding(
+          key: ValueKey('home-section-$id'),
+          padding: EdgeInsets.only(
+            bottom: index == visible.length - 1 ? 0 : 12,
+          ),
+          child: Stack(
+            children: [
+              sections[id]!,
+              // Grip at top-centre: card titles sit left and controls
+              // right, so the centre top edge is free on every section.
+              Positioned(
+                top: 4,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: ReorderableDragStartListener(
+                    index: index,
+                    child: Semantics(
+                      button: true,
+                      label: 'Drag to rearrange $id section',
+                      child: Container(
+                        width: 40,
+                        height: 24,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.28),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const OxideIcon(
+                          'grip',
+                          size: 16,
+                          color: _creamMuted,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -326,11 +444,11 @@ class _HomeExactViewState extends State<HomeExactView> {
           height: 27,
         ),
         const SizedBox(width: 9),
-        Text('Oxide', style: _t(20, FontWeight.w600, _cream)),
+        Text('Oxide'.tr, style: _t(20, FontWeight.w600, _cream)),
         const Spacer(),
         Semantics(
           button: true,
-          label: 'Customize Home',
+          label: 'Customize Home'.tr,
           child: GestureDetector(
             onTap: widget.onCustomize,
             child: Container(
@@ -469,7 +587,7 @@ class _HomeExactViewState extends State<HomeExactView> {
   Widget _searchPill() {
     return Semantics(
       button: true,
-      label: 'Search or enter address',
+      label: 'Search or enter address'.tr,
       onTap: widget.onSearchTap,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(999),
@@ -493,7 +611,7 @@ class _HomeExactViewState extends State<HomeExactView> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Search or enter address',
+                        'Search or enter address'.tr,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: _t(
@@ -645,7 +763,7 @@ class _HomeExactViewState extends State<HomeExactView> {
     if (s == null) {
       return Semantics(
         button: true,
-        label: 'Add shortcut',
+        label: 'Add shortcut'.tr,
         child: GestureDetector(
           onTap: widget.onAddShortcut,
           child: _frosted(
@@ -660,7 +778,7 @@ class _HomeExactViewState extends State<HomeExactView> {
                 children: [
                   const OxideIcon('plus', size: 22, color: _cream),
                   const SizedBox(height: 4),
-                  Text('Add', style: _t(11.5, FontWeight.w500, _cream)),
+                  Text('Add'.tr, style: _t(11.5, FontWeight.w500, _cream)),
                 ],
               ),
             ),
@@ -736,12 +854,12 @@ class _HomeExactViewState extends State<HomeExactView> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Weather is off',
+                              'Weather is off'.tr,
                               style: _t(14, FontWeight.w500, _cream),
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Tap to add your city',
+                              'Tap to add your city'.tr,
                               style: _t(12.5, FontWeight.w400, _creamMuted),
                             ),
                           ],
@@ -830,35 +948,47 @@ class _HomeExactViewState extends State<HomeExactView> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                width: 76,
-                height: 76,
-                decoration: BoxDecoration(
-                  color: _ember.withValues(alpha: m.hasMedia ? .20 : .10),
-                  border: Border.all(color: _warmBorder.withValues(alpha: .30)),
-                ),
-                child: m.artwork != null
-                    ? Image.memory(
-                        m.artwork!,
-                        fit: BoxFit.cover,
-                        gaplessPlayback: true,
-                        errorBuilder: (_, __, ___) => const Center(
-                          child: OxideIcon(
-                            'list_music',
-                            size: 34,
-                            color: _ember,
-                          ),
-                        ),
-                      )
-                    : Center(
-                        child: OxideIcon(
-                          'list_music',
-                          size: 34,
-                          color: m.hasMedia ? _ember : _creamMuted,
-                        ),
+            Semantics(
+              button: m.hasMedia && m.tabId.isNotEmpty,
+              label: 'Open playing tab'.tr,
+              child: GestureDetector(
+                onTap: m.hasMedia && m.tabId.isNotEmpty
+                    ? () => widget.onMediaOpen?.call(m.tabId)
+                    : null,
+                behavior: HitTestBehavior.opaque,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    width: 76,
+                    height: 76,
+                    decoration: BoxDecoration(
+                      color: _ember.withValues(alpha: m.hasMedia ? .20 : .10),
+                      border: Border.all(
+                        color: _warmBorder.withValues(alpha: .30),
                       ),
+                    ),
+                    child: m.artwork != null
+                        ? Image.memory(
+                            m.artwork!,
+                            fit: BoxFit.cover,
+                            gaplessPlayback: true,
+                            errorBuilder: (_, __, ___) => const Center(
+                              child: OxideIcon(
+                                'list_music',
+                                size: 34,
+                                color: _ember,
+                              ),
+                            ),
+                          )
+                        : Center(
+                            child: OxideIcon(
+                              'list_music',
+                              size: 34,
+                              color: m.hasMedia ? _ember : _creamMuted,
+                            ),
+                          ),
+                  ),
+                ),
               ),
             ),
             const SizedBox(width: 14),
@@ -872,7 +1002,7 @@ class _HomeExactViewState extends State<HomeExactView> {
                         child: Text(
                           m.hasMedia && m.title.isNotEmpty
                               ? m.title
-                              : 'Nothing playing',
+                              : 'Nothing playing'.tr,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: _t(16, FontWeight.w600, _cream),
@@ -880,7 +1010,7 @@ class _HomeExactViewState extends State<HomeExactView> {
                       ),
                       Semantics(
                         button: true,
-                        label: 'Open media queue',
+                        label: 'Open media queue'.tr,
                         child: GestureDetector(
                           onTap: widget.onMediaQueue,
                           behavior: HitTestBehavior.opaque,
@@ -906,7 +1036,7 @@ class _HomeExactViewState extends State<HomeExactView> {
                   const SizedBox(height: 6),
                   if (m.canSeek) ...[
                     Semantics(
-                      label: 'Seek',
+                      label: 'Seek'.tr,
                       child: SliderTheme(
                         data: SliderThemeData(
                           trackHeight: 3,
@@ -916,9 +1046,9 @@ class _HomeExactViewState extends State<HomeExactView> {
                           overlayShape: const RoundSliderOverlayShape(
                             overlayRadius: 14,
                           ),
-                          activeTrackColor: _ember,
+                          activeTrackColor: OxideColors.accentPrimary,
                           inactiveTrackColor: _cream.withValues(alpha: .22),
-                          thumbColor: const Color(0xFFFFB27A),
+                          thumbColor: OxideColors.accentGradientStart,
                         ),
                         child: Slider(
                           value: (_seekDrag ?? _seekPending ?? m.progress ?? 0)
@@ -1117,7 +1247,7 @@ class _HomeExactViewState extends State<HomeExactView> {
                     ),
                     const SizedBox(width: 11),
                     Text(
-                      'Focus',
+                      'Focus'.tr,
                       style: _t(14.5, FontWeight.w500, _creamMuted),
                     ),
                     const Spacer(),
@@ -1138,7 +1268,7 @@ class _HomeExactViewState extends State<HomeExactView> {
                             ? 'Deep work session'
                             : f.todaySeconds > 0
                             ? 'Focus session paused'
-                            : 'Start a focus session',
+                            : 'Start a focus session'.tr,
                         style: _t(15.5, FontWeight.w600, _cream),
                       ),
                       const SizedBox(height: 2),

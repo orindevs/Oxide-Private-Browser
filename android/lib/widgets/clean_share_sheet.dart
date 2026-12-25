@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../services/app_language.dart';
+
 import 'dart:ui' as ui;
 
 import '../services/batch_b_logic.dart';
@@ -92,8 +94,10 @@ class _CleanShareDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final note = removed == 0
-        ? 'No tracking parameters found.'
-        : '$removed tracking ${removed == 1 ? 'parameter' : 'parameters'} removed.';
+        ? 'No tracking parameters found.'.tr
+        : removed == 1
+        ? '1 tracking parameter removed.'.tr
+        : '{0} tracking parameters removed.'.trf([removed]);
     return Dialog(
       backgroundColor: OxideColors.surfaceElevated,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
@@ -103,7 +107,7 @@ class _CleanShareDialog extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Clean Share', style: OxideTypography.screenHeader),
+            Text('Clean Share'.tr, style: OxideTypography.screenHeader),
             const SizedBox(height: 6),
             Text(note, style: OxideTypography.settingSubtitle),
             const SizedBox(height: 14),
@@ -136,14 +140,15 @@ class _CleanShareDialog extends StatelessWidget {
                   // message instead of a silently blank white box. Copy and
                   // Share above/below still carry the full link.
                   child: !qrCanEncode(url)
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 180,
                           height: 180,
                           child: Center(
                             child: Padding(
                               padding: EdgeInsets.all(12),
                               child: Text(
-                                'Link too long for a QR code. Use Copy or Share instead.',
+                                'Link too long for a QR code. Use Copy or Share instead.'
+                                    .tr,
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontFamily: OxideTypography.ui,
@@ -159,14 +164,15 @@ class _CleanShareDialog extends StatelessWidget {
                           version: QrVersions.auto,
                           size: 180,
                           backgroundColor: Colors.white,
-                          errorStateBuilder: (context, error) => const SizedBox(
+                          errorStateBuilder: (context, error) => SizedBox(
                             width: 180,
                             height: 180,
                             child: Center(
                               child: Padding(
                                 padding: EdgeInsets.all(12),
                                 child: Text(
-                                  'Link too long for a QR code. Use Copy or Share instead.',
+                                  'Link too long for a QR code. Use Copy or Share instead.'
+                                      .tr,
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontFamily: OxideTypography.ui,
@@ -192,7 +198,7 @@ class _CleanShareDialog extends StatelessWidget {
                     size: 18,
                     color: OxideColors.textPrimary,
                   ),
-                  label: const Text('Share QR image'),
+                  label: Text('Share QR image'.tr),
                 ),
               ),
             ],
@@ -210,7 +216,7 @@ class _CleanShareDialog extends StatelessWidget {
                     size: 18,
                     color: OxideColors.textPrimary,
                   ),
-                  label: const Text('Print or save as PDF'),
+                  label: Text('Print or save as PDF'.tr),
                 ),
               ),
             ],
@@ -225,7 +231,7 @@ class _CleanShareDialog extends StatelessWidget {
                 TextButton(
                   onPressed: () => Navigator.pop(context),
                   child: Text(
-                    'Close',
+                    'Close'.tr,
                     style: TextStyle(color: OxideColors.textSecondary),
                   ),
                 ),
@@ -237,7 +243,7 @@ class _CleanShareDialog extends StatelessWidget {
                     }
                   },
                   child: Text(
-                    'Copy',
+                    'Copy'.tr,
                     style: TextStyle(color: OxideColors.accentPrimary),
                   ),
                 ),
@@ -246,7 +252,7 @@ class _CleanShareDialog extends StatelessWidget {
                     Navigator.pop(context);
                     Share.share(url, subject: title.isEmpty ? null : title);
                   },
-                  child: const Text('Share'),
+                  child: Text('Share'.tr),
                 ),
               ],
             ),

@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/boot_log.dart'; // BOOT_DEBUG (temporary)
 
+import '../models/batch_b_models.dart';
 import '../models/tab_model.dart';
 import '../models/tab_group.dart';
 import '../models/settings_model.dart';
@@ -67,17 +68,31 @@ class SpeedDial {
     final color = j['color'];
     if (id is! String ||
         id.isEmpty ||
+        id.length > 128 ||
         title is! String ||
+        title.length > 200 ||
         url is! String ||
         url.isEmpty ||
+        url.length > 2048 ||
         initial is! String ||
+        initial.length > 8 ||
         color is! num) {
+      throw const FormatException('bad speed dial entry');
+    }
+    // Stored dials are untrusted (sync/backup): only plain web
+    // addresses, never internal pages, commands or onion names.
+    final uri = Uri.tryParse(url.trim());
+    if (uri == null ||
+        (uri.scheme != 'http' && uri.scheme != 'https') ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty ||
+        isOnionHost(uri.host)) {
       throw const FormatException('bad speed dial entry');
     }
     return SpeedDial(
       id: id,
       title: title,
-      url: url,
+      url: url.trim(),
       initial: initial,
       color: Color(color.toInt()),
       pinned: j['pinned'] == true,
@@ -118,6 +133,10 @@ class ClosedTab {
 
 /// How many closed tabs are remembered.
 const int kRecentlyClosedLimit = 10;
+
+/// Hard cap on open tabs. Popup/intent flooding must not create
+/// unbounded tabs and native sessions.
+const int kMaxTabs = 100;
 
 class BrowserState {
   final List<TabModel> tabs;
@@ -870,6 +889,37 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
     }
   }
 
+  /// Un-parks a playing tab from Home: going Home replaced its model
+  /// with a new-tab model while its Gecko session kept playing under
+  /// the cover. Restoring the live URL/title on the model reveals that
+  /// same session — no navigation, no reload, playback untouched.
+  void restoreParkedMediaTab(String id, String url, String title) {
+    if (!url.startsWith('http://') && !url.startsWith('https://')) return;
+    if (url.contains('oxide://')) return;
+    // A standard tab redirected to an onion address is never
+    // restored as a standard tab model from Now Playing.
+    if (isOnionAddress(url)) return;
+    var changed = false;
+    final tabs = state.tabs.map((t) {
+      if (t.id != id || t.kind != TabKind.standard) return t;
+      if (t.url != 'oxide://newtab' && !t.url.contains('oxide://')) {
+        return t;
+      }
+      changed = true;
+      final parts = urlDisplayParts(url);
+      return t.copyWith(
+        url: url,
+        title: title.isNotEmpty ? title : t.title,
+        displayHost: parts.host,
+        displayPath: parts.path,
+        faviconHost: parts.host,
+      );
+    }).toList();
+    if (!changed) return;
+    state = state.copyWith(tabs: tabs);
+    _saveSessionTabs();
+  }
+
   /// Opens a tab. [containerSlot] only applies to standard tabs: private and onion tabs never join a container.
   /// The "New Tab Opens" choice, read at the moment a bare new tab is made.
   NewTabOpens Function() newTabOpens = () => NewTabOpens.speedDialHome;
@@ -884,6 +934,16 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
     int? containerSlot,
     bool activate = true,
   }) {
+    if (state.tabs.length >= kMaxTabs) {
+      // Refuse the new tab and show an existing one of this kind
+      // instead of growing without bound.
+      final existing = state.tabs.where((t) => t.kind == kind);
+      final fallback = existing.isNotEmpty
+          ? existing.first.id
+          : state.tabs.first.id;
+      if (activate) selectTab(fallback);
+      return fallback;
+    }
     final id = _newId();
     final slot = kind == TabKind.standard ? containerSlot : null;
     // Central Space assignment: a standard tab created while a Space
@@ -963,6 +1023,9 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
     required String url,
   }) {
     if (tabId.isEmpty) return false;
+    if (state.tabs.length >= kMaxTabs && _tabById(tabId) == null) {
+      return false;
+    }
     final existing = _tabById(tabId);
     if (existing != null) {
       if (existing.kind != kind) return false;
@@ -1044,7 +1107,10 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
     // Remember standard tabs the user closed. Auto-close and private tabs are not remembered.
     var closed = state.recentlyClosed;
     final isRealPage = tab.url.isNotEmpty && !tab.url.startsWith('oxide://');
-    if (remember && tab.kind == TabKind.standard && isRealPage) {
+    if (remember &&
+        tab.kind == TabKind.standard &&
+        isRealPage &&
+        !isOnionAddress(tab.url)) {
       closed = [
         ClosedTab(url: tab.url, title: tab.title, closedAt: DateTime.now()),
         ...closed,
@@ -1330,7 +1396,8 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
                       t.groupId == g.id &&
                       t.kind == TabKind.standard &&
                       t.url.isNotEmpty &&
-                      !t.url.startsWith('oxide://'),
+                      !t.url.startsWith('oxide://') &&
+                      !isOnionAddress(t.url),
                 )
                 .map(
                   (t) =>
@@ -1344,6 +1411,7 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
       // so restarts cannot accumulate copies or evict older saved addresses.
       final byUrl = <String, SavedGroupTab>{};
       for (final e in g.saved) {
+        if (isOnionAddress(e.url)) continue;
         byUrl.putIfAbsent(e.url, () => e);
       }
       final openUrls = <String>{};
@@ -1476,6 +1544,13 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
     state = state.copyWith(
       groups: _withGroup(group.copyWith(saved: remaining)),
     );
+    // A saved onion address (older/hostile store) opens in a Tor tab,
+    // never in a standard tab, and does not join the group.
+    if (isOnionAddress(item.url)) {
+      createTab(kind: TabKind.onion, url: item.url);
+      _saveGroups();
+      return;
+    }
     final tabId = createTab(kind: TabKind.standard, url: item.url);
     state = state.copyWith(
       tabs: state.tabs
@@ -1922,9 +1997,15 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
     bool? canGoForward,
   }) {
     // About:blank is not an address. It changes neither the URL nor the address bar.
-    final String? addressUrl = (url != null && !isBlankPageUrl(url))
+    // Internal new-tab addresses (incl. the mangled https://oxide://
+    // form a parked session can report) are not page addresses.
+    final String? addressUrl =
+        (url != null && !isBlankPageUrl(url) && !url.contains('oxide://'))
         ? url
         : null;
+    final addressChanged =
+        addressUrl != null &&
+        state.tabs.any((t) => t.id == tabId && t.url != addressUrl);
     state = state.copyWith(
       tabs: state.tabs.map((t) {
         if (t.id != tabId) return t;
@@ -1933,6 +2014,13 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
         final parts = addressUrl == null ? null : urlDisplayParts(addressUrl);
         return t.copyWith(
           url: nextUrl,
+          // The bookmark flag belongs to an address: an in-page
+          // navigation to a new address clears it until the stored
+          // bookmarks are re-checked below, so the star never claims
+          // the new page is bookmarked because the old one was.
+          isBookmarked: addressUrl != null && addressUrl != t.url
+              ? false
+              : t.isBookmarked,
           title: title ?? t.title,
           displayHost: parts?.host ?? t.displayHost,
           // Same host on a new port (or bracket form) keeps its
@@ -1956,23 +2044,43 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
       final idx = state.tabs.indexWhere((x) => x.id == tabId);
       if (idx >= 0) {
         final t = state.tabs[idx];
-        DataStore.addHistory(
-          url: t.url,
-          title: t.title,
-          isPrivate: t.isPrivate,
-          burnOnExit: burnOnExit,
-        );
+        // An onion address reached in a standard tab is never written
+        // to history, however it got there.
+        if (!isOnionAddress(t.url)) {
+          DataStore.addHistory(
+            url: t.url,
+            title: t.title,
+            isPrivate: t.isPrivate,
+            burnOnExit: burnOnExit,
+          );
+        }
         if (t.groupId != null) _saveGroups();
         if (t.kind == TabKind.standard) _saveSessionTabs();
       }
     }
+    if (addressChanged) {
+      final moved = state.tabs.where((x) => x.id == tabId).toList();
+      if (moved.isNotEmpty && !moved.first.isPrivate) {
+        unawaited(_refreshBookmarked(tabId, addressUrl));
+      }
+    }
   }
 
-  /// Flips the bookmark flag and persists it. Private tabs are never bookmarked to disk.
-  void toggleBookmark(String tabId) {
+  /// Flips the bookmark flag and persists it. Returns false (and
+  /// changes nothing) for a private/onion tab or a non-web page:
+  /// those are never bookmarked to disk, so the star must not flip
+  /// and callers must not toast "saved" for a bookmark that does
+  /// not exist.
+  bool toggleBookmark(String tabId) {
     TabModel? target;
     for (final t in state.tabs) {
       if (t.id == tabId) target = t;
+    }
+    if (target == null || target.isPrivate) return false;
+    final url = target.url;
+    if (!(url.startsWith('http://') || url.startsWith('https://')) ||
+        isOnionAddress(url)) {
+      return false;
     }
     state = state.copyWith(
       tabs: state.tabs
@@ -1982,14 +2090,12 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
           )
           .toList(),
     );
-    if (target == null || target.isPrivate) return;
-    final url = target.url;
-    if (url.isEmpty || url.startsWith('oxide://')) return;
     if (target.isBookmarked) {
       DataStore.removeBookmark(url);
     } else {
       DataStore.addBookmark(url: url, title: target.title);
     }
+    return true;
   }
 
   void goHomeActive() {
@@ -2272,7 +2378,8 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
     }
     final activeId = state.activeStandardTabId;
     final items = <Map<String, dynamic>>[
-      for (final t in state.standardTabs.take(50))
+      for (final t
+          in state.standardTabs.where((t) => !isOnionAddress(t.url)).take(50))
         {
           'url': t.url,
           'title': t.title,
@@ -2326,6 +2433,7 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
     };
     var rekeyed = false;
     for (final item in items) {
+      if (dials.length >= 100) break;
       try {
         var dial = SpeedDial.fromJson(item);
         if (!seenIds.add(dial.id)) {
@@ -2583,8 +2691,6 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
         return 'Reddit — Dive into anything';
       case 'oxidebrowser.org':
         return 'Oxide Browser — Pure Privacy';
-      case 'search.brave.com':
-        return 'Brave Search';
       case 'startpage.com':
         return 'Startpage — Private Search';
       case 'qwant.com':

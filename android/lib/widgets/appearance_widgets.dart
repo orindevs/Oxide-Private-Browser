@@ -1,6 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+
+import '../services/app_language.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -33,6 +36,7 @@ String accentLabel(AccentColorSetting a) => switch (a) {
   AccentColorSetting.cobaltBlue => 'Cobalt Blue',
   AccentColorSetting.emerald => 'Emerald',
   AccentColorSetting.monochrome => 'Monochrome',
+  AccentColorSetting.white => 'White',
   AccentColorSetting.materialYou => 'Material You',
   AccentColorSetting.custom => 'Custom',
 };
@@ -94,10 +98,10 @@ class AppearancePreviewCard extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Preview', style: OxideTypography.settingSubtitle),
+                Text('Preview'.tr, style: OxideTypography.settingSubtitle),
                 const SizedBox(height: 4),
                 Text(
-                  themeModeLabel(s.themeMode),
+                  themeModeLabel(s.themeMode).tr,
                   style: OxideTypography.settingTitle,
                 ),
                 const SizedBox(height: 8),
@@ -107,17 +111,19 @@ class AppearancePreviewCard extends ConsumerWidget {
                     systemAccent: systemAccent,
                     customAccentHex: s.customAccentHex,
                   ),
-                  text: accentLabel(s.accentColor),
+                  text: accentLabel(s.accentColor).tr,
                 ),
                 const SizedBox(height: 6),
                 _SummaryLine(
-                  text: 'Address bar: ${barAtBottom ? 'bottom' : 'top'}',
+                  text:
+                      (barAtBottom ? 'Address bar: bottom' : 'Address bar: top')
+                          .tr,
                 ),
                 const SizedBox(height: 6),
-                _SummaryLine(text: 'Page text: $pageText%'),
+                _SummaryLine(text: 'Page text: {0}%'.trf([pageText])),
                 const SizedBox(height: 10),
                 Text(
-                  'Changes apply as you pick them.',
+                  'Changes apply as you pick them.'.tr,
                   style: OxideTypography.settingSubtitle,
                 ),
               ],
@@ -153,6 +159,7 @@ class _SummaryLine extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontFamily: OxideTypography.ui,
+              fontFamilyFallback: OxideTypography.uiFallback,
               fontSize: 13,
               color: OxideColors.textPrimary,
             ),
@@ -267,11 +274,12 @@ class _PageBody extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          'Oxide keeps your reading clear.',
+          'Oxide keeps your reading clear.'.tr,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontFamily: OxideTypography.ui,
+            fontFamilyFallback: OxideTypography.uiFallback,
             fontSize: 9 * textScale,
             height: 1.35,
             color: OxideColors.textSecondary,
@@ -314,6 +322,7 @@ class _DialTile extends StatelessWidget {
         initial ?? '',
         style: TextStyle(
           fontFamily: OxideTypography.ui,
+          fontFamilyFallback: OxideTypography.uiFallback,
           fontSize: 10,
           fontWeight: FontWeight.w700,
           color: OxideColors.textPrimary,
@@ -429,7 +438,7 @@ class ThemeModeSegments extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
           child: Text(
-            _themeModeHint(value),
+            _themeModeHint(value).tr,
             style: OxideTypography.settingSubtitle,
           ),
         ),
@@ -453,7 +462,7 @@ class _Segment extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: label,
+      label: label.tr,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
@@ -471,12 +480,13 @@ class _Segment extends StatelessWidget {
             ),
           ),
           child: Text(
-            label,
+            label.tr,
             maxLines: 2,
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontFamily: OxideTypography.ui,
+              fontFamilyFallback: OxideTypography.uiFallback,
               fontSize: 13,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
               color: selected
@@ -503,10 +513,13 @@ class AccentSectionLabel extends StatelessWidget {
         TextSpan(
           children: [
             TextSpan(
-              text: 'ACCENT COLOR',
+              text: 'ACCENT COLOR'.tr,
               style: OxideTypography.sectionHeader,
             ),
-            TextSpan(text: '  ·  $name', style: OxideTypography.sectionHeader),
+            TextSpan(
+              text: '  ·  ${name.tr}',
+              style: OxideTypography.sectionHeader,
+            ),
           ],
         ),
       ),
@@ -534,8 +547,12 @@ class AccentSwatchRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
       decoration: _cardDecoration(context, radius: 14),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      // Wrap, not Row: eight 44dp swatches overflow a narrow phone
+      // (352dp + padding) instead of flowing onto a second line.
+      child: Wrap(
+        alignment: WrapAlignment.spaceEvenly,
+        spacing: 4,
+        runSpacing: 4,
         children: [
           for (final a in AccentColorSetting.values)
             _AccentSwatch(
@@ -595,8 +612,8 @@ class _AccentSwatch extends StatelessWidget {
       selected: selected,
       enabled: available,
       label: available
-          ? '$name accent'
-          : '$name accent, needs Android 12 or newer',
+          ? '{0} accent'.trf([name.tr])
+          : '{0} accent, needs Android 12 or newer'.trf([name.tr]),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
@@ -727,8 +744,9 @@ class CustomAccentHueSlider extends StatelessWidget {
             onChanged: (v) => onChanged(hexForHue(v)),
           ),
           Text(
-            'Hue only — brightness is kept in the readable range for '
-            'dark and light themes.',
+            ('Hue only — brightness is kept in the readable range for '
+                    'dark and light themes.')
+                .tr,
             style: OxideTypography.settingSubtitle,
           ),
           const SizedBox(height: 6),
@@ -814,9 +832,10 @@ class _BarCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      label,
+                      label.tr,
                       style: TextStyle(
                         fontFamily: OxideTypography.ui,
+                        fontFamilyFallback: OxideTypography.uiFallback,
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: OxideColors.textPrimary,
@@ -824,7 +843,7 @@ class _BarCard extends StatelessWidget {
                     ),
                   ),
                   if (isTop)
-                    Text('Default', style: OxideTypography.settingSubtitle),
+                    Text('Default'.tr, style: OxideTypography.settingSubtitle),
                   if (selected) ...[
                     const SizedBox(width: 6),
                     OxideIcon(
@@ -944,11 +963,14 @@ class PageTextSizeControl extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text(title, style: OxideTypography.settingTitle)),
+              Expanded(
+                child: Text(title.tr, style: OxideTypography.settingTitle),
+              ),
               Text(
                 '$pct%',
                 style: TextStyle(
                   fontFamily: OxideTypography.ui,
+                  fontFamilyFallback: OxideTypography.uiFallback,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: OxideColors.textPrimary,
@@ -981,7 +1003,7 @@ class PageTextSizeControl extends StatelessWidget {
                 TextButton(
                   onPressed: () => onChanged(1.0),
                   child: Text(
-                    'Reset',
+                    'Reset'.tr,
                     style: TextStyle(
                       color: OxideColors.accentPrimary,
                       fontWeight: FontWeight.w600,
@@ -1016,13 +1038,18 @@ class SampleTextPreview extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Sample Text · $pct%', style: OxideTypography.settingSubtitle),
+            Text(
+              'Sample Text · {0}%'.trf([pct]),
+              style: OxideTypography.settingSubtitle,
+            ),
             const SizedBox(height: 6),
             Text(
-              'The quick brown fox jumps over the lazy dog. Oxide shows web pages at this size.',
+              'The quick brown fox jumps over the lazy dog. Oxide shows web pages at this size.'
+                  .tr,
               key: const ValueKey('sample_text_preview'),
               style: TextStyle(
                 fontFamily: OxideTypography.ui,
+                fontFamilyFallback: OxideTypography.uiFallback,
                 fontSize: 15 * scale,
                 height: 1.4,
                 color: OxideColors.textPrimary,
@@ -1068,8 +1095,8 @@ class DockStylePicker extends StatelessWidget {
         Expanded(
           child: _DockStyleCard(
             style: DockStyle.floating,
-            title: 'Floating Pill',
-            subtitle: 'Floating \u00B7 Hides on scroll',
+            title: 'Floating Pill'.tr,
+            subtitle: 'Floating \u00B7 Hides on scroll'.tr,
             selected: value == DockStyle.floating,
             compact: compact,
             barAtBottom: barAtBottom,
@@ -1080,8 +1107,8 @@ class DockStylePicker extends StatelessWidget {
         Expanded(
           child: _DockStyleCard(
             style: DockStyle.docked,
-            title: 'Full-Width Bar',
-            subtitle: 'Edge-to-edge \u00B7 Zero overlap',
+            title: 'Full-Width Bar'.tr,
+            subtitle: 'Edge-to-edge \u00B7 Zero overlap'.tr,
             selected: value == DockStyle.docked,
             compact: compact,
             barAtBottom: barAtBottom,
@@ -1168,16 +1195,17 @@ class _DockStyleCard extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                title,
+                title.tr,
                 style: TextStyle(
                   fontFamily: OxideTypography.ui,
+                  fontFamilyFallback: OxideTypography.uiFallback,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: OxideColors.textPrimary,
                 ),
               ),
               const SizedBox(height: 2),
-              Text(subtitle, style: OxideTypography.settingSubtitle),
+              Text(subtitle.tr, style: OxideTypography.settingSubtitle),
             ],
           ),
         ),

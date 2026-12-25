@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../services/app_language.dart';
+
 import '../models/tab_model.dart';
 import '../screens/downloads_screen.dart';
 import '../screens/extensions_screen.dart';
@@ -264,18 +266,38 @@ class _CommandPaletteSheetState extends ConsumerState<_CommandPaletteSheet> {
     final scoped = CommandPalette.parse(_controller.text);
     if (scoped != null) {
       final notice = CommandPalette.scopeNotice(scoped.scope, widget.host.kind);
-      if (notice != null) return notice;
+      if (notice != null) {
+        return scoped.scope == OmniboxScope.history
+            ? 'History is not shown in {0} tabs.'.trf([
+                widget.host.kind.label.tr,
+              ])
+            : 'Bookmarks are not shown in {0} tabs.'.trf([
+                widget.host.kind.label.tr,
+              ]);
+      }
       if (!_loaded &&
           (scoped.scope == OmniboxScope.bookmarks ||
               scoped.scope == OmniboxScope.history)) {
-        return 'Loading…';
+        return 'Loading…'.tr;
       }
-      return scoped.isBare
-          ? 'No ${scoped.scope.label.toLowerCase()} yet.'
-          : 'No ${scoped.scope.label.toLowerCase()} match '
-                '“${scoped.query}”.';
+      if (scoped.isBare) {
+        return switch (scoped.scope) {
+          OmniboxScope.tabs => 'No tabs yet.'.tr,
+          OmniboxScope.bookmarks => 'No bookmarks yet.'.tr,
+          OmniboxScope.history => 'No history yet.'.tr,
+          OmniboxScope.settings => 'No settings yet.'.tr,
+        };
+      }
+      return switch (scoped.scope) {
+        OmniboxScope.tabs => 'No tabs match “{0}”.'.trf([scoped.query]),
+        OmniboxScope.bookmarks => 'No bookmarks match “{0}”.'.trf([
+          scoped.query,
+        ]),
+        OmniboxScope.history => 'No history match “{0}”.'.trf([scoped.query]),
+        OmniboxScope.settings => 'No settings match “{0}”.'.trf([scoped.query]),
+      };
     }
-    return 'No commands match “${_controller.text.trim()}”.';
+    return 'No commands match “{0}”.'.trf([_controller.text.trim()]);
   }
 
   @override
@@ -309,10 +331,10 @@ class _CommandPaletteSheetState extends ConsumerState<_CommandPaletteSheet> {
                       color: OxideColors.accentPrimary,
                     ),
                     const SizedBox(width: 8),
-                    Text('Commands', style: OxideTypography.settingTitle),
+                    Text('Commands'.tr, style: OxideTypography.settingTitle),
                     const Spacer(),
                     Text(
-                      'On-device only',
+                      'On-device only'.tr,
                       style: TextStyle(
                         fontFamily: OxideTypography.ui,
                         fontSize: 11,
@@ -338,8 +360,9 @@ class _CommandPaletteSheetState extends ConsumerState<_CommandPaletteSheet> {
                     ),
                     decoration: InputDecoration(
                       hintText:
-                          'Type a command, or @tabs @bookmarks '
-                          '@history @settings',
+                          ('Type a command, or @tabs @bookmarks '
+                                  '@history @settings')
+                              .tr,
                       hintStyle: TextStyle(color: OxideColors.textMuted),
                       prefixIcon: Padding(
                         padding: const EdgeInsets.all(12),
@@ -420,9 +443,33 @@ class CommandEntryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Action/setting/scope-hint rows are Oxide's own English; tab,
+    // bookmark and history rows carry the user's titles and hosts and
+    // are shown as-is (only the generated 'New Tab'/'Current tab'
+    // wording on tab rows is translated).
+    final uiText =
+        entry.kind == CommandEntryKind.action ||
+        entry.kind == CommandEntryKind.setting;
+    final title = uiText
+        ? entry.title.tr
+        : entry.kind == CommandEntryKind.tab && entry.title == 'New Tab'
+        ? 'New Tab'.tr
+        : entry.title;
+    final subtitle = uiText || entry.kind == CommandEntryKind.scopeHint
+        ? entry.subtitle.tr
+        : entry.kind == CommandEntryKind.tab &&
+              entry.subtitle.startsWith('Current tab · ')
+        ? 'Current tab · {0}'.trf([
+            entry.subtitle.substring('Current tab · '.length) == 'New Tab'
+                ? 'New Tab'.tr
+                : entry.subtitle.substring('Current tab · '.length),
+          ])
+        : entry.kind == CommandEntryKind.tab && entry.subtitle == 'New Tab'
+        ? 'New Tab'.tr
+        : entry.subtitle;
     return Semantics(
       button: true,
-      label: '${entry.title}, ${entry.subtitle}',
+      label: '$title, $subtitle',
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(10),
@@ -455,7 +502,7 @@ class CommandEntryRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      entry.title,
+                      title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -465,7 +512,7 @@ class CommandEntryRow extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      entry.subtitle,
+                      subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -479,7 +526,7 @@ class CommandEntryRow extends StatelessWidget {
               ),
               if (entry.isCurrentTab)
                 Text(
-                  'Current',
+                  'Current'.tr,
                   style: TextStyle(
                     fontFamily: OxideTypography.ui,
                     fontSize: 11,
@@ -518,7 +565,7 @@ class CommandEntryRows extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         child: Text(
-          notice!,
+          notice!.tr,
           style: TextStyle(
             fontFamily: OxideTypography.ui,
             fontSize: 12,
@@ -563,7 +610,7 @@ class CommandScopeChips extends StatelessWidget {
       padding: const EdgeInsets.only(right: 8),
       child: Semantics(
         button: true,
-        label: primary ? 'Open command palette' : 'Search $label',
+        label: primary ? 'Open command palette'.tr : 'Search {0}'.trf([label]),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
@@ -603,7 +650,7 @@ class CommandScopeChips extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    label,
+                    label.tr,
                     style: TextStyle(
                       fontFamily: OxideTypography.ui,
                       fontSize: 12.5,

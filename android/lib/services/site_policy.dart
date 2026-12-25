@@ -133,8 +133,8 @@ String siteGuardScript(SettingsState s) {
   final suffixes = jsonEncode(kKnownPublicSuffixes.toList());
   return '''
 (function(){
-  if (window['${pageGuardName('sgd')}']) return;
-  Object.defineProperty(window, '${pageGuardName('sgd')}', {value: true});
+  if (window[${pageGuardJs('sgd')}]) return;
+  Object.defineProperty(window, ${pageGuardJs('sgd')}, {value: true});
   var P = $snapshot;
   var SUFFIXES = $suffixes;
   function v(key){

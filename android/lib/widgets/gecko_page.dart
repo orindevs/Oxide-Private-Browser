@@ -340,9 +340,15 @@ class _GeckoPageState extends State<GeckoPage> with WidgetsBindingObserver {
     // fallback timer only. Re-showing the tab re-activates the
     // session; the page is not reloaded.
     if (!mounted) return;
-    if (state == AppLifecycleState.paused ||
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
-      _appResumed = false;
+      // Share chooser / permission dialogs are translucent activities:
+      // on some OEM builds the app only goes inactive (never paused),
+      // yet the TextureView surface is still destroyed and returning
+      // showed a black page. Arm the cover on inactive too; resumed
+      // fades it on the native painted signal / fallback.
+      if (state != AppLifecycleState.inactive) _appResumed = false;
       if (!_seenPage) return;
       _resumeCoverTimer?.cancel();
       _resumeCoverAwaitingPaint = false;

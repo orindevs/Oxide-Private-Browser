@@ -3,6 +3,7 @@
 // Polish: obsidian and deep violet palette (TorHomePalette), one-line route stepper, single-line protections
 // header, and a four-tile speed dial with bundled vector marks.
 import 'dart:async';
+import '../services/app_language.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -83,7 +84,7 @@ class _OnionEmblemState extends State<OnionEmblem>
         kOnionEmblemSvg,
         width: 64,
         height: 64,
-        semanticsLabel: 'Onion emblem',
+        semanticsLabel: 'Onion emblem'.tr,
       ),
       builder: (context, child) {
         final t = OxideMotion.reducedIn(context) ? 0.5 : _breath.value;
@@ -369,7 +370,7 @@ class _TorCircuitCardState extends ConsumerState<TorCircuitCard> {
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-            'Tor Circuit',
+            'Tor Circuit'.tr,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -392,7 +393,7 @@ class _TorCircuitCardState extends ConsumerState<TorCircuitCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _header(_statusPill('Starting', TorHomePalette.accentSoft)),
+        _header(_statusPill('Starting'.tr, TorHomePalette.accentSoft)),
         const SizedBox(height: 12),
         Text(
           '$pct%',
@@ -424,7 +425,7 @@ class _TorCircuitCardState extends ConsumerState<TorCircuitCard> {
           ),
         ),
         const SizedBox(height: 12),
-        _torButton('Configure Bridges', onTap: _openBridges, tonal: false),
+        _torButton('Configure Bridges'.tr, onTap: _openBridges, tonal: false),
       ],
     );
   }
@@ -453,7 +454,7 @@ class _TorCircuitCardState extends ConsumerState<TorCircuitCard> {
       children: [
         _header(
           _statusPill(
-            '● Connected',
+            '● Connected'.tr,
             TorHomePalette.greenText,
             fill: TorHomePalette.greenFill,
             border: TorHomePalette.greenBorder,
@@ -468,7 +469,7 @@ class _TorCircuitCardState extends ConsumerState<TorCircuitCard> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'EXIT NODE',
+                    'EXIT NODE'.tr,
                     maxLines: 1,
                     style: TextStyle(
                       fontFamily: OxideTypography.ui,
@@ -538,7 +539,7 @@ class _TorCircuitCardState extends ConsumerState<TorCircuitCard> {
       children: [
         _header(
           _statusPill(
-            'Paused',
+            'Paused'.tr,
             OxideColors.statusSlow,
             fill: OxideColors.statusSlow.withValues(alpha: 0.12),
             border: OxideColors.statusSlow.withValues(alpha: 0.4),
@@ -559,8 +560,8 @@ class _TorCircuitCardState extends ConsumerState<TorCircuitCard> {
           spacing: 10,
           runSpacing: 8,
           children: [
-            _torButton('Retry', onTap: _retry, tonal: true),
-            _torButton('Configure Bridges', onTap: _openBridges, tonal: false),
+            _torButton('Retry'.tr, onTap: _retry, tonal: true),
+            _torButton('Configure Bridges'.tr, onTap: _openBridges, tonal: false),
           ],
         ),
       ],
@@ -622,7 +623,7 @@ class _TorCircuitCardState extends ConsumerState<TorCircuitCard> {
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               Text(
-                'Tap for details',
+                'Tap for details'.tr,
                 style: TextStyle(
                   fontFamily: OxideTypography.ui,
                   fontSize: 12,
@@ -679,7 +680,7 @@ class _TorCircuitCardState extends ConsumerState<TorCircuitCard> {
           SizedBox(
             height: 16,
             child: Text(
-              label,
+              label.tr,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
@@ -768,7 +769,7 @@ class _TorCircuitCardState extends ConsumerState<TorCircuitCard> {
               const SizedBox(width: 6),
             ],
             Text(
-              label,
+              label.tr,
               maxLines: 1,
               style: TextStyle(
                 fontFamily: OxideTypography.ui,
@@ -839,7 +840,7 @@ class TorProtectionsCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Onion Protections',
+                  'Onion Protections'.tr,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -884,26 +885,26 @@ class TorProtectionsCard extends StatelessWidget {
           IntrinsicHeight(
             child: Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: _Metric(
                     icon: 'onion_circuit',
-                    title: '3 Hops',
+                    title: '3 Hops'.tr,
                     sub: 'Onion Routing',
                   ),
                 ),
                 _metricDivider(),
-                const Expanded(
+                Expanded(
                   child: _Metric(
                     icon: 'eye_off',
-                    title: 'Hidden',
+                    title: 'Hidden'.tr,
                     sub: 'IP & Location',
                   ),
                 ),
                 _metricDivider(),
-                const Expanded(
+                Expanded(
                   child: _Metric(
                     icon: 'fingerprint',
-                    title: 'Strict',
+                    title: 'Strict'.tr,
                     sub: 'Anti-Fingerprint',
                   ),
                 ),
@@ -940,7 +941,7 @@ class _Metric extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              title,
+              title.tr,
               maxLines: 1,
               style: TextStyle(
                 fontFamily: OxideTypography.ui,
@@ -1008,7 +1009,7 @@ class TorSpeedDial extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(left: 2, bottom: 10),
           child: Text(
-            'SPEED DIAL',
+            'SPEED DIAL'.tr,
             style: TextStyle(
               fontFamily: OxideTypography.ui,
               fontSize: 10,

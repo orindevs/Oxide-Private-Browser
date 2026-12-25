@@ -3,6 +3,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../services/app_language.dart';
 import '../state/tor_provider.dart';
 import '../theme/oxide_colors.dart';
 import '../theme/oxide_typography.dart';
@@ -65,7 +66,7 @@ class TorConfigNotice extends StatelessWidget {
           const SizedBox(width: 6),
           Expanded(
             child: Text(
-              text,
+              text.tr,
               style: TextStyle(
                 fontFamily: OxideTypography.ui,
                 fontSize: 12,

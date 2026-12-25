@@ -3,6 +3,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../services/app_language.dart';
 
 import '../theme/oxide_colors.dart';
 import '../theme/oxide_typography.dart';
@@ -149,7 +150,7 @@ class _CoachMarkOverlayState extends State<CoachMarkOverlay> {
                   TextButton(
                     onPressed: _finish,
                     child: Text(
-                      'Skip',
+                      'Skip'.tr,
                       style: TextStyle(color: OxideColors.textSecondary),
                     ),
                   ),
@@ -158,7 +159,7 @@ class _CoachMarkOverlayState extends State<CoachMarkOverlay> {
                     onPressed: last ? _finish : () => setState(() => _index++),
                     style: FilledButton.styleFrom(
                       backgroundColor: OxideColors.accentPrimary,
-                      foregroundColor: Colors.white,
+                      foregroundColor: OxideColors.onAccent,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 18,
                         vertical: 8,

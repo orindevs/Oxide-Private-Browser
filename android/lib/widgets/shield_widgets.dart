@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../services/app_language.dart';
 
 import 'package:flutter/material.dart';
 
@@ -140,15 +141,15 @@ class ShieldSummaryCard extends StatelessWidget {
                     children: [
                       _Metric(
                         value: FilterListMeta.groupDigits(blocked),
-                        label: 'Trackers & Ads Blocked',
+                        label: 'Trackers & Ads Blocked'.tr,
                       ),
                       _Metric(
                         value: formatBytesShort(bytesSaved),
-                        label: 'Est. Data Saved',
+                        label: 'Est. Data Saved'.tr,
                       ),
                       _Metric(
                         value: formatDurationShort(secondsSaved),
-                        label: 'Time Saved',
+                        label: 'Time Saved'.tr,
                       ),
                     ],
                   ),
@@ -182,7 +183,7 @@ class ShieldSummaryCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          'Data and time saved are estimates. Tap for top domains.',
+                          'Data and time saved are estimates. Tap for top domains.'.tr,
                           style: OxideTypography.settingSubtitle,
                         ),
                       ),
@@ -226,7 +227,7 @@ class _Metric extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 2),
-          Text(label, style: OxideTypography.settingSubtitle),
+          Text(label.tr, style: OxideTypography.settingSubtitle),
         ],
       ),
     );

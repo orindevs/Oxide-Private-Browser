@@ -195,7 +195,9 @@ class WebViewManager {
       GeckoPageChannel.setIdentity(
         userAgent: antiFingerprint.userAgentOverride,
         locales: antiFingerprint.nativeLocales,
-        fppOverrides: antiFingerprint.nativeFppOverrides,
+        fppOverrides: antiFingerprint.nativeFppOverrides(
+          torConnected: torConnected,
+        ),
       ),
     );
     unawaited(GeckoPageChannel.setLiteMode(s.liteMode));
@@ -228,6 +230,18 @@ class WebViewManager {
   void setTorConnected(bool on) {
     if (torConnected == on) return;
     torConnected = on;
+    // Tor workers must report UTC like Tor pages do: the native
+    // JSDateTimeUTC target follows the Tor state (see
+    // AntiFingerprintConfig.nativeFppOverrides).
+    unawaited(
+      GeckoPageChannel.setIdentity(
+        userAgent: antiFingerprint.userAgentOverride,
+        locales: antiFingerprint.nativeLocales,
+        fppOverrides: antiFingerprint.nativeFppOverrides(
+          torConnected: torConnected,
+        ),
+      ),
+    );
     _pushPageScripts();
   }
 

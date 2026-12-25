@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'host_classification.dart';
+
 /// Data types Oxide Sync can move between devices. Each has its own switch in Settings.
 class SyncTypes {
   SyncTypes._();
@@ -48,6 +50,8 @@ class SyncTypes {
     'antiFingerprinting',
     'fingerprintStrict',
     'cookieBlocking',
+    'cookieAutoReject',
+    'googleTranslateEnabled',
     'globalPrivacyControl',
     'stripTrackingParams',
     'stripExif',
@@ -346,7 +350,7 @@ class SyncEngine {
     final out = <Map<String, dynamic>>[];
     for (final b in items) {
       if (out.length >= maxItems) break;
-      if (!isWebUrl(b['url'])) continue;
+      if (!isWebUrl(b['url']) || _isOnion(b['url'])) continue;
       final rawTags = b['tags'];
       final tags = <String>[];
       if (rawTags is List) {
@@ -385,9 +389,10 @@ class SyncEngine {
       ? v.toInt()
       : 0;
 
-  static bool _isOnion(Object? url) =>
-      url is String &&
-      (Uri.tryParse(url)?.host.toLowerCase().endsWith('.onion') ?? false);
+  /// Onion check with host normalisation: a trailing-dot spelling
+  /// (`host.onion.`) is still an onion address and must never sync
+  /// into a standard-tab surface.
+  static bool _isOnion(Object? url) => url is String && isOnionUrlString(url);
 
   /// Reading list rows: URL/title/times only. Article text never syncs
   /// (size, and the peer must not plant reader content).
@@ -491,7 +496,9 @@ class SyncEngine {
     final seen = <Object?>{};
     for (final t in items) {
       if (out.length >= maxTabs) break;
-      if (!isWebUrl(t['url']) || !seen.add(t['url'])) continue;
+      if (!isWebUrl(t['url']) || _isOnion(t['url']) || !seen.add(t['url'])) {
+        continue;
+      }
       out.add({'url': t['url'], 'title': _str(t['title'], maxTitleChars)});
     }
     return out;
@@ -516,7 +523,6 @@ class SyncEngine {
   static const Map<String, Set<String>> _enumSettings = {
     'defaultEngine': {
       'duckduckgo',
-      'brave',
       'startpage',
       'qwant',
       'mojeek',
@@ -528,7 +534,6 @@ class SyncEngine {
     },
     'privateEngine': {
       'duckduckgo',
-      'brave',
       'startpage',
       'qwant',
       'mojeek',
@@ -540,7 +545,6 @@ class SyncEngine {
     },
     'torEngine': {
       'duckduckgo',
-      'brave',
       'startpage',
       'qwant',
       'mojeek',
@@ -554,6 +558,11 @@ class SyncEngine {
     'httpsMode': {'strict', 'balanced', 'off'},
     'cookieBlocking': {'blockThirdParty', 'blockAll', 'crossSiteTrackers'},
     'themeMode': {'oledDark', 'pitchBlack', 'system'},
+    // Accent: only the named accents below sync. The white and
+    // custom accents (and customAccentHex, which is not
+    // allowlisted) are NOT carried: they are dropped here and the
+    // receiving device keeps its local accent. Carrying them is a
+    // product decision, not a silent change.
     'accentColor': {
       'oxideEmber',
       'torViolet',
@@ -593,6 +602,8 @@ class SyncEngine {
     'extDarkMode',
     'extSponsorBlock',
     'extBypassPaywalls',
+    'cookieAutoReject',
+    'googleTranslateEnabled',
   };
 
   /// Core list ids the receiver knows (lib/services/filter_lists.dart).
@@ -619,6 +630,19 @@ class SyncEngine {
     'zh',
   };
 
+  /// Protective floors for the two settings where a peer value can
+  /// weaken this device (same rule as the backup restore floor):
+  /// cookie auto-reject `false` and Google Translate `true` (page
+  /// text would go to Google) are dropped, keeping the local value.
+  /// The strengthening values (auto-reject on, Google Translate off)
+  /// sync normally. Weakening either stays a deliberate in-app
+  /// choice on each device. Sending shares this sanitiser, so a
+  /// weakening value never leaves a device either.
+  static const Set<String> _protectiveBoolSettings = {'cookieAutoReject'};
+  static const Set<String> _protectiveOffBoolSettings = {
+    'googleTranslateEnabled',
+  };
+
   /// Keeps only allowlisted settings whose value has the type/range the receiver
   /// applies; anything else is dropped. Used for both sending and
   /// receiving, so the two sides can never drift apart.
@@ -630,9 +654,18 @@ class SyncEngine {
       final v = e.value;
       final enumValues = _enumSettings[e.key];
       if (enumValues != null) {
-        if (v is String && enumValues.contains(v)) out[e.key] = v;
+        // Brave Search was removed (25 Dec 2026): a peer still on it
+        // migrates to DuckDuckGo instead of being dropped.
+        final migrated = v == 'brave' ? 'duckduckgo' : v;
+        if (migrated is String && enumValues.contains(migrated)) {
+          out[e.key] = migrated;
+        }
       } else if (_boolSettings.contains(e.key)) {
-        if (v is bool) out[e.key] = v;
+        if (v is bool &&
+            !(v == false && _protectiveBoolSettings.contains(e.key)) &&
+            !(v == true && _protectiveOffBoolSettings.contains(e.key))) {
+          out[e.key] = v;
+        }
       } else if (e.key == 'textScale') {
         // Model range is 0.80–2.00 (kPageTextScaleMin/Max); clamp, never trust.
         if (v is num && v.isFinite) {
@@ -725,7 +758,7 @@ class SyncEngine {
   /// two dials on one host (different paths) do not share an id.
   static Map<String, dynamic>? normaliseSpeedDial(Map<String, dynamic> d) {
     final url = d['url'];
-    if (!isWebUrl(url)) return null;
+    if (!isWebUrl(url) || _isOnion(url)) return null;
     final host = Uri.parse(url as String).host;
     final rawTitle = d['title'];
     final title = rawTitle is String && rawTitle.trim().isNotEmpty

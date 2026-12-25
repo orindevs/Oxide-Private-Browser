@@ -37,7 +37,7 @@ void main() {
     final badge = find.byKey(const ValueKey('dock-tab-count-1'));
     expect(badge, findsOneWidget);
     // Visual square matches the smaller 21dp dock icons, not the old
-    // slot-filling box from a device screenshot.
+    // slot-filling box from Qasim's screenshot.
     expect(tester.getSize(badge), const Size(20, 20));
 
     // Icons shrank too (balanced smaller dock).

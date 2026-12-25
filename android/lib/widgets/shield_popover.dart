@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui';
 
+import '../services/app_language.dart';
+
 import 'oxide_glass.dart';
 
 import 'package:flutter/material.dart';
@@ -70,7 +72,7 @@ Widget _torProgress(BuildContext context, TorStatus tor, bool isOnion) {
           children: [
             Expanded(
               child: Text(
-                label,
+                label.tr,
                 style: TextStyle(
                   fontFamily: OxideTypography.ui,
                   fontSize: 12,
@@ -103,7 +105,7 @@ Widget _torProgress(BuildContext context, TorStatus tor, bool isOnion) {
         if (detail != null) ...[
           const SizedBox(height: 6),
           Text(
-            detail,
+            detail.tr,
             style: TextStyle(
               fontFamily: OxideTypography.ui,
               fontSize: 11,
@@ -187,6 +189,30 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
 
   String get _siteHost => siteHostOf(widget.tab.url);
 
+  /// The tab may have redirected to another site while this popover is
+  /// open. Per-site choices must only apply when the live tab still
+  /// shows the host named here; otherwise stop and say so.
+  bool _hostStillCurrent() {
+    final live = ref
+        .read(browserProvider)
+        .tabs
+        .where((t) => t.id == widget.tab.id);
+    // Only a live tab that moved to a different host blocks the write.
+    // No live tab (closed, or a harness) still applies to the host
+    // named in this sheet.
+    if (live.isEmpty || siteHostOf(live.first.url) == _siteHost) {
+      return true;
+    }
+    if (mounted) {
+      OxideToast.show(
+        context,
+        'This tab moved to another site, so nothing was changed.'.tr,
+      );
+      Navigator.of(context).maybePop();
+    }
+    return false;
+  }
+
   /// Private/onion hosts must never be written to persisted
   /// settings; the persistent chips are disabled there instead.
   bool get _persistBlocked => widget.tab.isPrivate;
@@ -203,6 +229,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
 
   /// JavaScript chip: writes this site's override, applies it to the tab, and reloads.
   Future<void> _toggleJavaScript() async {
+    if (!_hostStillCurrent()) return;
     HapticFeedback.selectionClick();
     final allowed = siteJavaScriptAllowed(
       ref.read(settingsProvider),
@@ -218,6 +245,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
 
   /// Location chip: flips this site between Blocked and Mock, then reloads.
   Future<void> _toggleLocation() async {
+    if (!_hostStillCurrent()) return;
     HapticFeedback.selectionClick();
     final choice = siteLocationChoice(ref.read(settingsProvider), _siteHost);
     final mgr = ref.read(webViewManagerProvider);
@@ -229,6 +257,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
 
   /// Autoplay chip: flips this site's autoplay override and reloads.
   Future<void> _toggleAutoplay() async {
+    if (!_hostStillCurrent()) return;
     HapticFeedback.selectionClick();
     final allowed = siteAutoplayAllowed(ref.read(settingsProvider), _siteHost);
     final mgr = ref.read(webViewManagerProvider);
@@ -240,6 +269,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
 
   /// Pop-ups chip: flips this site's popup policy override and reloads.
   Future<void> _togglePopups() async {
+    if (!_hostStillCurrent()) return;
     HapticFeedback.selectionClick();
     final blocked = sitePopupsBlocked(ref.read(settingsProvider), _siteHost);
     final mgr = ref.read(webViewManagerProvider);
@@ -251,6 +281,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
 
   /// Desktop chip: toggles persistent per-site Desktop UA override and applies it.
   Future<void> _toggleDesktopSite() async {
+    if (!_hostStillCurrent()) return;
     HapticFeedback.selectionClick();
     final s = ref.read(settingsProvider);
     final current =
@@ -266,6 +297,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
 
   /// Text zoom chip: cycles persistent per-site text scale override (115% -> 130% -> 150% -> 85% -> default).
   Future<void> _cycleTextZoom() async {
+    if (!_hostStillCurrent()) return;
     HapticFeedback.selectionClick();
     final s = ref.read(settingsProvider);
     final current = siteZoomOverride(s, _siteHost);
@@ -284,6 +316,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
 
   /// Cookies chip: clears only this host's cookies, then reloads the page.
   Future<void> _clearCookies() async {
+    if (!_hostStillCurrent()) return;
     HapticFeedback.mediumImpact();
     final host = _siteHost;
     final mgr = ref.read(webViewManagerProvider);
@@ -295,16 +328,21 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
       OxideToast.show(
         context,
         res['ok'] == true
-            ? 'Cookies for $host cleared.'
-            : 'Could not clear cookies for $host.',
+            ? 'Cookies for {0} cleared.'.trf([host])
+            : 'Could not clear cookies for {0}.'.trf([host]),
       );
     }
   }
 
   /// Direct Route tile: opens the current page in a Tor tab.
   void _openCurrentInTor() {
+    if (!_hostStillCurrent()) return;
     HapticFeedback.mediumImpact();
-    final url = widget.tab.url;
+    final live = ref
+        .read(browserProvider)
+        .tabs
+        .where((t) => t.id == widget.tab.id);
+    final url = live.isEmpty ? widget.tab.url : live.first.url;
     final browser = ref.read(browserProvider.notifier);
     Navigator.pop(context);
     browser.createTab(kind: TabKind.onion, url: url);
@@ -312,6 +350,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
 
   /// Per-site shred toggle: add/remove this host from Auto-Shred list.
   Future<void> _toggleShred() async {
+    if (!_hostStillCurrent()) return;
     HapticFeedback.selectionClick();
     if (_persistBlocked) return;
     final entry = autoShredEntry(_siteHost);
@@ -351,6 +390,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
         'JavaScript',
         js ? 'Allowed' : 'Blocked',
         _toggleJavaScript,
+        icon: 'braces',
         enabled: canPersist,
         tone: js ? _ChipTone.attention : _ChipTone.protective,
       ),
@@ -358,6 +398,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
         'Cookies',
         'Clear now',
         _clearCookies,
+        icon: 'cookie',
         enabled: host.isNotEmpty,
         tone: _ChipTone.action,
       ),
@@ -365,6 +406,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
         'Location',
         locLabel,
         _toggleLocation,
+        icon: 'map_pin',
         enabled: canPersist,
         tone: loc == 'ask' ? _ChipTone.attention : _ChipTone.protective,
       ),
@@ -372,6 +414,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
         'Autoplay',
         autoplay ? 'Allowed' : 'Blocked',
         _toggleAutoplay,
+        icon: 'circle_play',
         enabled: canPersist,
         tone: autoplay ? _ChipTone.attention : _ChipTone.protective,
       ),
@@ -379,6 +422,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
         'Pop-ups',
         popupsBlocked ? 'Blocked' : 'Allowed',
         _togglePopups,
+        icon: 'app_window',
         enabled: canPersist,
         tone: popupsBlocked ? _ChipTone.protective : _ChipTone.attention,
       ),
@@ -386,6 +430,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
         'Desktop site',
         desktop ? 'On' : 'Off',
         _toggleDesktopSite,
+        icon: 'desktop',
         enabled: canPersist && !widget.tab.isOnion,
         tone: desktop ? _ChipTone.active : _ChipTone.neutral,
       ),
@@ -393,6 +438,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
         'Shred on close',
         shredOn ? 'On' : 'Off',
         _toggleShred,
+        icon: 'shredder',
         enabled: canPersist,
         tone: shredOn ? _ChipTone.protective : _ChipTone.neutral,
       ),
@@ -400,6 +446,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
         'Text zoom',
         zoomPct != null ? '$zoomPct%' : 'Default',
         _cycleTextZoom,
+        icon: 'a_large_small',
         enabled: canPersist,
         tone: zoomPct != null ? _ChipTone.active : _ChipTone.neutral,
       ),
@@ -411,7 +458,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
   /// script applies to the page in front of the user. Darken is the one
   /// exception: it force-darks the live page with no reload.
   Future<void> _applyBoost(SiteBoost boost) async {
-    if (_persistBlocked) return;
+    if (_persistBlocked || !_hostStillCurrent()) return;
     HapticFeedback.selectionClick();
     ref.read(settingsProvider.notifier).setSiteBoost(_siteHost, boost);
     await ref.read(webViewManagerProvider).reload(widget.tab.id);
@@ -425,7 +472,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
   /// action cannot run, the saved choice still applies next load and
   /// the page is never reloaded for this tile.
   Future<void> _toggleDarken(SiteBoost boost) async {
-    if (_persistBlocked) return;
+    if (_persistBlocked || !_hostStillCurrent()) return;
     HapticFeedback.selectionClick();
     final next = !boost.darken;
     ref
@@ -440,8 +487,8 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
         OxideToast.show(
           context,
           next
-              ? 'Darken saved for this site. It applies on the next load.'
-              : 'Darken off for this site from the next load.',
+              ? 'Darken saved for this site. It applies on the next load.'.tr
+              : 'Darken off for this site from the next load.'.tr,
         );
       }
     }
@@ -461,7 +508,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
   /// Cookie auto-reject for this site: flips the per-site exception.
   /// On = reject banners here; Off = leave this site's banner alone.
   Future<void> _toggleCookieConsent() async {
-    if (_persistBlocked) return;
+    if (_persistBlocked || !_hostStillCurrent()) return;
     HapticFeedback.selectionClick();
     final on = cookieAutoRejectFor(ref.read(settingsProvider), _siteHost);
     await _writeOverride('cookieConsent', on ? 'allow' : 'block');
@@ -473,18 +520,19 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
   /// page, then persist the selector it reports. Polls the fixed page
   /// action; standard tabs only (the picker script never runs in private).
   Future<void> _startZapper() async {
-    if (_persistBlocked || _siteHost.isEmpty) return;
+    if (_persistBlocked || _siteHost.isEmpty || !_hostStillCurrent()) return;
     HapticFeedback.selectionClick();
     final host = _siteHost;
     final tabId = widget.tab.id;
     final notifier = ref.read(settingsProvider.notifier);
     final manager = ref.read(webViewManagerProvider);
     final rootContext = Navigator.of(context, rootNavigator: true).context;
+    final container = ProviderScope.containerOf(context, listen: false);
     Navigator.pop(context);
     final started = await manager.runPageAction(tabId, 'zapStart');
     if (started == null) {
       if (rootContext.mounted) {
-        OxideToast.show(rootContext, 'Could not start the element picker.');
+        OxideToast.show(rootContext, 'Could not start the element picker.'.tr);
       }
       return;
     }
@@ -503,13 +551,20 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
       if (state == 'pending') continue;
       if (state == 'done') {
         final selector = result['selector'];
+        // The page may have moved to another site while picking; only
+        // save the selector for the host it was picked on.
+        final live = container
+            .read(browserProvider)
+            .tabs
+            .where((t) => t.id == tabId);
+        if (live.isNotEmpty && siteHostOf(live.first.url) != host) return;
         if (selector is String && selector.isNotEmpty) {
           notifier.addBoostHiddenSelector(host, selector);
           if (rootContext.mounted) {
             OxideToast.show(
               rootContext,
-              'Element hidden on $host.',
-              actionLabel: 'Undo',
+              'Element hidden on {0}.'.trf([host]),
+              actionLabel: 'Undo'.tr,
               onAction: () =>
                   notifier.removeBoostHiddenSelector(host, selector),
             );
@@ -533,7 +588,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
           return AlertDialog(
             backgroundColor: OxideColors.surfaceElevated,
             title: Text(
-              'Hidden elements on $host',
+              'Hidden elements on {0}'.trf([host]),
               style: TextStyle(
                 fontFamily: OxideTypography.ui,
                 fontSize: 15,
@@ -543,7 +598,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
             ),
             content: boost.hidden.isEmpty
                 ? Text(
-                    'Nothing hidden here yet. Use Hide element to zap one.',
+                    'Nothing hidden here yet. Use Hide element to zap one.'.tr,
                     style: TextStyle(
                       fontFamily: OxideTypography.ui,
                       fontSize: 13,
@@ -570,7 +625,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
                               ),
                             ),
                             trailing: IconButton(
-                              tooltip: 'Show again',
+                              tooltip: 'Show again'.tr,
                               icon: OxideIcon(
                                 'eye',
                                 size: 18,
@@ -586,7 +641,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Done'),
+                child: Text('Done'.tr),
               ),
             ],
           );
@@ -604,13 +659,16 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
     final cookieOn = cookieAutoRejectFor(s, host);
     String onOff(bool v) => v ? 'On' : 'Off';
     final active = <String>[
-      if (boost.darken) 'Darken',
-      if (boost.widen) 'Widen',
-      if (boost.hideSticky) 'Sticky hidden',
-      if (boost.hideImages) 'Images hidden',
-      if (boost.fontPct != null) 'Font ${boost.fontPct}%',
-      if (boost.hidden.isNotEmpty) '${boost.hidden.length} hidden',
-      if (cookieOn) 'Cookies auto-rejected',
+      if (boost.darken) 'Darken'.tr,
+      if (boost.widen) 'Widen'.tr,
+      if (boost.hideSticky) 'Sticky hidden'.tr,
+      if (boost.hideImages) 'Images hidden'.tr,
+      if (boost.fontPct != null) 'Font {0}%'.trf([boost.fontPct]),
+      if (boost.hidden.isNotEmpty)
+        boost.hidden.length == 1
+            ? '1 hidden'.tr
+            : '{0} hidden'.trf([boost.hidden.length]),
+      if (cookieOn) 'Cookies auto-rejected'.tr,
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -633,6 +691,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
             'Darken page',
             onOff(boost.darken),
             () => _toggleDarken(boost),
+            icon: 'moon',
             enabled: enabled,
             tone: boost.darken ? _ChipTone.active : _ChipTone.neutral,
           ),
@@ -640,6 +699,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
             'Widen layout',
             onOff(boost.widen),
             () => _applyBoost(boost.copyWith(widen: !boost.widen)),
+            icon: 'move_horizontal',
             enabled: enabled,
             tone: boost.widen ? _ChipTone.active : _ChipTone.neutral,
           ),
@@ -647,6 +707,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
             'Sticky bars',
             boost.hideSticky ? 'Hidden' : 'Shown',
             () => _applyBoost(boost.copyWith(hideSticky: !boost.hideSticky)),
+            icon: 'panel_top',
             enabled: enabled,
             tone: boost.hideSticky ? _ChipTone.active : _ChipTone.neutral,
           ),
@@ -654,6 +715,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
             'Images',
             boost.hideImages ? 'Hidden' : 'Shown',
             () => _applyBoost(boost.copyWith(hideImages: !boost.hideImages)),
+            icon: 'image',
             enabled: enabled,
             tone: boost.hideImages ? _ChipTone.protective : _ChipTone.neutral,
           ),
@@ -661,6 +723,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
             'Font size',
             boost.fontPct != null ? '${boost.fontPct}%' : 'Default',
             _cycleBoostFont,
+            icon: 'type',
             enabled: enabled,
             tone: boost.fontPct != null ? _ChipTone.active : _ChipTone.neutral,
           ),
@@ -668,6 +731,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
             'Hide element',
             'Pick on page',
             _startZapper,
+            icon: 'mouse_pointer_click',
             enabled: enabled,
             tone: _ChipTone.action,
           ),
@@ -675,6 +739,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
             'Hidden elements',
             '${boost.hidden.length}',
             _manageHidden,
+            icon: 'eye_off',
             enabled: enabled,
             tone: boost.hidden.isEmpty ? _ChipTone.neutral : _ChipTone.active,
           ),
@@ -682,6 +747,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
             'Cookie banners',
             cookieOn ? 'Auto-reject' : 'Leave',
             _toggleCookieConsent,
+            icon: 'message_square_off',
             enabled: enabled,
             tone: cookieOn ? _ChipTone.protective : _ChipTone.attention,
           ),
@@ -707,7 +773,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
         child: Semantics(
           button: true,
           selected: selected,
-          label: label,
+          label: label.tr,
           child: InkWell(
             borderRadius: BorderRadius.circular(9),
             onTap: () {
@@ -732,7 +798,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    label,
+                    label.tr,
                     style: TextStyle(
                       fontFamily: OxideTypography.ui,
                       fontSize: 12,
@@ -833,12 +899,13 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
     );
   }
 
-  /// One site control: name on top, current state below with a status dot
-  /// (green = protective, amber = permissive, ember = active/action).
+  /// One site control: name on top, current state below with a proper icon
+  /// (green = protective/blocked, amber = permissive, ember = active/action).
   Widget _siteChip(
     String title,
     String value,
     Future<void> Function() onTap, {
+    required String icon,
     bool enabled = true,
     _ChipTone tone = _ChipTone.neutral,
   }) {
@@ -851,7 +918,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
     return Semantics(
       button: true,
       enabled: enabled,
-      label: '$title: $value',
+      label: '{0}: {1}'.trf([title.tr, value.tr]),
       child: Material(
         color: OxideColors.surfaceCard.withValues(alpha: 0.72),
         borderRadius: BorderRadius.circular(12),
@@ -874,7 +941,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  title,
+                  title.tr,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -888,18 +955,15 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
                 const SizedBox(height: 2),
                 Row(
                   children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: enabled ? dot : OxideColors.textMuted,
-                        shape: BoxShape.circle,
-                      ),
+                    OxideIcon(
+                      icon,
+                      size: 15,
+                      color: enabled ? dot : OxideColors.textMuted,
                     ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        value,
+                        value.tr,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -1013,7 +1077,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
                         240.0,
                         math.min(
                           MediaQuery.sizeOf(context).height - top - 16,
-                          MediaQuery.sizeOf(context).height * 0.84,
+                          MediaQuery.sizeOf(context).height * 0.88,
                         ),
                       ),
                     ),
@@ -1024,7 +1088,12 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
                           fit: FlexFit.loose,
                           child: Scrollbar(
                             child: SingleChildScrollView(
-                              padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+                              padding: const EdgeInsets.fromLTRB(
+                                14,
+                                12,
+                                14,
+                                12,
+                              ),
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1050,7 +1119,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
                                           children: [
                                             Text(
                                               widget.tab.displayHost.isEmpty
-                                                  ? 'New Tab'
+                                                  ? 'New Tab'.tr
                                                   : widget.tab.displayHost,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
@@ -1064,10 +1133,12 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
                                             const SizedBox(height: 2),
                                             Text(
                                               isOnion
-                                                  ? 'Onion circuit active'
+                                                  ? 'Onion circuit active'.tr
                                                   : (_enabled
                                                         ? 'Shields up • Full protection'
-                                                        : 'Shields down for this site'),
+                                                              .tr
+                                                        : 'Shields down for this site'
+                                                              .tr),
                                               style: TextStyle(
                                                 fontFamily: OxideTypography.ui,
                                                 fontSize: 11,
@@ -1085,6 +1156,16 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
                                       ),
                                       Switch(
                                         value: _enabled,
+                                        // Explicit accent (ember; onion
+                                        // purple on a Tor tab) so this
+                                        // toggle can never fall back to
+                                        // Material's default purple.
+                                        activeTrackColor: accent,
+                                        activeThumbColor: OxideColors.white,
+                                        inactiveTrackColor:
+                                            OxideColors.borderDashed,
+                                        inactiveThumbColor:
+                                            OxideColors.textSecondary,
                                         // Shields-off is persisted by host;
                                         // never write it from a private/onion tab.
                                         onChanged: _persistBlocked
@@ -1191,8 +1272,8 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
                                           size: 16,
                                           color: OxideColors.statusOnion,
                                         ),
-                                        label: const Text(
-                                          'Open Current Page in Tor Tab',
+                                        label: Text(
+                                          'Open Current Page in Tor Tab'.tr,
                                           style: TextStyle(
                                             fontFamily: OxideTypography.ui,
                                             fontSize: 12,
@@ -1212,7 +1293,8 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
                                   if (_persistBlocked) ...[
                                     const SizedBox(height: 8),
                                     Text(
-                                      'Private/Tor tab: site choices are not saved here.',
+                                      'Private/Tor tab: site choices are not saved here.'
+                                          .tr,
                                       style: TextStyle(
                                         fontFamily: OxideTypography.ui,
                                         fontSize: 11,
@@ -1239,7 +1321,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
                                   if (_circuitMsg != null) ...[
                                     const SizedBox(height: 6),
                                     Text(
-                                      _circuitMsg!,
+                                      _circuitMsg!.tr,
                                       style: TextStyle(
                                         fontFamily: OxideTypography.ui,
                                         fontSize: 11,
@@ -1249,10 +1331,16 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
                                   ],
                                   const SizedBox(height: 12),
                                   _sectionHeader(
-                                    'Recently blocked',
+                                    'Recently blocked'.tr,
                                     hint: widget.recentBlockedHosts.isEmpty
                                         ? null
-                                        : '${widget.recentBlockedHosts.length} hosts',
+                                        : (widget.recentBlockedHosts.length == 1
+                                              ? '1 host'.tr
+                                              : '{0} hosts'.trf([
+                                                  widget
+                                                      .recentBlockedHosts
+                                                      .length,
+                                                ])),
                                   ),
                                   const SizedBox(height: 6),
                                   Container(
@@ -1282,7 +1370,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
                                               const SizedBox(width: 8),
                                               Expanded(
                                                 child: Text(
-                                                  'No blocked requests yet',
+                                                  'No blocked requests yet'.tr,
                                                   style: TextStyle(
                                                     fontFamily:
                                                         OxideTypography.ui,
@@ -1300,7 +1388,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
                                             children: [
                                               for (final host
                                                   in widget.recentBlockedHosts
-                                                      .take(4))
+                                                      .take(3))
                                                 Padding(
                                                   padding:
                                                       const EdgeInsets.only(
@@ -1339,9 +1427,15 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
                                               if (widget
                                                       .recentBlockedHosts
                                                       .length >
-                                                  4)
+                                                  3)
                                                 Text(
-                                                  '+${widget.recentBlockedHosts.length - 4} more in Site Settings',
+                                                  '+{0} more in Site Settings'
+                                                      .trf([
+                                                        widget
+                                                                .recentBlockedHosts
+                                                                .length -
+                                                            3,
+                                                      ]),
                                                   style: TextStyle(
                                                     fontFamily:
                                                         OxideTypography.ui,
@@ -1420,7 +1514,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
                                 : OxideColors.textSecondary,
                           ),
                     label: Text(
-                      _circuitBusy ? 'Requesting…' : 'New Tor Circuit',
+                      _circuitBusy ? 'Requesting…'.tr : 'New Tor Circuit'.tr,
                       style: const TextStyle(
                         fontFamily: OxideTypography.ui,
                         fontSize: 12,
@@ -1448,8 +1542,8 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
                         Navigator.pop(context);
                         widget.onViewCircuit!();
                       },
-                      child: const Text(
-                        'View circuit',
+                      child: Text(
+                        'View circuit'.tr,
                         style: TextStyle(
                           fontFamily: OxideTypography.ui,
                           fontSize: 12,
@@ -1488,8 +1582,8 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
                 color: OxideColors.accentPrimary,
                 size: 18,
               ),
-              label: const Text(
-                'Site Settings',
+              label: Text(
+                'Site Settings'.tr,
                 style: TextStyle(
                   fontFamily: OxideTypography.ui,
                   fontSize: 13,
@@ -1527,7 +1621,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
             children: [
               Flexible(
                 child: Text(
-                  value,
+                  value.tr,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -1548,7 +1642,7 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
           ),
           const SizedBox(height: 1),
           Text(
-            label,
+            label.tr,
             style: TextStyle(
               fontFamily: OxideTypography.ui,
               fontSize: 9,
@@ -1578,21 +1672,22 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
   /// Certificate line: what the engine reported for this page. Never claims a TLS version it did not read.
   Widget _certificateLine() {
     if (!widget.tab.isSecure) {
-      return _certText('Not secure (HTTP): no certificate');
+      return _certText('Not secure (HTTP): no certificate'.tr);
     }
     if (_certFuture == null) {
-      return _certText('Certificate details unavailable');
+      return _certText('Certificate details unavailable'.tr);
     }
     return FutureBuilder<Map<String, dynamic>?>(
       future: _certFuture,
       builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) {
-          return _certText('Checking certificate...');
+          return _certText('Checking certificate...'.tr);
         }
         final cert = snap.data?['cert'];
-        if (cert is! Map) return _certText('Certificate details unavailable');
+        if (cert is! Map)
+          return _certText('Certificate details unavailable'.tr);
         if (cert['sslError'] == true) {
-          return _certText('Certificate error: the connection was blocked');
+          return _certText('Certificate error: the connection was blocked'.tr);
         }
         final until = cert['validUntil'];
         final expired =
@@ -1601,16 +1696,16 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
                 .isBefore(DateTime.now());
         final issuer = '${cert['issuedBy'] ?? ''}'.trim();
         final parts = <String>[
-          if (issuer.isNotEmpty) 'Issued by $issuer',
+          if (issuer.isNotEmpty) 'Issued by {0}'.trf([issuer]),
           if (until is num)
             (expired
-                ? 'expired ${_date(until.toInt())}'
-                : 'valid until ${_date(until.toInt())}'),
+                ? 'expired {0}'.trf([_date(until.toInt())])
+                : 'valid until {0}'.trf([_date(until.toInt())])),
         ];
         return _certText(
           parts.isEmpty
-              ? 'Certificate: valid chain'
-              : 'Certificate: ${parts.join(', ')}',
+              ? 'Certificate: valid chain'.tr
+              : 'Certificate: {0}'.trf([parts.join(', ')]),
         );
       },
     );
@@ -1667,15 +1762,20 @@ class _TorExitRowState extends ConsumerState<_TorExitRow> {
         final e =
             snap.data ?? const TorExit(ok: false, reason: 'control_failed');
         final text = !done
-            ? 'Checking exit…'
+            ? 'Checking exit…'.tr
             : (e.ok
-                  ? '${e.ip.isEmpty ? 'IP hidden' : e.ip} · ${e.countryLabel}'
-                        '${e.approximate ? ' · $torApproximateExitShort' : ''}'
-                  : e.message);
+                  ? '{0} · {1}'.trf([
+                          e.ip.isEmpty ? 'IP hidden'.tr : e.ip,
+                          e.countryLabel.tr,
+                        ]) +
+                        (e.approximate
+                            ? ' · ${torApproximateExitShort.tr}'
+                            : '')
+                  : e.message.tr);
         return Row(
           children: [
             Text(
-              'Tor exit',
+              'Tor exit'.tr,
               style: TextStyle(
                 fontFamily: OxideTypography.ui,
                 fontSize: 11,

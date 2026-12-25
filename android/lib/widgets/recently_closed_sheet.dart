@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../services/app_language.dart';
 
 import '../state/browser_provider.dart';
 import '../theme/oxide_colors.dart';
@@ -29,10 +30,10 @@ void showRecentlyClosedSheet(BuildContext context) {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Recently closed', style: OxideTypography.screenHeader),
+                  Text('Recently closed'.tr, style: OxideTypography.screenHeader),
                   const SizedBox(height: 4),
                   Text(
-                    'Standard tabs you closed since opening Oxide. The list clears when Oxide restarts.',
+                    'Standard tabs you closed since opening Oxide. The list clears when Oxide restarts.'.tr,
                     style: TextStyle(
                       fontFamily: OxideTypography.ui,
                       fontSize: 12,
@@ -42,14 +43,14 @@ void showRecentlyClosedSheet(BuildContext context) {
                   ),
                   const SizedBox(height: 12),
                   if (items.isEmpty)
-                    const Center(
+                    Center(
                       child: OxideEmptyState(
                         compact: true,
                         icon: 'history',
-                        title: 'No recently closed tabs',
+                        title: 'No recently closed tabs'.tr,
                         message:
-                            'Standard tabs you close '
-                            'appear here so you can reopen them.',
+                            ('Standard tabs you close '
+                            'appear here so you can reopen them.').tr,
                       ),
                     )
                   else
@@ -113,7 +114,7 @@ void showRecentlyClosedSheet(BuildContext context) {
                             .read(browserProvider.notifier)
                             .forgetClosedTabs(),
                         child: Text(
-                          'Clear list',
+                          'Clear list'.tr,
                           style: TextStyle(
                             color: OxideColors.statusBurn,
                             fontWeight: FontWeight.w600,

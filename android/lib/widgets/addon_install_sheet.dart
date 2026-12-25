@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import '../services/app_language.dart';
+
 import 'oxide_glass.dart';
 
 import 'package:flutter/material.dart';
@@ -211,16 +213,21 @@ class AddonInstallSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Every requested site is listed (the sheet scrolls); consent must
+    // never hide origins behind an "and X more" count.
     final summary = summarizeAddonPermissions(
       prompt.permissions,
       prompt.origins,
+      maxSites: 100000,
     );
     final creator = prompt.creator.trim();
     final version = prompt.version.trim();
+    // The prompt carries no verified install source, so never claim
+    // this came from Firefox Add-ons: a sideloaded .xpi sets its own
+    // name, creator and version.
     final subtitleParts = <String>[
-      if (creator.isNotEmpty) 'by $creator',
+      if (creator.isNotEmpty) 'by {0}'.trf([creator]),
       if (version.isNotEmpty) 'v$version',
-      'Firefox Add-ons',
     ];
     final name = prompt.name.isEmpty ? prompt.id : prompt.name;
     return SafeArea(
@@ -248,7 +255,7 @@ class AddonInstallSheet extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Add $name?',
+                            'Add {0}?'.trf([name]),
                             key: const ValueKey('addon-sheet-title'),
                             style: TextStyle(
                               fontFamily: OxideTypography.ui,
@@ -272,9 +279,20 @@ class AddonInstallSheet extends StatelessWidget {
                     ),
                   ],
                 ),
+                const SizedBox(height: 12),
+                Text(
+                  'Oxide cannot verify where this add-on came from. Only add it if you trust the place you got it from.'
+                      .tr,
+                  style: TextStyle(
+                    fontFamily: OxideTypography.ui,
+                    fontSize: 13,
+                    height: 1.35,
+                    color: OxideColors.statusSlow,
+                  ),
+                ),
                 const SizedBox(height: 16),
                 Text(
-                  'This add-on asks for these permissions:',
+                  'This add-on asks for these permissions:'.tr,
                   style: TextStyle(
                     fontFamily: OxideTypography.ui,
                     fontSize: 13,
@@ -286,7 +304,7 @@ class AddonInstallSheet extends StatelessWidget {
                     summary.sites.isEmpty &&
                     summary.unknown.isEmpty)
                   Text(
-                    'No special permissions.',
+                    'No special permissions.'.tr,
                     style: TextStyle(
                       fontFamily: OxideTypography.ui,
                       fontSize: 13,
@@ -296,12 +314,18 @@ class AddonInstallSheet extends StatelessWidget {
                 for (final label in summary.permissions) _bullet(label),
                 for (final label in summary.sites) _bullet(label),
                 if (summary.extraSites > 0)
-                  _bullet('and ${summary.extraSites} more sites'),
+                  _bullet(
+                    summary.extraSites == 1
+                        ? 'and 1 more site'.tr
+                        : 'and {0} more sites'.trf([summary.extraSites]),
+                    translated: true,
+                  ),
                 for (final entry in summary.unknown)
                   _bullet(
-                    'Other permission requested: "$entry" — Oxide cannot describe this one. '
-                    'Only install if you trust this add-on.',
+                    'Other permission requested: "{0}" — Oxide cannot describe this one. Only install if you trust this add-on.'
+                        .trf([entry]),
                     warning: true,
+                    translated: true,
                   ),
                 const SizedBox(height: 14),
                 Container(
@@ -316,7 +340,7 @@ class AddonInstallSheet extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    addonScopeNote(prompt.id),
+                    addonScopeNote(prompt.id).tr,
                     style: TextStyle(
                       fontFamily: OxideTypography.ui,
                       fontSize: 12.5,
@@ -343,7 +367,7 @@ class AddonInstallSheet extends StatelessWidget {
                           ),
                           onPressed: () => Navigator.of(context).pop(false),
                           child: Text(
-                            'Cancel',
+                            'Cancel'.tr,
                             style: TextStyle(
                               fontFamily: OxideTypography.ui,
                               fontWeight: FontWeight.w600,
@@ -360,7 +384,7 @@ class AddonInstallSheet extends StatelessWidget {
                           key: const ValueKey('addon-sheet-add'),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: OxideColors.accentPrimary,
-                            foregroundColor: Colors.white,
+                            foregroundColor: OxideColors.onAccent,
                             elevation: 0,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(999),
@@ -368,7 +392,7 @@ class AddonInstallSheet extends StatelessWidget {
                           ),
                           onPressed: () => Navigator.of(context).pop(true),
                           child: Text(
-                            'Add to Oxide',
+                            'Add to Oxide'.tr,
                             style: TextStyle(
                               fontFamily: OxideTypography.ui,
                               fontWeight: FontWeight.w600,
@@ -387,7 +411,28 @@ class AddonInstallSheet extends StatelessWidget {
     );
   }
 
-  Widget _bullet(String label, {bool warning = false}) => Padding(
+  /// Permission/site labels from [summarizeAddonPermissions] are English;
+  /// the two that carry a domain or file pattern become templates so the
+  /// domain/pattern itself stays untranslated.
+  String _bulletText(String label) {
+    const sitePrefix = 'Access data on ';
+    if (label.startsWith(sitePrefix)) {
+      return 'Access data on {0}'.trf([label.substring(sitePrefix.length)]);
+    }
+    const filePrefix = 'Access files on this device (';
+    if (label.startsWith(filePrefix) && label.endsWith(')')) {
+      return 'Access files on this device ({0})'.trf([
+        label.substring(filePrefix.length, label.length - 1),
+      ]);
+    }
+    return label.tr;
+  }
+
+  Widget _bullet(
+    String label, {
+    bool warning = false,
+    bool translated = false,
+  }) => Padding(
     padding: const EdgeInsets.only(bottom: 6),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -401,7 +446,7 @@ class AddonInstallSheet extends StatelessWidget {
         ),
         Expanded(
           child: Text(
-            label,
+            translated ? label : _bulletText(label),
             style: TextStyle(
               fontFamily: OxideTypography.ui,
               fontSize: 13,

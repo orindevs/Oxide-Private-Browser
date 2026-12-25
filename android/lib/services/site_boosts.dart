@@ -243,8 +243,8 @@ String siteBoostScript(SettingsState s) {
   final suffixes = jsonEncode(kKnownPublicSuffixes.toList());
   return '''
 (function(){
-  if (window['${pageGuardName('bst')}']) return;
-  Object.defineProperty(window, '${pageGuardName('bst')}', {value: true});
+  if (window[${pageGuardJs('bst')}]) return;
+  Object.defineProperty(window, ${pageGuardJs('bst')}, {value: true});
   var B = $payload;
   var SUFFIXES = $suffixes;
   function boostFor(){

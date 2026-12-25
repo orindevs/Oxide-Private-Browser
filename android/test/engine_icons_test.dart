@@ -2,12 +2,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:oxide_browser/services/engine_icons.dart';
 
 void main() {
-  final base = Uri.parse('https://search.brave.com/');
+  final base = Uri.parse('https://search.example.com/');
 
   test('picks a same-site PNG icon link', () {
-    const html = '<link rel="icon" type="image/png" href="https://cdn.search.brave.com/serp/favicon-96x96.png">';
-    expect(EngineIcons.pickIconLink(html, base).toString(),
-        'https://cdn.search.brave.com/serp/favicon-96x96.png');
+    const html =
+        '<link rel="icon" type="image/png" href="https://cdn.search.example.com/serp/favicon-96x96.png">';
+    expect(
+      EngineIcons.pickIconLink(html, base).toString(),
+      'https://cdn.search.example.com/serp/favicon-96x96.png',
+    );
   });
 
   test('refuses SVG icons', () {
@@ -21,12 +24,15 @@ void main() {
   });
 
   test('refuses plain http', () {
-    const html = '<link rel="icon" href="http://search.brave.com/icon.png">';
+    const html = '<link rel="icon" href="http://search.example.com/icon.png">';
     expect(EngineIcons.pickIconLink(html, base), isNull);
   });
 
   test('resolves a relative href and accepts single-quoted attributes', () {
     const html = "<link rel='shortcut icon' href='/fav.png'>";
-    expect(EngineIcons.pickIconLink(html, base).toString(), 'https://search.brave.com/fav.png');
+    expect(
+      EngineIcons.pickIconLink(html, base).toString(),
+      'https://search.example.com/fav.png',
+    );
   });
 }

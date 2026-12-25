@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'bounded_http.dart';
+
 /// Have I Been Pwned "Pwned Passwords" check (k-anonymity range API).
 /// Privacy design: the password is SHA-1 hashed on-device, only the first
 /// 5 hex characters of the hash are sent to api.pwnedpasswords.com, and the
@@ -193,20 +195,21 @@ class PwnedPasswords {
       final req = await client.getUrl(
         Uri.https('api.pwnedpasswords.com', '/range/$prefix'),
       );
+      req.followRedirects = false;
       req.headers.set('Add-Padding', 'true');
       req.headers.set(HttpHeaders.userAgentHeader, 'Oxide-Browser');
       final res = await req.close().timeout(const Duration(seconds: 15));
       if (res.statusCode != 200) {
         throw HttpException('Pwned Passwords HTTP ${res.statusCode}');
       }
-      // Cap the body: a padded range response is well under 200 KB.
-      final bytes = <int>[];
-      await for (final chunk in res) {
-        bytes.addAll(chunk);
-        if (bytes.length > 512 * 1024) {
-          throw const HttpException('Pwned Passwords response too large');
-        }
-      }
+      // Cap the body and deadline the whole read: a padded range
+      // response is well under 200 KB, and a slow-drip body must not
+      // hang the health check past the point where cancel can act.
+      final bytes = await readBoundedBody(
+        res,
+        maxBytes: 512 * 1024,
+        timeout: const Duration(seconds: 15),
+      );
       return utf8.decode(bytes);
     } finally {
       client.close(force: true);

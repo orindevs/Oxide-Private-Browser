@@ -9,7 +9,7 @@ import 'platform_service.dart';
 /// Search suggestions (extended). Off by default.
 /// Each query is sent to the suggestion endpoint of the engine the tab searches with, so the Settings
 /// toggle warns about keystroke leaks. Endpoints tried live from the build sandbox on:
-/// DuckDuckGo, Brave, Google, Kagi, Qwant and Wikipedia answered with suggestions. SearXNG uses its
+/// DuckDuckGo, Google, Kagi, Qwant and Wikipedia answered with suggestions. SearXNG uses its
 /// instance's /autocompleter (documented format; the sandbox got a bot challenge, so it is not live-checked).
 /// Startpage (empty body), Ecosia (503) and Mojeek (404) had no working endpoint, so they show none.
 /// Onion tabs never call this. With Tor on, only the [fixedEndpoints] go through Tor, and the native side
@@ -21,7 +21,6 @@ class SearchSuggestions {
   /// Host -> path of every fixed endpoint. SuggestionFetcher.kt must hold the same pairs (a test checks it).
   static const Map<String, String> fixedEndpoints = {
     'duckduckgo.com': '/ac/',
-    'search.brave.com': '/api/suggest',
     'suggestqueries.google.com': '/complete/search',
     'kagi.com': '/api/autosuggest',
     'api.qwant.com': '/v3/suggest',
@@ -44,8 +43,6 @@ class SearchSuggestions {
     switch (engine.id) {
       case SearchEngineId.duckduckgo:
         return Uri.https('duckduckgo.com', '/ac/', {'q': q, 'type': 'list'});
-      case SearchEngineId.brave:
-        return Uri.https('search.brave.com', '/api/suggest', {'q': q});
       case SearchEngineId.google:
         return Uri.https('suggestqueries.google.com', '/complete/search', {
           'client': 'firefox',
@@ -186,7 +183,7 @@ class SearchSuggestions {
     return parse(body, query: query, max: max);
   }
 
-  /// Reads the OpenSearch-style shape `["query", ["s1", "s2"]]` (DuckDuckGo, Brave, Google, Kagi, Wikipedia, SearXNG).
+  /// Reads the OpenSearch-style shape `["query", ["s1", "s2"]]` (DuckDuckGo, Google, Kagi, Wikipedia, SearXNG).
   static List<String> parse(String body, {required String query, int max = 6}) {
     try {
       final decoded = jsonDecode(body);

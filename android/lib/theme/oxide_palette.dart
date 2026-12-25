@@ -126,4 +126,12 @@ const Map<AccentColorSetting, _Accent> _accents = {
     Color(0xFFE4E4E7),
     Color(0xFFA1A1AA),
   ),
+  // Pure white: accentPrimary/borderActive/accentTint all derive from
+  // this, so every control, outline and accent icon goes white.
+  AccentColorSetting.white: _Accent(
+    Color(0xFFFFFFFF),
+    Color(0xFFE4E4E7),
+    Color(0xFFFFFFFF),
+    Color(0xFFD4D4D8),
+  ),
 };

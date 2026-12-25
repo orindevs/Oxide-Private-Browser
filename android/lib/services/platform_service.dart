@@ -36,6 +36,13 @@ class PlatformService {
   /// Fires when a launcher shortcut was used. Call [takeShortcut] to read it.
   Stream<void> get shortcutSignal => _shortcutSignal.stream;
 
+  final StreamController<void> _openMediaTabSignal =
+      StreamController<void>.broadcast();
+
+  /// Fires when the media notification/thumbnail was tapped. Call
+  /// [takeOpenMediaTab] for the playing tab id to select as-is.
+  Stream<void> get openMediaTabSignal => _openMediaTabSignal.stream;
+
   final StreamController<Map<String, dynamic>> _burnFinishedSignal =
       StreamController<Map<String, dynamic>>.broadcast();
 
@@ -65,6 +72,22 @@ class PlatformService {
   Stream<Map<String, dynamic>> get burnFinishedSignal =>
       _burnFinishedSignal.stream;
 
+  final StreamController<void> _playUpdateNotificationSignal =
+      StreamController<void>.broadcast();
+
+  /// Fires when the Play update notification is tapped while Oxide is
+  /// already running. The pending action rides the next check result.
+  Stream<void> get playUpdateNotificationSignal =>
+      _playUpdateNotificationSignal.stream;
+
+  final StreamController<Map<String, dynamic>> _playUpdateStateSignal =
+      StreamController<Map<String, dynamic>>.broadcast();
+
+  /// Play flexible-update install state: {state: downloading|downloaded|
+  /// installed|failed|canceled, bytesDownloaded?, totalBytes?}.
+  Stream<Map<String, dynamic>> get playUpdateState =>
+      _playUpdateStateSignal.stream;
+
   /// Registers the handler for calls native makes to Dart. Safe to call more than once.
   void listenForNativeCalls() {
     if (_nativeListening) return;
@@ -72,6 +95,7 @@ class PlatformService {
     _method.setMethodCallHandler((call) async {
       if (call.method == 'externalLink') _externalLinkSignal.add(null);
       if (call.method == 'shortcut') _shortcutSignal.add(null);
+      if (call.method == 'openMediaTab') _openMediaTabSignal.add(null);
       if (call.method == 'burnFinished') {
         final args = call.arguments;
         _burnFinishedSignal.add(
@@ -87,6 +111,15 @@ class PlatformService {
       if (call.method == 'glassSystemState') {
         final args = call.arguments;
         _glassSignal.add(
+          args is Map ? Map<String, dynamic>.from(args) : const {},
+        );
+      }
+      if (call.method == 'playUpdateNotification') {
+        _playUpdateNotificationSignal.add(null);
+      }
+      if (call.method == 'playUpdateState') {
+        final args = call.arguments;
+        _playUpdateStateSignal.add(
           args is Map ? Map<String, dynamic>.from(args) : const {},
         );
       }
@@ -146,6 +179,16 @@ class PlatformService {
   }
 
   /// Search text another app sent with a WEB_SEARCH intent, read once. Null when there is none.
+  /// Playing tab id from a media notification tap, read once. Dart
+  /// selects that existing standard tab; it never navigates/reloads.
+  Future<String?> takeOpenMediaTab() async {
+    final r = await _invoke('takeOpenMediaTab');
+    final tabId = r['tabId'];
+    return r['ok'] == true && tabId is String && tabId.isNotEmpty
+        ? tabId
+        : null;
+  }
+
   Future<String?> takeWebSearch() async {
     final r = await _invoke('takeWebSearch');
     final q = r['query'];
@@ -272,6 +315,58 @@ class PlatformService {
   /// Android's default apps page (Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS). `{ok}`.
   Future<Map<String, dynamic>> openDefaultAppsSettings() =>
       _invoke('openDefaultAppsSettings');
+
+  // ---- Automatic Google Play updates (native PlayUpdateManager) ----
+  // Play's In-App Updates API: a daily background check plus a throttled
+  // launch check ask Google Play whether a newer Oxide is rolled out to
+  // this user; only then is a notification posted. Tapping it (or
+  // "Update now") starts Play's flexible in-app download. Non-Play
+  // installs report state 'unavailable' and fall back to the monthly
+  // calendar reminder below.
+
+  /// Shows the update-reminder notification on the `oxide_updates`
+  /// channel; tapping it opens Oxide's Play Store listing. `{ok}` is
+  /// false when notifications are not allowed — the in-app dialog is
+  /// the fallback, so callers must not treat false as an error.
+  Future<Map<String, dynamic>> showUpdateReminderNotification(
+    String title,
+    String body,
+  ) =>
+      _invoke('showUpdateReminderNotification', {'title': title, 'body': body});
+
+  /// Removes the update-reminder notification (the user acted on the
+  /// in-app dialog, so the shade copy would be stale).
+  Future<Map<String, dynamic>> cancelUpdateReminderNotification() =>
+      _invoke('cancelUpdateReminderNotification');
+
+  /// Opens Oxide's Play Store listing (`market://` first, https
+  /// fallback). `{ok}` is false when neither could be opened.
+  Future<Map<String, dynamic>> openPlayStoreListing() =>
+      _invoke('openPlayStoreListing');
+
+  /// Asks Google Play whether an update is available. [force] bypasses
+  /// the 6-hour launch throttle (manual check / notification tap).
+  /// Result: {ok, state, availableVersionCode, flexibleAllowed,
+  /// suppressed, pendingAction} — state is available / downloaded /
+  /// in_progress / not_available / unavailable. Native posts the
+  /// system notification itself when Play reports an update.
+  Future<Map<String, dynamic>> checkPlayUpdate({bool force = false}) =>
+      _invoke('checkPlayUpdate', {'force': force});
+
+  /// Starts Play's flexible in-app update flow (consent dialog, then
+  /// background download). {ok, state: started|downloaded|available|
+  /// not_available|unavailable}.
+  Future<Map<String, dynamic>> startPlayUpdate() =>
+      _invoke('startPlayUpdate');
+
+  /// Installs a downloaded flexible update and restarts Oxide.
+  Future<Map<String, dynamic>> completePlayUpdate() =>
+      _invoke('completePlayUpdate');
+
+  /// "Remind me later" for a Play update: no dialog/notification for
+  /// a week.
+  Future<Map<String, dynamic>> snoozePlayUpdate() =>
+      _invoke('snoozePlayUpdate');
 
   /// Opens Android's autofill service picker. Oxide itself does not fill forms.
   Future<Map<String, dynamic>> openAutofillPicker() =>
@@ -411,11 +506,20 @@ class PlatformService {
     required String uri,
     required String fileName,
     bool share = false,
+    bool play = false,
   }) => _invoke('downloadOpen', {
     'uri': uri,
     'fileName': fileName,
     'share': share,
+    'play': play,
   });
+
+  /// Renames a saved file. Returns {ok, uri, fileName} (the URI can
+  /// change for SAF documents) or {ok:false, reason}.
+  Future<Map<String, dynamic>> downloadRename({
+    required String uri,
+    required String newName,
+  }) => _invoke('downloadRename', {'uri': uri, 'newName': newName});
 
   /// A JPEG preview of a saved image in `bytes`, or ok:false.
   Future<Map<String, dynamic>> downloadThumb(String uri) =>

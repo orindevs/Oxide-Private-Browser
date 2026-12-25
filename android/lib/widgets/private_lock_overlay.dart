@@ -3,6 +3,7 @@
 // Tabs is the escape when biometrics are not set up, so the user is never locked out of the app.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../services/app_language.dart';
 
 import '../models/tab_model.dart';
 import '../state/browser_provider.dart';
@@ -138,8 +139,8 @@ class _PrivateLockOverlayState extends ConsumerState<PrivateLockOverlay> {
                   ),
                 ),
                 const SizedBox(height: 20),
-                const Text(
-                  'Private tabs are locked',
+                Text(
+                  'Private tabs are locked'.tr,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: OxideTypography.ui,
@@ -149,8 +150,8 @@ class _PrivateLockOverlayState extends ConsumerState<PrivateLockOverlay> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Unlock with your fingerprint, face, or device PIN to show them again.',
+                Text(
+                  'Unlock with your fingerprint, face, or device PIN to show them again.'.tr,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: OxideTypography.ui,

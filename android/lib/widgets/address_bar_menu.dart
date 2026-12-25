@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../services/app_language.dart';
 import '../theme/oxide_typography.dart';
 import 'oxide_icon.dart';
 import 'oxide_glass.dart';
@@ -133,7 +134,7 @@ Future<void> showAddressBarMenu(
                           const SizedBox(width: 14),
                           Expanded(
                             child: Text(
-                              addressActionLabel(action),
+                              addressActionLabel(action).tr,
                               style: const TextStyle(
                                 fontFamily: OxideTypography.ui,
                                 fontSize: 15,

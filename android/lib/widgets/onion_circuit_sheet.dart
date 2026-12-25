@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../services/app_language.dart';
+
 import '../services/onion_circuit.dart';
 import '../services/tor_exit.dart';
 import '../state/burn_scope.dart';
@@ -63,10 +65,10 @@ class _OnionCircuitSheetState extends ConsumerState<_OnionCircuitSheet> {
     OxideToast.show(
       context,
       !ok
-          ? 'Could not rotate the circuit. Is Tor connected?'
+          ? 'Could not rotate the circuit. Is Tor connected?'.tr
           : (newExit != null && newExit.isNotEmpty && newExit != oldExit)
-          ? 'New circuit ready. New exit: $newExit'
-          : 'New circuit ready. New connections use the new exit.',
+          ? 'New circuit ready. New exit: {0}'.trf([newExit])
+          : 'New circuit ready. New connections use the new exit.'.tr,
     );
   }
 
@@ -82,18 +84,19 @@ class _OnionCircuitSheetState extends ConsumerState<_OnionCircuitSheet> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('New identity?'),
-        content: const Text(
-          'Close all onion tabs, wipe their cookies and saved data, and start fresh. A new onion tab opens. Normal and private tabs are not affected.',
+        title: Text('New identity?'.tr),
+        content: Text(
+          'Close all onion tabs, wipe their cookies and saved data, and start fresh. A new onion tab opens. Normal and private tabs are not affected.'
+              .tr,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'.tr),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('New identity'),
+            child: Text('New identity'.tr),
           ),
         ],
       ),
@@ -108,7 +111,9 @@ class _OnionCircuitSheetState extends ConsumerState<_OnionCircuitSheet> {
     navigator.pop();
     OxideToast.show(
       navigator.context,
-      ok ? 'New Tor identity ready.' : 'New identity did not finish. Some Tor data may not be wiped.',
+      ok
+          ? 'New Tor identity ready.'.tr
+          : 'New identity did not finish. Some Tor data may not be wiped.'.tr,
     );
   }
 
@@ -177,7 +182,7 @@ class _OnionCircuitSheetState extends ConsumerState<_OnionCircuitSheet> {
                       ),
                       const SizedBox(height: 14),
                       Text(
-                        'Tor circuits',
+                        'Tor circuits'.tr,
                         style: TextStyle(
                           fontFamily: OxideTypography.ui,
                           fontSize: 16,
@@ -187,7 +192,7 @@ class _OnionCircuitSheetState extends ConsumerState<_OnionCircuitSheet> {
                       ),
                       const SizedBox(height: 14),
                       Text(
-                        'Browsing circuit',
+                        'Browsing circuit'.tr,
                         style: TextStyle(
                           fontFamily: OxideTypography.ui,
                           fontSize: 13,
@@ -197,7 +202,8 @@ class _OnionCircuitSheetState extends ConsumerState<_OnionCircuitSheet> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Web traffic from your Tor tabs goes through these relays. The last one is the exit that websites see.',
+                        'Web traffic from your Tor tabs goes through these relays. The last one is the exit that websites see.'
+                            .tr,
                         style: TextStyle(
                           fontFamily: OxideTypography.ui,
                           fontSize: 12,
@@ -209,7 +215,7 @@ class _OnionCircuitSheetState extends ConsumerState<_OnionCircuitSheet> {
                       _routeSection(_route),
                       const SizedBox(height: 16),
                       Text(
-                        'Onion service circuit',
+                        'Onion service circuit'.tr,
                         style: TextStyle(
                           fontFamily: OxideTypography.ui,
                           fontSize: 13,
@@ -219,7 +225,8 @@ class _OnionCircuitSheetState extends ConsumerState<_OnionCircuitSheet> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Your onion traffic passes through these three Tor relays. The last one is where the onion site is reached. Onion sites have no exit relay.',
+                        'Your onion traffic passes through these three Tor relays. The last one is where the onion site is reached. Onion sites have no exit relay.'
+                            .tr,
                         style: TextStyle(
                           fontFamily: OxideTypography.ui,
                           fontSize: 12,
@@ -239,7 +246,7 @@ class _OnionCircuitSheetState extends ConsumerState<_OnionCircuitSheet> {
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           child: Text(
-                            _message(c),
+                            _message(c).tr,
                             style: TextStyle(
                               fontFamily: OxideTypography.ui,
                               fontSize: 13,
@@ -257,7 +264,7 @@ class _OnionCircuitSheetState extends ConsumerState<_OnionCircuitSheet> {
                             _load();
                           },
                           child: Text(
-                            'Refresh',
+                            'Refresh'.tr,
                             style: TextStyle(
                               fontFamily: OxideTypography.ui,
                               color: OxideColors.statusOnion,
@@ -278,7 +285,9 @@ class _OnionCircuitSheetState extends ConsumerState<_OnionCircuitSheet> {
                     child: OutlinedButton(
                       key: const ValueKey('tor-new-circuit'),
                       onPressed: (_busy || !torUsable) ? null : _newCircuit,
-                      child: Text(_circuitBusy ? 'Rotating…' : 'New circuit'),
+                      child: Text(
+                        _circuitBusy ? 'Rotating…'.tr : 'New circuit'.tr,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -286,7 +295,9 @@ class _OnionCircuitSheetState extends ConsumerState<_OnionCircuitSheet> {
                     child: OutlinedButton(
                       key: const ValueKey('tor-new-identity'),
                       onPressed: _busy ? null : _confirmNewIdentity,
-                      child: Text(_identityBusy ? 'Wiping…' : 'New identity'),
+                      child: Text(
+                        _identityBusy ? 'Wiping…'.tr : 'New identity'.tr,
+                      ),
                     ),
                   ),
                 ],
@@ -299,9 +310,9 @@ class _OnionCircuitSheetState extends ConsumerState<_OnionCircuitSheet> {
   }
 
   String _onionLabel(CircuitRelay r) => switch (r.position) {
-    1 => 'Relay 1 · entry',
-    2 => 'Relay 2 · middle',
-    _ => 'Relay ${r.position} · meeting point',
+    1 => 'Relay 1 · entry'.tr,
+    2 => 'Relay 2 · middle'.tr,
+    _ => 'Relay {0} · meeting point'.trf([r.position]),
   };
 
   /// Guard, middle and exit of the browsing circuit. Same hops as the Tor Home route card.
@@ -316,7 +327,7 @@ class _OnionCircuitSheetState extends ConsumerState<_OnionCircuitSheet> {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Text(
-          r.message,
+          r.message.tr,
           style: TextStyle(
             fontFamily: OxideTypography.ui,
             fontSize: 13,
@@ -340,15 +351,15 @@ class _OnionCircuitSheetState extends ConsumerState<_OnionCircuitSheet> {
           _relayRow(
             h,
             h.position == 1
-                ? 'Guard'
-                : (h.position == total ? 'Exit' : 'Middle'),
+                ? 'Guard'.tr
+                : (h.position == total ? 'Exit'.tr : 'Middle'.tr),
           ),
         // This circuit may not be the one carrying the tab's streams.
         if (r.approximate)
           Padding(
             padding: const EdgeInsets.only(top: 2, bottom: 6),
             child: Text(
-              torApproximateExitLabel,
+              torApproximateExitLabel.tr,
               style: TextStyle(
                 fontFamily: OxideTypography.ui,
                 fontSize: 12,
@@ -387,7 +398,7 @@ class _OnionCircuitSheetState extends ConsumerState<_OnionCircuitSheet> {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  r.ip.isEmpty ? 'IP hidden' : r.ip,
+                  r.ip.isEmpty ? 'IP hidden'.tr : r.ip,
                   style: TextStyle(
                     fontFamily: OxideTypography.ui,
                     fontSize: 12,
@@ -398,7 +409,7 @@ class _OnionCircuitSheetState extends ConsumerState<_OnionCircuitSheet> {
             ),
           ),
           Text(
-            r.countryLabel,
+            r.countryLabel.tr,
             style: TextStyle(
               fontFamily: OxideTypography.ui,
               fontSize: 13,

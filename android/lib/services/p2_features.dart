@@ -313,12 +313,20 @@ String _strip(String s) => s
     .replaceAll('&quot;', '"')
     .trim();
 
+/// Largest feed body [parseFeed] will scan. A feed server controls the
+/// body, so parsing is bounded before any regex runs over it; the
+/// 100-item cap alone does not bound bytes scanned.
+const int kMaxFeedChars = 2 * 1024 * 1024;
+
 List<RssItem> parseFeed(String xml) {
+  final body = xml.length > kMaxFeedChars
+      ? xml.substring(0, kMaxFeedChars)
+      : xml;
   final items = <RssItem>[];
   for (final m in RegExp(
     r'<(?:item|entry)\b[^>]*>(.*?)</(?:item|entry)>',
     dotAll: true,
-  ).allMatches(xml)) {
+  ).allMatches(body)) {
     final b = m.group(1)!;
     final t =
         RegExp(

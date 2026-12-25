@@ -62,6 +62,12 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   /// last-writer-wins in both directions.
   bool _loading = true;
 
+  /// True when the saved settings could not be read. While set,
+  /// nothing is persisted: the in-memory defaults must never overwrite
+  /// the stored settings. Cleared by a successful (re)load.
+  bool _loadFailed = false;
+  int _loadRetries = 0;
+
   /// Tail of the serialised write queue: settings writes land in the order
   /// the changes happened, so a slow earlier write can never overwrite a
   /// newer document or timestamp. Never completes with an error.
@@ -78,7 +84,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   }
 
   void _persist(SettingsState s) {
-    if (_loading) return;
+    if (_loading || _loadFailed) return;
     final bump = !_applyingRemote;
     final now = DateTime.now().millisecondsSinceEpoch;
     final encoded = jsonEncode(s.toJson());
@@ -219,6 +225,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     final burnKey = _kBurnOnExit;
     final shieldKey = _kShieldLevel;
     bootLog('settings load start', tag: 'settings'); // BOOT_DEBUG (temporary)
+    var loaded = false;
     try {
       // 3 s bound: a stalled preferences read must not hold the first screen forever.
       final prefs = await SharedPreferences.getInstance().timeout(
@@ -283,6 +290,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
       }
 
       if (generation != _loadGeneration) return;
+      loaded = true;
       state = next.copyWith(
         textScale: clampPageTextScale(next.textScale),
         hasCompletedOnboarding: done,
@@ -291,12 +299,28 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
         shieldLevel: shield,
       );
     } catch (e) {
-      // Prototype: ignore persistence errors (e.g. platform not available).
+      // Keep defaults on screen but freeze persistence and retry the
+      // read, so a transient failure cannot overwrite stored settings.
+      if (generation == _loadGeneration) {
+        _loadFailed = true;
+        if (_loadRetries < 3) {
+          _loadRetries++;
+          unawaited(
+            Future<void>.delayed(const Duration(seconds: 2), () {
+              if (_loadFailed) return _load(isReload: isReload);
+            }),
+          );
+        }
+      }
       bootLog(
         'settings load failed: ${e.runtimeType}',
         tag: 'settings',
       ); // BOOT_DEBUG (temporary)
     } finally {
+      if (loaded && generation == _loadGeneration) {
+        _loadFailed = false;
+        _loadRetries = 0;
+      }
       if (generation == _loadGeneration) _loading = false;
       settingsReady.value = true;
       bootLog(
@@ -326,6 +350,11 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
 
   void markNotificationPermissionAsked() =>
       state = state.copyWith(notificationPermissionAsked: true);
+
+  /// Automatic Play update notifications on/off (About). Default on.
+  /// Mirrored to native via setNativeConfig (daily check worker).
+  void setUpdateReminderEnabled(bool v) =>
+      state = state.copyWith(updateReminderEnabled: v);
 
   Future<void> resetOnboarding() async {
     state = state.copyWith(hasCompletedOnboarding: false);
@@ -365,6 +394,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
       state = state.copyWith(searchBangsEnabled: v);
 
   void setThemeMode(ThemeModeSetting v) => state = state.copyWith(themeMode: v);
+  void setAppLanguage(AppLanguage v) => state = state.copyWith(appLanguage: v);
   void setAccentColor(AccentColorSetting v) =>
       state = state.copyWith(accentColor: v);
 
@@ -818,6 +848,8 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
       state = state.copyWith(extCookieDismiss: v);
   void setExtBypassPaywalls(bool v) =>
       state = state.copyWith(extBypassPaywalls: v);
+  void setRdapWhoisEnabled(bool v) =>
+      state = state.copyWith(rdapWhoisEnabled: v);
   void setDevConsole(bool v) => state = state.copyWith(devConsole: v);
   void setDownloadLocation(String v) =>
       state = state.copyWith(downloadLocation: v);

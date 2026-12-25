@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import '../services/app_language.dart';
+
 import 'package:flutter/material.dart';
 
 import '../services/home_wallpaper.dart';
@@ -59,7 +61,7 @@ class WallpaperPicker extends StatelessWidget {
                 ),
               _tile(
                 context,
-                label: 'Your photo',
+                label: 'Your photo'.tr,
                 selected: wp.path != null,
                 image: wp.path != null
                     ? Image.file(
@@ -81,7 +83,7 @@ class WallpaperPicker extends StatelessWidget {
               children: [
                 for (final dim in HomeWallpaper.dimChoices)
                   ChoiceChip(
-                    label: Text(HomeWallpaper.dimLabel(dim)),
+                    label: Text(HomeWallpaper.dimLabel(dim).tr),
                     selected: HomeWallpaper.clampDim(wp.dim) == dim,
                     onSelected: (_) => HomeWallpaper.setDim(dim),
                   ),
@@ -99,7 +101,7 @@ class WallpaperPicker extends StatelessWidget {
                       }
                     },
                     icon: const OxideIcon('trash', size: 16),
-                    label: const Text('Remove custom'),
+                    label: Text('Remove custom'.tr),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -115,7 +117,7 @@ class WallpaperPicker extends StatelessWidget {
                       }
                     },
                     icon: const OxideIcon('refresh', size: 16),
-                    label: const Text('Reset default'),
+                    label: Text('Reset default'.tr),
                   ),
                 ),
               ],
@@ -127,7 +129,7 @@ class WallpaperPicker extends StatelessWidget {
               child: TextButton.icon(
                 onPressed: () => HomeWallpaper.resetToDefault(),
                 icon: const OxideIcon('refresh', size: 16),
-                label: const Text('Reset to Ember Hills'),
+                label: Text('Reset to Ember Hills'.tr),
               ),
             ),
           ],
@@ -153,7 +155,9 @@ class WallpaperPicker extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: 'Wallpaper $label${selected ? ', selected' : ''}',
+      label: selected
+          ? 'Wallpaper {0}, selected'.trf([label.tr])
+          : 'Wallpaper {0}'.trf([label.tr]),
       child: GestureDetector(
         onTap: onTap,
         child: Column(
@@ -203,7 +207,7 @@ class WallpaperPicker extends StatelessWidget {
             ),
             const SizedBox(height: 5),
             Text(
-              label,
+              label.tr,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
@@ -235,16 +239,17 @@ Future<void> showWallpaperPickerSheet(BuildContext context) {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: const [
+            children: [
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(
-                  'Home wallpaper',
+                  'Home wallpaper'.tr,
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
                 subtitle: Text(
-                  'Built-in scenes, or your own photo. '
-                  'Private and Tor Home stay flat.',
+                  ('Built-in scenes, or your own photo. '
+                          'Private and Tor Home stay flat.')
+                      .tr,
                 ),
               ),
               WallpaperPicker(),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/app_language.dart';
 
 import '../theme/oxide_colors.dart';
 import '../services/network_insights.dart';
@@ -81,7 +82,7 @@ class LoadErrorCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  message,
+                  message.tr,
                   style: OxideTypography.settingSubtitle,
                   textAlign: TextAlign.center,
                 ),
@@ -114,10 +115,10 @@ class LoadErrorCard extends StatelessWidget {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Security warning: this connection could not be '
+                            ('Security warning: this connection could not be '
                             'verified, so Oxide blocked it. Do not enter '
                             'passwords or payment details for this site. '
-                            'There is no bypass.',
+                            'There is no bypass.').tr,
                             textAlign: TextAlign.left,
                             style: TextStyle(
                               fontFamily: OxideTypography.ui,
@@ -162,7 +163,7 @@ class LoadErrorCard extends StatelessWidget {
                 if (!retrying)
                   FilledButton(
                     onPressed: onRetry,
-                    child: const Text('Try again'),
+                    child: Text('Try again'.tr),
                   ),
                 if (offline &&
                     (onOpenHome != null ||
@@ -170,7 +171,7 @@ class LoadErrorCard extends StatelessWidget {
                         onOpenDownloads != null)) ...[
                   const SizedBox(height: 14),
                   Text(
-                    'Available offline',
+                    'Available offline'.tr,
                     style: OxideTypography.settingSubtitle,
                     textAlign: TextAlign.center,
                   ),
@@ -189,7 +190,7 @@ class LoadErrorCard extends StatelessWidget {
                             size: 18,
                             color: OxideColors.textSecondary,
                           ),
-                          label: const Text('Home'),
+                          label: Text('Home'.tr),
                         ),
                       if (onOpenReadingList != null)
                         OutlinedButton.icon(
@@ -200,7 +201,7 @@ class LoadErrorCard extends StatelessWidget {
                             size: 18,
                             color: OxideColors.textSecondary,
                           ),
-                          label: const Text('Reading List'),
+                          label: Text('Reading List'.tr),
                         ),
                       if (onOpenDownloads != null)
                         OutlinedButton.icon(
@@ -211,7 +212,7 @@ class LoadErrorCard extends StatelessWidget {
                             size: 18,
                             color: OxideColors.textSecondary,
                           ),
-                          label: const Text('Downloads'),
+                          label: Text('Downloads'.tr),
                         ),
                     ],
                   ),
@@ -227,11 +228,11 @@ class LoadErrorCard extends StatelessWidget {
                       size: 18,
                       color: OxideColors.statusOnion,
                     ),
-                    label: const Text('Open in Tor Tab'),
+                    label: Text('Open in Tor Tab'.tr),
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Opens this address in a Tor tab in Oxide.',
+                    'Opens this address in a Tor tab in Oxide.'.tr,
                     style: OxideTypography.settingSubtitle,
                     textAlign: TextAlign.center,
                   ),

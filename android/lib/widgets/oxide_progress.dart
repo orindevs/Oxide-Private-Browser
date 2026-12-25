@@ -2,6 +2,7 @@
 // © 2026 Orin Developers
 
 import 'package:flutter/material.dart';
+import '../services/app_language.dart';
 
 import '../theme/oxide_colors.dart';
 import '../theme/oxide_typography.dart';
@@ -100,7 +101,7 @@ class OxideProgress extends StatelessWidget {
                 tapTargetSize: MaterialTapTargetSize.padded,
                 foregroundColor: OxideColors.statusBurn,
               ),
-              child: const Text('Cancel'),
+              child: Text('Cancel'.tr),
             ),
           ],
         ],

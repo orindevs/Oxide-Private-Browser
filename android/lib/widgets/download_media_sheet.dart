@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../services/app_language.dart';
+
 import '../services/media_sniffer.dart';
 import '../theme/oxide_colors.dart';
 import '../theme/oxide_typography.dart';
@@ -35,14 +37,18 @@ Future<SniffedMedia?> showDownloadMediaSheet(
           shrinkWrap: true,
           children: [
             ListTile(
-              title: const Text('Download media'),
+              title: Text('Download media'.tr),
               subtitle: items.isEmpty
                   ? null
                   : Text(
                       downloadable > 0
-                          ? '$downloadable downloadable'
-                                '${streams > 0 ? ' · $streams streaming' : ''}'
-                          : 'Streaming only — nothing here is a single file',
+                          ? streams > 0
+                                ? '{0} downloadable · {1} streaming'.trf([
+                                    downloadable,
+                                    streams,
+                                  ])
+                                : '{0} downloadable'.trf([downloadable])
+                          : 'Streaming only — nothing here is a single file'.tr,
                       style: TextStyle(
                         fontFamily: OxideTypography.ui,
                         color: OxideColors.textSecondary,
@@ -55,9 +61,9 @@ Future<SniffedMedia?> showDownloadMediaSheet(
                   'circle_play',
                   color: OxideColors.textSecondary,
                 ),
-                title: const Text('No downloadable media found yet'),
+                title: Text('No downloadable media found yet'.tr),
                 subtitle: Text(
-                  _emptyReason(pageUrl),
+                  _emptyReason(pageUrl).tr,
                   style: TextStyle(
                     fontFamily: OxideTypography.ui,
                     color: OxideColors.textSecondary,
@@ -68,16 +74,46 @@ Future<SniffedMedia?> showDownloadMediaSheet(
               ListTile(
                 leading: OxideIcon(
                   i.kind == SniffedMediaKind.audio ? 'circle_play' : 'film',
-                  color: i.downloadable ? null : OxideColors.textSecondary,
+                  color: i.downloadable && !_extensionMismatch(i)
+                      ? null
+                      : OxideColors.textSecondary,
                 ),
                 title: Text(
                   i.suggestedFileName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                subtitle: Text(_subtitle(i)),
-                enabled: i.downloadable,
-                onTap: () => Navigator.pop(ctx, i),
+                subtitle: Text(_subtitle(i, pageUrl)),
+                enabled: i.downloadable && !_extensionMismatch(i),
+                onTap: () async {
+                  // Finds can come from another tab on the same site;
+                  // say so and ask before downloading those.
+                  if (_foundElsewhere(i, pageUrl)) {
+                    final sure = await showDialog<bool>(
+                      context: ctx,
+                      builder: (dctx) => AlertDialog(
+                        backgroundColor: OxideColors.surfaceElevated,
+                        title: Text('Found on another page'.tr),
+                        content: Text(
+                          'This media was found on {0}, not on the page in front of you. Download it anyway?'
+                              .trf([_pageHost(i.pageUrl)]),
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(dctx, false),
+                            child: Text('Cancel'.tr),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(dctx, true),
+                            child: Text('Download'.tr),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (sure != true || !ctx.mounted) return;
+                  }
+                  if (ctx.mounted) Navigator.pop(ctx, i);
+                },
               ),
           ],
         ),
@@ -86,13 +122,41 @@ Future<SniffedMedia?> showDownloadMediaSheet(
   );
 }
 
-String _subtitle(SniffedMedia i) {
-  if (!i.downloadable) return i.streamReason;
+String _pageHost(String url) => Uri.tryParse(url)?.host.toLowerCase() ?? '';
+
+/// The find's source page is a different host than the page in front
+/// of the user (a background tab on a related host, or an embed).
+bool _foundElsewhere(SniffedMedia i, String pageUrl) {
+  final source = _pageHost(i.pageUrl);
+  return source.isNotEmpty && source != _pageHost(pageUrl);
+}
+
+/// The saved name would end in a different extension than the media
+/// format shown (e.g. an .apk name for MP4 content): block it rather
+/// than save a file that looks like another type.
+bool _extensionMismatch(SniffedMedia i) {
+  if (!i.downloadable || i.format.isEmpty) return false;
+  final name = i.suggestedFileName.toLowerCase();
+  final dot = name.lastIndexOf('.');
+  if (dot <= 0 || dot == name.length - 1) return false;
+  return name.substring(dot + 1) != i.format.toLowerCase();
+}
+
+String _subtitle(SniffedMedia i, String pageUrl) {
+  if (!i.downloadable) return i.streamReason.tr;
+  if (_extensionMismatch(i)) {
+    return 'Blocked: the file name does not match the {0} content.'.trf([
+      i.format.toUpperCase(),
+    ]);
+  }
   final size = i.contentLength > 0
       ? ' · ${(i.contentLength / 1048576).toStringAsFixed(1)} MB'
       : '';
   final host = i.host.isEmpty ? '' : ' · ${i.host}';
-  return '${i.format.toUpperCase()}$size$host';
+  final source = _foundElsewhere(i, pageUrl)
+      ? ' · ${'found on {0}'.trf([_pageHost(i.pageUrl)])}'
+      : '';
+  return '${i.format.toUpperCase()}$size$host$source';
 }
 
 String _emptyReason(String pageUrl) {

@@ -97,7 +97,15 @@ void main() {
         reason: 'onion saved tab dropped',
       );
       expect(data.readingList!.length, 1);
-      expect(data.siteShieldOff, ['ads.example.com', 'ok.example']);
+      // Shield-off hosts are dropped unless the caller confirms the
+      // user was shown the actual hosts (see BackupService.parse).
+      expect(data.siteShieldOff, isEmpty);
+      final allowed = BackupService.parse(
+        build.json,
+        nowMs: now,
+        allowSiteShieldOffRestore: true,
+      );
+      expect(allowed!.siteShieldOff, ['ads.example.com', 'ok.example']);
     });
 
     test('history excluded unless opted in', () {

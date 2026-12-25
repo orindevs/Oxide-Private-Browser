@@ -7,6 +7,7 @@ import '../theme/oxide_motion.dart';
 import 'package:flutter/services.dart';
 
 import '../services/customise_layout.dart';
+import '../services/app_language.dart';
 import '../theme/oxide_colors.dart';
 import '../theme/oxide_typography.dart';
 import 'oxide_icon.dart';
@@ -254,7 +255,7 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
             child: Semantics(
               button: true,
               enabled: true,
-              label: 'Close menu',
+              label: 'Close menu'.tr,
               onTap: _close,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -330,12 +331,12 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
       'settings': [
         _menuItem(
           iconName: 'settings',
-          label: 'Settings',
+          label: 'Settings'.tr,
           onTap: widget.onOpenSettings,
         ),
       ],
       'newTab': [
-        _menuItem(iconName: 'plus', label: 'New tab', onTap: widget.onNewTab),
+        _menuItem(iconName: 'plus', label: 'New tab'.tr, onTap: widget.onNewTab),
       ],
       'containerTabs': [
         if (widget.onNewContainerTab != null)
@@ -354,7 +355,7 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
             size: _kMenuIcon,
             color: _kTextSecondary,
           ),
-          label: 'New private tab',
+          label: 'New private tab'.tr,
           onTap: widget.onNewPrivateTab,
         ),
       ],
@@ -366,7 +367,7 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
               size: _kMenuIcon,
               color: OxideColors.statusOnion,
             ),
-            label: 'New onion tab',
+            label: 'New onion tab'.tr,
             onTap: widget.onNewOnionTab!,
           ),
       ],
@@ -374,7 +375,7 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
         if (widget.onRecentlyClosed != null)
           _menuItem(
             iconName: 'tabs',
-            label: 'Recently closed',
+            label: 'Recently closed'.tr,
             onTap: widget.onRecentlyClosed!,
           ),
       ],
@@ -382,7 +383,7 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
         if (page)
           _menuItem(
             iconName: 'find',
-            label: 'Find in page',
+            label: 'Find in page'.tr,
             onTap: widget.onFindInPage,
           ),
       ],
@@ -390,7 +391,7 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
         if (page)
           _menuItem(
             iconName: 'reader',
-            label: 'Reader Mode',
+            label: 'Reader Mode'.tr,
             onTap: widget.onToggleReader,
             toggled: widget.isReaderMode,
             trailing: _toggle(widget.isReaderMode),
@@ -410,7 +411,7 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
         if (page && widget.onSaveToReadingList != null)
           _menuItem(
             iconName: 'book_marked',
-            label: 'Save to Reading List',
+            label: 'Save to Reading List'.tr,
             onTap: widget.onSaveToReadingList!,
           ),
       ],
@@ -418,7 +419,7 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
         if (page && widget.onSendToDevice != null)
           _menuItem(
             iconName: 'send',
-            label: 'Send this tab to device',
+            label: 'Send this tab to device'.tr,
             onTap: widget.onSendToDevice!,
           ),
       ],
@@ -426,7 +427,7 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
         if (page && widget.onTranslatePage != null)
           _menuItem(
             iconName: 'languages',
-            label: 'Translate page',
+            label: 'Translate page'.tr,
             onTap: widget.onTranslatePage!,
           ),
       ],
@@ -434,7 +435,7 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
         if (page && widget.onFullPageScreenshot != null)
           _menuItem(
             iconName: 'camera',
-            label: 'Full-page screenshot',
+            label: 'Full-page screenshot'.tr,
             onTap: widget.onFullPageScreenshot!,
           ),
       ],
@@ -442,7 +443,7 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
         if (page && widget.onArchivePage != null)
           _menuItem(
             iconName: 'archive',
-            label: 'Archive page (local)',
+            label: 'Archive page (local)'.tr,
             onTap: widget.onArchivePage!,
           ),
       ],
@@ -450,7 +451,7 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
         if (page && widget.onDownloadMedia != null)
           _menuItem(
             iconName: 'circle_play',
-            label: 'Download media',
+            label: 'Download media'.tr,
             onTap: widget.onDownloadMedia!,
           ),
       ],
@@ -458,7 +459,7 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
         if (page && widget.onSaveClipping != null)
           _menuItem(
             iconName: 'file_text',
-            label: 'Save clipping to Notes',
+            label: 'Save clipping to Notes'.tr,
             onTap: widget.onSaveClipping!,
           ),
       ],
@@ -466,7 +467,7 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
         if (page && widget.onAddToHome != null)
           _menuItem(
             iconName: 'pin',
-            label: 'Add to Home screen',
+            label: 'Add to Home screen'.tr,
             onTap: widget.onAddToHome!,
           ),
       ],
@@ -474,7 +475,7 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
         if (page)
           _menuItem(
             iconName: 'desktop',
-            label: 'Desktop site',
+            label: 'Desktop site'.tr,
             onTap: widget.onToggleDesktop,
             toggled: widget.isDesktopSite,
             trailing: _toggle(widget.isDesktopSite),
@@ -484,7 +485,7 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
         if (page && widget.onFillPassword != null)
           _menuItem(
             iconName: 'key',
-            label: 'Fill password',
+            label: 'Fill password'.tr,
             onTap: widget.onFillPassword!,
           ),
       ],
@@ -496,7 +497,7 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
               size: _kMenuIcon,
               color: OxideColors.accentPrimary,
             ),
-            label: 'Site controls',
+            label: 'Site controls'.tr,
             onTap: widget.onOpenShields,
           ),
       ],
@@ -504,7 +505,7 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
         if (widget.onOpenPageArchives != null)
           _menuItem(
             iconName: 'archive',
-            label: 'Page archives',
+            label: 'Page archives'.tr,
             onTap: widget.onOpenPageArchives!,
           ),
       ],
@@ -512,28 +513,28 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
         if (widget.onOpenExtensions != null)
           _menuItem(
             iconName: 'extensions',
-            label: 'Extensions',
+            label: 'Extensions'.tr,
             onTap: widget.onOpenExtensions!,
           ),
       ],
       'bookmarks': [
         _menuItem(
           iconName: 'bookmark',
-          label: 'Bookmarks',
+          label: 'Bookmarks'.tr,
           onTap: widget.onOpenBookmarks,
         ),
       ],
       'history': [
         _menuItem(
           iconName: 'history',
-          label: 'History',
+          label: 'History'.tr,
           onTap: widget.onOpenHistory,
         ),
       ],
       'downloads': [
         _menuItem(
           iconName: 'download',
-          label: 'Downloads',
+          label: 'Downloads'.tr,
           onTap: widget.onOpenDownloads,
         ),
       ],
@@ -575,7 +576,7 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
           Expanded(
             child: _quickAction(
               iconName: 'forward',
-              label: 'Forward',
+              label: 'Forward'.tr,
               enabled: widget.canGoForward,
               onTap: widget.onForward,
             ),
@@ -583,7 +584,7 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
           Expanded(
             child: _quickAction(
               iconName: widget.isBookmarked ? 'star_filled' : 'star',
-              label: 'Bookmark',
+              label: 'Bookmark'.tr,
               semanticLabel: widget.isBookmarked
                   ? 'Remove bookmark'
                   : 'Bookmark',
@@ -597,7 +598,7 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
           Expanded(
             child: _quickAction(
               iconName: 'download',
-              label: 'Save',
+              label: 'Save'.tr,
               enabled: widget.pageActionsEnabled,
               onTap: widget.onSaveOffline,
             ),
@@ -605,7 +606,7 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
           Expanded(
             child: _quickAction(
               iconName: 'share',
-              label: 'Share',
+              label: 'Share'.tr,
               enabled: widget.pageActionsEnabled,
               onTap: widget.onShareClean,
             ),
@@ -633,7 +634,7 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
     return Semantics(
       button: true,
       enabled: enabled,
-      label: semanticLabel ?? label,
+      label: (semanticLabel ?? label).tr,
       onTap: enabled ? handleTap : null,
       child: ExcludeSemantics(
         child: InkWell(
@@ -650,7 +651,7 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    label,
+                    label.tr,
                     maxLines: 1,
                     softWrap: false,
                     style: TextStyle(
@@ -688,7 +689,7 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
     return Semantics(
       button: true,
       enabled: enabled,
-      label: label,
+      label: label.tr,
       toggled: toggled,
       onTap: enabled ? handleTap : null,
       child: ExcludeSemantics(
@@ -715,7 +716,7 @@ class _OverflowMenuSheetState extends State<OverflowMenuSheet>
                   const SizedBox(width: 14),
                   Expanded(
                     child: Text(
-                      label,
+                      label.tr,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

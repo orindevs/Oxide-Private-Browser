@@ -46,7 +46,30 @@ class VaultCsv {
     return buf.toString();
   }
 
-  static String _field(String v) {
+  /// Spreadsheet formula leaders. A field starting with one of these
+  /// (after optional whitespace, which spreadsheets trim) can execute
+  /// as a formula when the decrypted export is opened in Excel/Sheets.
+  static final RegExp _formulaLeader = RegExp(r'^[\s]*[=+\-@\t\r]');
+
+  /// True when [v] would be read as a formula, or already carries the
+  /// protective apostrophe [encode] adds (so decoding stays exact).
+  static bool _needsFormulaGuard(String v) =>
+      _formulaLeader.hasMatch(v) ||
+      (v.startsWith("'") && _formulaLeader.hasMatch(v.substring(1)));
+
+  /// Removes the one protective apostrophe [encode] added. Only ever
+  /// applied to Oxide-format rows, never to another manager's export.
+  static String _stripFormulaGuard(String v) =>
+      v.startsWith("'") && _needsFormulaGuard(v.substring(1))
+      ? v.substring(1)
+      : v;
+
+  static String _field(String raw) {
+    // Neutralise formula injection with a leading apostrophe, the
+    // spreadsheet convention for "treat as text". _stripFormulaGuard
+    // removes exactly this prefix on Oxide import, so a password that
+    // genuinely starts with `=` (or `'=`) round-trips unchanged.
+    final v = _needsFormulaGuard(raw) ? "'$raw" : raw;
     if (!v.contains(',') &&
         !v.contains('"') &&
         !v.contains('\n') &&
@@ -81,14 +104,18 @@ class VaultCsv {
     final out = <({String site, String username, String password})>[];
     for (final r in body) {
       if (r.length != 3) throw const FormatException('fields');
-      final rawSite = r[0].trim();
-      final password = r[2];
+      final rawSite = _stripFormulaGuard(r[0].trim());
+      final password = _stripFormulaGuard(r[2]);
       if (rawSite.isEmpty || password.isEmpty) continue;
       final site = LoginCapture.isLegacySiteKey(rawSite)
           ? rawSite
           : LoginCapture.originFromInput(rawSite);
       if (site == null) continue;
-      out.add((site: site, username: r[1].trim(), password: password));
+      out.add((
+        site: site,
+        username: _stripFormulaGuard(r[1].trim()),
+        password: password,
+      ));
     }
     return out;
   }
@@ -159,7 +186,9 @@ class VaultCsv {
           continue;
         }
       }
-      final password = r[passCol];
+      final password = format == 'oxide'
+          ? _stripFormulaGuard(r[passCol])
+          : r[passCol];
       if (password.isEmpty) {
         skipped++;
         continue;
@@ -174,7 +203,9 @@ class VaultCsv {
       // bare-host site stays legacy.
       final sites = <String>{};
       for (final line in r[siteCol].split(RegExp(r'[\r\n]'))) {
-        final rawSite = line.trim();
+        final rawSite = format == 'oxide'
+            ? _stripFormulaGuard(line.trim())
+            : line.trim();
         if (rawSite.isEmpty) continue;
         final site =
             (format == 'oxide' && LoginCapture.isLegacySiteKey(rawSite))
@@ -187,7 +218,13 @@ class VaultCsv {
         continue;
       }
       for (final site in sites) {
-        out.add((site: site, username: r[userCol].trim(), password: password));
+        out.add((
+          site: site,
+          username: format == 'oxide'
+              ? _stripFormulaGuard(r[userCol].trim())
+              : r[userCol].trim(),
+          password: password,
+        ));
         if (out.length > maxRows) throw const FormatException('too_many');
       }
     }

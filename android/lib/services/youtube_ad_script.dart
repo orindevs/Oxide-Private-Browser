@@ -43,8 +43,8 @@ String youtubeAdScriptFor({
     var o = OFF[i];
     if (h === o || h.slice(-(o.length + 1)) === '.' + o) return;
   }
-  if (window['__GUARD__']) return;
-  Object.defineProperty(window, '__GUARD__', {value: true});
+  if (window[__GUARD__]) return;
+  Object.defineProperty(window, __GUARD__, {value: true});
 
   var AD_KEYS = ['adPlacements', 'playerAds', 'adSlots', 'adBreakHeartbeatParams'];
 
@@ -185,5 +185,5 @@ String youtubeAdScriptFor({
   setInterval(tick, 300);
 })();
 ''')
-      .replaceAll('__GUARD__', pageGuardName('yta'));
+      .replaceAll('__GUARD__', pageGuardJs('yta'));
 }
