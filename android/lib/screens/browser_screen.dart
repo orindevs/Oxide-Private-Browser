@@ -201,7 +201,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
     }
     _chromeAnim.animateWith(
       SpringSimulation(
-        OxideMotion.spring(stiffness: 500, damping: 35),
+        OxideMotion.spring(stiffness: 500, damping: 45),
         _chromeAnim.value,
         target,
         velocity,
@@ -569,7 +569,6 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
       },
     );
   }
-
 
   /// System share chooser return: the translucent chooser can destroy
   /// the Gecko TextureView surface (black page on Back, Qasim phone
@@ -1243,13 +1242,18 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
     // set the value from the accumulated delta. This is user-driven motion,
     // so it applies under Reduce Motion too; only the snap spring is gated.
     _chromeAnim.stop();
-    _chromeLink.reset(_chromeAnim.value.clamp(0.0, 1.0).toDouble());
+    // Only re-sync from the animation when a snap spring was mid-flight
+    // (values diverged). Resetting every event would clear the
+    // direction hysteresis and bring back bar shaking on jitter.
+    if ((_chromeAnim.value - _chromeLink.value).abs() > 0.001) {
+      _chromeLink.reset(_chromeAnim.value.clamp(0.0, 1.0).toDouble());
+    }
     final value = _chromeLink.apply(offset: offset, delta: delta);
     _chromeVisible = _chromeLink.visible;
     if (value != _chromeAnim.value) _chromeAnim.value = value;
     _chromeSnapTimer?.cancel();
     if (!_chromeLink.settled) {
-      _chromeSnapTimer = Timer(const Duration(milliseconds: 140), _snapChrome);
+      _chromeSnapTimer = Timer(const Duration(milliseconds: 220), _snapChrome);
     }
   }
 
@@ -1639,6 +1643,11 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                Center(
+                  child: OxideSheetDragHandle(
+                    onDismiss: () => Navigator.of(ctx).pop(),
+                  ),
+                ),
                 for (final c in store.cards)
                   ListTile(
                     title: Text(
@@ -1668,6 +1677,11 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                Center(
+                  child: OxideSheetDragHandle(
+                    onDismiss: () => Navigator.of(ctx).pop(),
+                  ),
+                ),
                 for (final a in store.addresses)
                   ListTile(
                     title: Text(
@@ -1721,8 +1735,13 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Center(
+                child: OxideSheetDragHandle(
+                  onDismiss: () => Navigator.of(ctx).pop(),
+                ),
+              ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+                padding: const EdgeInsets.fromLTRB(18, 4, 18, 8),
                 child: Text(
                   'Choose login for {0}'.trf([displaySiteKey(site)]),
                   style: OxideTypography.screenHeader,
@@ -2298,6 +2317,8 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
     // The primary may have moved while the picker was up; only split the
     // tab that is still active.
     if (ref.read(browserProvider).activeTabId != tab.id) return;
+    // A sleeping tab picked for the second pane wakes and reloads there.
+    ref.read(browserProvider.notifier).wakeTab(picked);
     ref.read(splitViewProvider.notifier).open(tab.id, picked);
   }
 
@@ -2860,6 +2881,11 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
         (split != null && !hideChrome && !_readerMode && !widget.parked)
         ? split
         : null;
+    // The split secondary is on screen (or part of the arrangement):
+    // sleeping tabs must never take it. Plain field, like ensureTab.
+    ref.read(browserProvider.notifier).alsoVisibleTabIds = {
+      if (split?.secondaryId != null) split!.secondaryId!,
+    };
     // Split view: the extension acts on the active tab, so do not sample
     // or offer for a pane that might not be the one it would translate.
     final translateHidden = hideChrome || visibleSplit != null;

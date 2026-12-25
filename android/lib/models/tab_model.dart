@@ -6,7 +6,7 @@ enum TabKind { standard, privateTab, onion }
 
 /// How long a standard tab may go unused before the tab grid files it under
 /// "Inactive". Pinned and active tabs are never inactive, however old.
-const Duration kInactiveTabThreshold = Duration(days: 7);
+const Duration kInactiveTabThreshold = Duration(days: 21);
 
 /// (Private isolation): the only rule that lets Tor run. Only an onion tab counts.
 /// A regular Private tab (TabKind.privateTab) never starts Tor, never shows Tor UI, and never routes through Tor.
@@ -88,6 +88,14 @@ class TabModel {
   /// saved session so it survives a restart.
   final bool isPinned;
 
+  /// Sleeping (standard tabs only): the native Gecko session was closed
+  /// to free memory and only this model (title/address) is kept. Opening
+  /// the tab recreates the session and reloads the address from scratch
+  /// — scroll position, form state and in-page history are not kept.
+  /// Cookies/storage are untouched. Kept in the saved session so a
+  /// restored tab starts asleep instead of loading at startup.
+  final bool isSleeping;
+
   const TabModel({
     required this.id,
     required this.title,
@@ -111,6 +119,7 @@ class TabModel {
     this.containerSlot,
     this.spaceId,
     this.isPinned = false,
+    this.isSleeping = false,
   });
 
   bool get isSecure => url.startsWith('https://') || url.startsWith('oxide://');
@@ -120,12 +129,16 @@ class TabModel {
   /// Inactive-section membership: a standard tab that is not in front, not
   /// pinned, and was last in front at least [kInactiveTabThreshold] ago.
   /// A tab with no recorded [lastActiveAt] is never inactive.
-  bool isInactive({required DateTime now, required bool isActive}) =>
+  bool isInactive({
+    required DateTime now,
+    required bool isActive,
+    Duration threshold = kInactiveTabThreshold,
+  }) =>
       kind == TabKind.standard &&
       !isActive &&
       !isPinned &&
       lastActiveAt != null &&
-      now.difference(lastActiveAt!) >= kInactiveTabThreshold;
+      now.difference(lastActiveAt!) >= threshold;
 
   TabModel copyWith({
     String? id,
@@ -153,6 +166,7 @@ class TabModel {
     String? spaceId,
     bool clearSpace = false,
     bool? isPinned,
+    bool? isSleeping,
   }) {
     return TabModel(
       id: id ?? this.id,
@@ -179,6 +193,7 @@ class TabModel {
           : (containerSlot ?? this.containerSlot),
       spaceId: clearSpace ? null : (spaceId ?? this.spaceId),
       isPinned: isPinned ?? this.isPinned,
+      isSleeping: isSleeping ?? this.isSleeping,
     );
   }
 

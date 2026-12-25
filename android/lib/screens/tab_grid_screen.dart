@@ -41,6 +41,7 @@ import '../widgets/swipe_dismiss.dart';
 import '../widgets/in_stack_card_overlay.dart';
 import '../services/profiles.dart';
 import '../services/spaces.dart';
+import '../services/tab_hygiene.dart';
 import '../widgets/spaces_switcher.dart';
 import '../widgets/oxide_pressable.dart';
 import '../theme/oxide_haptics.dart';
@@ -423,19 +424,60 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                           _openArchivedTabs();
                         },
                       ),
+                      Builder(
+                        builder: (context) {
+                          final browser = ref.read(browserProvider);
+                          final dupes = duplicateTabs(
+                            browser.tabs,
+                            kind: browser.tabSwitcherMode,
+                            activeSpaceId: browser.activeSpaceId,
+                          ).length;
+                          return ListTile(
+                            leading: OxideIcon(
+                              'block',
+                              color: OxideColors.textSecondary,
+                              size: 20,
+                            ),
+                            title: Text(
+                              'Close duplicate tabs'.tr,
+                              style: TextStyle(color: OxideColors.textPrimary),
+                            ),
+                            subtitle: Text(
+                              dupes == 0
+                                  ? 'No duplicate tabs here.'.tr
+                                  : '{0} duplicate tabs found'.trf([dupes]),
+                              style: TextStyle(
+                                color: OxideColors.textSecondary,
+                                fontSize: 12,
+                              ),
+                            ),
+                            onTap: () {
+                              Navigator.pop(context);
+                              _closeDuplicatesInDisplayedMode();
+                            },
+                          );
+                        },
+                      ),
                       ListTile(
                         leading: OxideIcon(
-                          'block',
+                          'wand',
                           color: OxideColors.textSecondary,
                           size: 20,
                         ),
                         title: Text(
-                          'Close duplicate tabs'.tr,
+                          'Tidy tabs'.tr,
                           style: TextStyle(color: OxideColors.textPrimary),
+                        ),
+                        subtitle: Text(
+                          'Group tabs from the same site'.tr,
+                          style: TextStyle(
+                            color: OxideColors.textSecondary,
+                            fontSize: 12,
+                          ),
                         ),
                         onTap: () {
                           Navigator.pop(context);
-                          _closeDuplicatesInDisplayedMode();
+                          _showTidySheet();
                         },
                       ),
                       ListTile(
@@ -493,13 +535,31 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
     final isList = layout == TabLayout.compactList || simplified;
 
     // Inactive section (standard mode only): tabs not in front, not pinned
-    // and unused for 7+ days move below the main grid/list. The search
-    // filter applies to both sections, so "Close all inactive" only ever
-    // closes tabs the user can see. Grouped inactive tabs show here as
-    // their own cards; their group card keeps the remaining members.
-    final inactiveIds = mode == TabKind.standard
-        ? browser.inactiveTabs().map((t) => t.id).toSet()
-        : const <String>{};
+    // and unused past the Settings threshold (21 days by default) move
+    // below the main grid/list. The search filter applies to both
+    // sections, so "Close all inactive" only ever closes tabs the user
+    // can see. Grouped inactive tabs show here as their own cards;
+    // their group card keeps the remaining members.
+    final inactiveAfter = ref.watch(
+      settingsProvider.select((s) => s.inactiveTabsAfter),
+    );
+    final inactiveThreshold = inactiveThresholdFor(inactiveAfter);
+    final inactiveAll = mode == TabKind.standard
+        ? browser.inactiveTabsFor(inactiveThreshold)
+        : const <TabModel>[];
+    final inactiveIds = inactiveAll.map((t) => t.id).toSet();
+    final duplicateCount = mode == TabKind.standard
+        ? duplicateTabs(
+            browser.tabs,
+            kind: TabKind.standard,
+            activeSpaceId: browser.activeSpaceId,
+          ).length
+        : 0;
+    final showInactiveCard =
+        mode == TabKind.standard &&
+        query.isEmpty &&
+        !_selecting &&
+        (duplicateCount > 0 || inactiveAll.isNotEmpty);
     final inactive = filtered.where((t) => inactiveIds.contains(t.id)).toList();
     final main = filtered.where((t) => !inactiveIds.contains(t.id)).toList();
 
@@ -580,6 +640,18 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
             children: [
               _buildHeader(browser),
               if (_searching) _buildSearchField(),
+              if (showInactiveCard)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                  child: OxideContentWidth(
+                    maxWidth: 1080,
+                    child: _buildInactiveItemsCard(
+                      duplicateCount: duplicateCount,
+                      inactive: inactiveAll,
+                      threshold: inactiveThreshold,
+                    ),
+                  ),
+                ),
               Expanded(
                 child: OxideContentWidth(
                   maxWidth: 1080,
@@ -754,6 +826,130 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
     );
   }
 
+  /// Tab tidy: suggests grouping ungrouped standard tabs that share
+  /// a site (3+). Nothing moves until the user taps Group on a
+  /// suggestion; an existing group with the site's name is reused.
+  void _showTidySheet() {
+    final browser = ref.read(browserProvider);
+    if (browser.tabSwitcherMode != TabKind.standard) {
+      OxideToast.show(context, 'Private and Tor tabs are not grouped.'.tr);
+      return;
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        return _draggableSheet(
+          initial: 0.45,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Material(
+              color: Colors.transparent,
+              child: OxideGlassBox(
+                radius: 20,
+                child: StatefulBuilder(
+                  builder: (context, setSheetState) {
+                    final state = ref.read(browserProvider);
+                    final suggestions = tidySuggestions(
+                      state.tabs,
+                      activeSpaceId: state.activeSpaceId,
+                    );
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: 22),
+                          Text(
+                            'Tidy tabs'.tr,
+                            style: OxideTypography.screenHeader,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            suggestions.isEmpty
+                                ? 'No site has 3 or more ungrouped tabs. Nothing to tidy.'
+                                      .tr
+                                : 'These sites have several ungrouped tabs. Grouping only moves tabs — nothing is closed.'
+                                      .tr,
+                            style: OxideTypography.settingSubtitle,
+                          ),
+                          for (final suggestion in suggestions) ...[
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                OxideIcon(
+                                  'globe',
+                                  size: 20,
+                                  color: OxideColors.textSecondary,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        suggestion.host,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: OxideTypography.settingTitle,
+                                      ),
+                                      Text(
+                                        '{0} tabs'.trf([
+                                          suggestion.tabs.length,
+                                        ]),
+                                        style: OxideTypography.settingSubtitle,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                FilledButton(
+                                  onPressed: () {
+                                    _applyTidySuggestion(suggestion);
+                                    setSheetState(() {});
+                                  },
+                                  child: Text('Group'.tr),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _applyTidySuggestion(TidySuggestion suggestion) {
+    final notifier = ref.read(browserProvider.notifier);
+    final browser = ref.read(browserProvider);
+    var groupId = browser.groups
+        .where((g) => g.name == suggestion.groupName)
+        .map((g) => g.id)
+        .firstOrNull;
+    groupId ??= notifier.createGroup(
+      suggestion.groupName,
+      kTabGroupColors[browser.groups.length % kTabGroupColors.length],
+    );
+    if (groupId == null) {
+      OxideToast.show(context, 'You can have up to $kMaxTabGroups groups.');
+      return;
+    }
+    var moved = 0;
+    for (final tab in suggestion.tabs) {
+      if (notifier.moveTabToGroup(tab.id, groupId)) moved++;
+    }
+    OxideToast.show(context, 'Grouped $moved tabs from ${suggestion.host}.');
+  }
+
   /// A shrink-wrapped card grid for one section of the shared scroll view
   /// used when the Inactive section is on screen. Same columns and card
   /// shape as the ReflowGrid it stands in for.
@@ -785,6 +981,118 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
     return base / (1 + (scale - 1) * 0.22);
   }
 
+  /// Chrome-style "Inactive items" card at the top of the standard
+  /// tab grid: "(n) inactive items / Unused or duplicate tabs and
+  /// groups >". The whole card opens the separate Inactive items
+  /// page, exactly like Chrome; close actions live on that page.
+  Widget _buildInactiveItemsCard({
+    required int duplicateCount,
+    required List<TabModel> inactive,
+    required Duration? threshold,
+  }) {
+    final total = duplicateCount + inactive.length;
+    return OxideGlassBox(
+      key: const ValueKey('inactive-items-card'),
+      radius: 24,
+      child: InkWell(
+        onTap: _showInactiveReview,
+        borderRadius: BorderRadius.circular(24),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
+          child: Row(
+            children: [
+              OxideIcon('copy', size: 30, color: OxideColors.textSecondary),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '($total) ${'Inactive items'.tr.toLowerCase()}',
+                      style: TextStyle(
+                        fontFamily: OxideTypography.ui,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                        color: OxideColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Unused or duplicate tabs and groups'.tr,
+                      style: TextStyle(
+                        fontFamily: OxideTypography.ui,
+                        fontSize: 14,
+                        color: OxideColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              OxideIcon(
+                'chevron_right',
+                size: 26,
+                color: OxideColors.textSecondary,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Opens the separate Inactive items page (Chrome-style): info
+  /// card, group cards and single-tab cards in a two-column grid,
+  /// and a full-width Close all at the bottom.
+  void _showInactiveReview() {
+    Navigator.of(context).push(
+      OxidePageRoute(
+        builder: (_) => _InactiveItemsScreen(
+          onCloseGrid: widget.onClose,
+          onOpenSettings: widget.onOpenSettings,
+          onCloseAllItems: _closeAllInactiveItems,
+        ),
+      ),
+    );
+  }
+
+  /// Closes every tab on the Inactive items page (duplicates and
+  /// inactive alike), with one Undo for the subset that can be put
+  /// back (a container session is wiped at close).
+  void _closeAllInactiveItems(List<TabModel> items) {
+    if (items.isEmpty) return;
+    HapticFeedback.selectionClick();
+    final notifier = ref.read(browserProvider.notifier);
+    final browser = ref.read(browserProvider);
+    final ids = items.map((t) => t.id).toSet();
+    final snapshots = <(TabModel, int)>[
+      for (var i = 0; i < browser.tabs.length; i++)
+        if (ids.contains(browser.tabs[i].id)) (browser.tabs[i], i),
+    ];
+    for (final tab in items) {
+      notifier.closeTab(tab.id);
+    }
+    if (!mounted || snapshots.isEmpty) return;
+    _selectedIds.removeAll(ids);
+    final undoable = snapshots
+        .where((e) => e.$1.containerSlot == null)
+        .toList();
+    final message = 'Closed ${snapshots.length} inactive tabs';
+    if (undoable.isEmpty) {
+      OxideToast.show(context, message);
+      return;
+    }
+    _showUndo(
+      undoable.length == snapshots.length
+          ? message
+          : '$message. Undo restores ${undoable.length}.',
+      () {
+        for (final e in undoable) {
+          notifier.restoreTab(e.$1, e.$2);
+        }
+      },
+    );
+  }
+
   /// "Inactive (n)" header with its Close all inactive action. [inactive]
   /// is the visible (search-filtered) section, which is all the action
   /// closes.
@@ -811,7 +1119,12 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                   ),
                 ),
                 Text(
-                  'Not used in ${kInactiveTabThreshold.inDays}+ days',
+                  'Not used in {0}+ days'.trf([
+                    inactiveThresholdFor(
+                          ref.read(settingsProvider).inactiveTabsAfter,
+                        )?.inDays ??
+                        kInactiveTabThreshold.inDays,
+                  ]),
                   style: TextStyle(
                     fontFamily: OxideTypography.ui,
                     fontSize: 11,
@@ -889,7 +1202,12 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
       for (var i = 0; i < browser.tabs.length; i++)
         if (ids.contains(browser.tabs[i].id)) (browser.tabs[i], i),
     ];
-    final closed = notifier.closeAllInactiveTabs(onlyIds: ids);
+    final closed = notifier.closeAllInactiveTabs(
+      onlyIds: ids,
+      threshold: inactiveThresholdFor(
+        ref.read(settingsProvider).inactiveTabsAfter,
+      ),
+    );
     if (closed.isEmpty || !mounted) return;
     _selectedIds.removeAll(closed);
     final undoable = snapshots
@@ -1060,6 +1378,10 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                         ref
                             .read(browserProvider.notifier)
                             .selectTab(primary.id);
+                        // A sleeping second pane wakes and reloads.
+                        ref
+                            .read(browserProvider.notifier)
+                            .wakeTab(candidate.id);
                         ref
                             .read(splitViewProvider.notifier)
                             .open(primary.id, candidate.id);
@@ -1095,7 +1417,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
         children: [
           Row(
             children: [
-              Flexible(
+              Expanded(
                 child: GestureDetector(
                   onTap: widget.onClose,
                   child: Row(
@@ -1119,7 +1441,6 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                   ),
                 ),
               ),
-              const Spacer(),
               // Split view is tablet/foldable only: no button at all on
               // a phone-width window.
               if (splitViewSupported(MediaQuery.sizeOf(context).width)) ...[
@@ -1127,6 +1448,14 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                   icon: 'split_view',
                   label: 'Split view'.tr,
                   onTap: () => _openSplitFromGrid(browser),
+                ),
+                const SizedBox(width: 8),
+              ],
+              if (browser.tabSwitcherMode == TabKind.standard) ...[
+                _headerButton(
+                  icon: 'layout_grid',
+                  label: 'Inactive items'.tr,
+                  onTap: _showInactiveReview,
                 ),
                 const SizedBox(width: 8),
               ],
@@ -1502,11 +1831,22 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: ValueListenableBuilder<int>(
-                        valueListenable: ThumbnailStore.revision,
-                        builder: (context, _, child) =>
-                            _previewOver(tab, child!),
-                        child: _cardPlaceholder(tab),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          // A sleeping tab's preview is dimmed: the page
+                          // itself is gone, only its picture remains.
+                          Opacity(
+                            opacity: tab.isSleeping ? 0.45 : 1,
+                            child: ValueListenableBuilder<int>(
+                              valueListenable: ThumbnailStore.revision,
+                              builder: (context, _, child) =>
+                                  _previewOver(tab, child!),
+                              child: _cardPlaceholder(tab),
+                            ),
+                          ),
+                          if (tab.isSleeping) _sleepingBadge(),
+                        ],
                       ),
                     ),
                   ),
@@ -1536,7 +1876,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
       button: true,
       selected: _selecting ? selected : isActive,
       label:
-          '${_selecting ? 'Select tab' : 'Open tab'}: ${tab.title.isEmpty ? tab.displayHost : tab.title}${isActive ? ', current tab' : ''}',
+          '${_selecting ? 'Select tab' : 'Open tab'}: ${tab.title.isEmpty ? tab.displayHost : tab.title}${isActive ? ', current tab' : ''}${tab.isSleeping ? ', ${'Sleeping — tap to reload'.tr}' : ''}',
       customSemanticsActions: tab.kind == TabKind.standard && !_selecting
           ? <CustomSemanticsAction, VoidCallback>{
               CustomSemanticsAction(label: 'Move to group'.tr): () =>
@@ -1720,6 +2060,10 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                       if (members.any((t) => t.isPinned)) ...[
                         const SizedBox(width: 6),
                         Flexible(child: _pinnedPill()),
+                      ],
+                      if (members.any((t) => t.isSleeping)) ...[
+                        const SizedBox(width: 6),
+                        Flexible(child: _sleepingPill()),
                       ],
                     ],
                   ),
@@ -1909,6 +2253,80 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 color: OxideColors.accentPrimary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Moon badge over a sleeping tab's preview: its native session is
+  /// closed, so opening it reloads the address. Says so plainly.
+  Widget _sleepingBadge() {
+    return PositionedDirectional(
+      start: 6,
+      end: 6,
+      bottom: 6,
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Container(
+          key: const ValueKey('sleeping-badge'),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: const Color(0xE61C1C1F),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: OxideColors.borderSubtle),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              OxideIcon('moon', size: 12, color: OxideColors.accentPrimary),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  'Sleeping — tap to reload'.tr,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: OxideTypography.ui,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: OxideColors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Compact "Sleeping" pill for group cards and list rows.
+  Widget _sleepingPill() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: OxideColors.surfaceElevated,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: OxideColors.borderSubtle),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          OxideIcon('moon', size: 12, color: OxideColors.accentPrimary),
+          const SizedBox(width: 3),
+          Flexible(
+            child: Text(
+              'Sleeping'.tr,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: OxideTypography.ui,
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: OxideColors.textSecondary,
               ),
             ),
           ),
@@ -2560,6 +2978,10 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
               OxideIcon('pin', size: 14, color: OxideColors.accentPrimary),
               const SizedBox(width: 6),
             ],
+            if (t.isSleeping) ...[
+              OxideIcon('moon', size: 14, color: OxideColors.accentPrimary),
+              const SizedBox(width: 6),
+            ],
             if (onTap != null)
               OxideIcon(
                 'chevron_right',
@@ -2623,6 +3045,42 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                       }
                     },
                   ),
+                  if (currentTab.first.isSleeping)
+                    _sheetRow(
+                      icon: 'sun',
+                      label: 'Wake tab',
+                      onTap: () {
+                        Navigator.pop(sheetContext);
+                        if (ref
+                            .read(browserProvider.notifier)
+                            .wakeTab(tab.id)) {
+                          OxideToast.show(
+                            host,
+                            'Tab awake. It will reload when opened.',
+                          );
+                        }
+                      },
+                    )
+                  else if (canSleepTab(
+                    currentTab.first,
+                    isActive:
+                        currentTab.first.id == browser.activeStandardTabId,
+                  ))
+                    _sheetRow(
+                      icon: 'moon',
+                      label: 'Sleep now',
+                      onTap: () {
+                        Navigator.pop(sheetContext);
+                        if (ref
+                            .read(browserProvider.notifier)
+                            .sleepTab(tab.id)) {
+                          OxideToast.show(
+                            host,
+                            'Tab sleeping. It will reload when opened.',
+                          );
+                        }
+                      },
+                    ),
                   if (isArchivableUrl(currentTab.first.url))
                     _sheetRow(
                       icon: 'archive',
@@ -3038,6 +3496,32 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                     ),
                   ],
                 ),
+                if (tab.isSleeping) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      OxideIcon(
+                        'moon',
+                        size: simple ? 16 : 12,
+                        color: OxideColors.accentPrimary,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Sleeping — tap to reload'.tr,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: OxideTypography.ui,
+                            fontSize: simple ? 15 : 10,
+                            fontWeight: FontWeight.w600,
+                            color: OxideColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -3091,7 +3575,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
       button: true,
       selected: _selecting ? selected : isActive,
       label:
-          '${_selecting ? 'Select tab' : 'Open tab'}: ${tab.title.isEmpty ? tab.displayHost : tab.title}${isActive ? ', current tab' : ''}',
+          '${_selecting ? 'Select tab' : 'Open tab'}: ${tab.title.isEmpty ? tab.displayHost : tab.title}${isActive ? ', current tab' : ''}${tab.isSleeping ? ', ${'Sleeping — tap to reload'.tr}' : ''}',
       customSemanticsActions: tab.kind == TabKind.standard && !_selecting
           ? <CustomSemanticsAction, VoidCallback>{
               CustomSemanticsAction(label: 'Move to group'.tr): () =>
@@ -3241,7 +3725,11 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
               key: _fireKey,
               child: _dockIcon(
                 label: 'Burn'.tr,
-                iconWidget: OxideIcon('burn_flame', size: 21),
+                iconWidget: OxideIcon(
+                  'burn_flame',
+                  size: 21,
+                  color: OxideColors.accentPrimary,
+                ),
                 onTap: () => EmberWipe.playFromKey(_fireKey, () {
                   widget.onClose();
                   widget.onBurn();
@@ -3538,6 +4026,567 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                     size: 21,
                   ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Separate Inactive items page, Chrome-style: back + "(n) inactive
+/// items" + overflow, a dismissible info card (duplicate/unused
+/// rule, settings link), then tab groups as coloured cards and
+/// single tabs as cards in a two-column grid, and a full-width
+/// Close all pinned at the bottom. Tapping a card opens its first
+/// tab; the card's X closes just that group/tab.
+class _InactiveItemsScreen extends ConsumerStatefulWidget {
+  final VoidCallback onCloseGrid;
+  final VoidCallback onOpenSettings;
+  final void Function(List<TabModel> items) onCloseAllItems;
+
+  const _InactiveItemsScreen({
+    required this.onCloseGrid,
+    required this.onOpenSettings,
+    required this.onCloseAllItems,
+  });
+
+  @override
+  ConsumerState<_InactiveItemsScreen> createState() =>
+      _InactiveItemsScreenState();
+}
+
+class _InactiveItemsScreenState extends ConsumerState<_InactiveItemsScreen> {
+  bool _infoDismissed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final browser = ref.watch(browserProvider);
+    final settings = ref.watch(settingsProvider);
+    final threshold = inactiveThresholdFor(settings.inactiveTabsAfter);
+    final duplicates = duplicateTabs(
+      browser.tabs,
+      kind: TabKind.standard,
+      activeSpaceId: browser.activeSpaceId,
+    );
+    final inactive = browser.inactiveTabsFor(threshold);
+    final duplicateIds = duplicates.map((t) => t.id).toSet();
+    final byId = <String, TabModel>{
+      for (final t in [...duplicates, ...inactive]) t.id: t,
+    };
+    final items = byId.values.toList();
+    final now = DateTime.now();
+
+    // Group buckets first (Chrome shows groups as their own cards),
+    // then single tabs, oldest-unused first within each kind.
+    final groupsById = {for (final g in browser.groups) g.id: g};
+    final buckets = <String, List<TabModel>>{};
+    final singles = <TabModel>[];
+    for (final tab in items) {
+      final gid = tab.groupId;
+      if (gid != null && groupsById.containsKey(gid)) {
+        buckets.putIfAbsent(gid, () => []).add(tab);
+      } else {
+        singles.add(tab);
+      }
+    }
+    int age(TabModel t) => unusedDays(t, now);
+    final groupBuckets = buckets.entries.toList()
+      ..sort((a, b) {
+        final am = a.value.map(age).fold(0, (m, d) => d > m ? d : m);
+        final bm = b.value.map(age).fold(0, (m, d) => d > m ? d : m);
+        return bm.compareTo(am);
+      });
+    singles.sort((a, b) => age(b).compareTo(age(a)));
+
+    void openTab(TabModel tab) {
+      HapticFeedback.selectionClick();
+      ref.read(browserProvider.notifier).selectTab(tab.id);
+      Navigator.of(context).pop();
+      widget.onCloseGrid();
+    }
+
+    void closeTabs(List<TabModel> tabs) {
+      HapticFeedback.selectionClick();
+      final notifier = ref.read(browserProvider.notifier);
+      for (final tab in tabs) {
+        notifier.closeTab(tab.id);
+      }
+    }
+
+    final days = threshold?.inDays ?? kInactiveTabThreshold.inDays;
+    return Scaffold(
+      backgroundColor: OxideColors.bgCanvas,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Back'.tr,
+                    icon: OxideIcon(
+                      'back',
+                      size: 24,
+                      color: OxideColors.textPrimary,
+                    ),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  Expanded(
+                    child: Text(
+                      '${items.length} ${'Inactive items'.tr.toLowerCase()}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: OxideTypography.ui,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w600,
+                        color: OxideColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  PopupMenuButton<String>(
+                    tooltip: 'More'.tr,
+                    color: OxideColors.surfaceMenu,
+                    icon: OxideIcon(
+                      'more_vert',
+                      size: 24,
+                      color: OxideColors.textPrimary,
+                    ),
+                    onSelected: (value) {
+                      if (value == 'duplicates') {
+                        closeTabs(duplicates);
+                      } else if (value == 'settings') {
+                        Navigator.of(context).pop();
+                        widget.onOpenSettings();
+                      }
+                    },
+                    itemBuilder: (_) => [
+                      if (duplicates.isNotEmpty)
+                        PopupMenuItem(
+                          value: 'duplicates',
+                          child: Text(
+                            'Close duplicates'.tr,
+                            style: TextStyle(color: OxideColors.textPrimary),
+                          ),
+                        ),
+                      PopupMenuItem(
+                        value: 'settings',
+                        child: Text(
+                          'Settings'.tr,
+                          style: TextStyle(color: OxideColors.textPrimary),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                children: [
+                  if (!_infoDismissed) ...[
+                    OxideGlassBox(
+                      radius: 24,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 16, 8, 16),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: OxideIcon(
+                                'copy',
+                                size: 28,
+                                color: OxideColors.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Text.rich(
+                                TextSpan(
+                                  style: TextStyle(
+                                    fontFamily: OxideTypography.ui,
+                                    fontSize: 16,
+                                    height: 1.35,
+                                    color: OxideColors.textPrimary,
+                                  ),
+                                  children: [
+                                    TextSpan(
+                                      text:
+                                          '${'Duplicate tabs and groups or those unused for {0} days are moved here.'.trf([days])}'
+                                          '${settings.autoCloseTabs == AutoCloseTabs.after90Days ? ' ${'Inactive tabs close automatically after 3 months.'.tr}' : ''} '
+                                          '${'You can change this anytime in '.tr}',
+                                    ),
+                                    WidgetSpan(
+                                      alignment: PlaceholderAlignment.baseline,
+                                      baseline: TextBaseline.alphabetic,
+                                      child: GestureDetector(
+                                        onTap: () {
+                                          Navigator.of(context).pop();
+                                          widget.onOpenSettings();
+                                        },
+                                        child: Text(
+                                          'Settings'.tr.toLowerCase(),
+                                          style: TextStyle(
+                                            fontFamily: OxideTypography.ui,
+                                            fontSize: 16,
+                                            height: 1.35,
+                                            color: OxideColors.accentPrimary,
+                                            decoration:
+                                                TextDecoration.underline,
+                                            decorationColor:
+                                                OxideColors.accentPrimary,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const TextSpan(text: '.'),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Close'.tr,
+                              icon: OxideIcon(
+                                'close',
+                                size: 22,
+                                color: OxideColors.textPrimary,
+                              ),
+                              onPressed: () =>
+                                  setState(() => _infoDismissed = true),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  if (items.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 48),
+                      child: Text(
+                        'Nothing inactive or duplicated. All tidy.'.tr,
+                        textAlign: TextAlign.center,
+                        style: OxideTypography.body,
+                      ),
+                    )
+                  else
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: groupBuckets.length + singles.length,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            mainAxisSpacing: 12,
+                            crossAxisSpacing: 12,
+                            childAspectRatio: 0.92,
+                          ),
+                      itemBuilder: (context, index) {
+                        if (index < groupBuckets.length) {
+                          final entry = groupBuckets[index];
+                          final group = groupsById[entry.key]!;
+                          return _inactiveCard(
+                            tabs: entry.value,
+                            title: '${entry.value.length} tabs',
+                            dotColor: group.color,
+                            cardColor: group.color.withValues(alpha: 0.30),
+                            duplicateIds: duplicateIds,
+                            now: now,
+                            onOpen: () => openTab(entry.value.first),
+                            onClose: () => closeTabs(entry.value),
+                          );
+                        }
+                        final tab = singles[index - groupBuckets.length];
+                        return _inactiveCard(
+                          tabs: [tab],
+                          title: tab.displayHost,
+                          dotColor: null,
+                          cardColor: OxideColors.surfaceCard,
+                          duplicateIds: duplicateIds,
+                          now: now,
+                          onOpen: () => openTab(tab),
+                          onClose: () => closeTabs([tab]),
+                        );
+                      },
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: SizedBox(
+                width: double.infinity,
+                height: 56,
+                child: FilledButton(
+                  key: const ValueKey('inactive-close-all'),
+                  onPressed: items.isEmpty
+                      ? null
+                      : () => widget.onCloseAllItems(items),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: OxideColors.accentPrimary,
+                    foregroundColor: OxideColors.onAccent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(28),
+                    ),
+                  ),
+                  child: Text(
+                    'Close all'.tr,
+                    style: const TextStyle(
+                      fontFamily: OxideTypography.ui,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// One Chrome-style card: colour dot + title + X header, then a
+  /// 2x2 cached-thumbnail previews of the group's tabs (3 + "+N"
+  /// past four), or one large preview for a single tab.
+  Widget _inactiveCard({
+    required List<TabModel> tabs,
+    required String title,
+    required Color? dotColor,
+    required Color cardColor,
+    required Set<String> duplicateIds,
+    required DateTime now,
+    required VoidCallback onOpen,
+    required VoidCallback onClose,
+  }) {
+    // Cached website preview, Chrome-style: the tab's cached
+    // thumbnail fills the tile, with the site's cached favicon and
+    // title over a bottom scrim. No thumbnail yet (e.g. after a
+    // restart — previews are memory-only) falls back to the tab's
+    // gradient with its favicon large in the middle, never a globe
+    // when a cached favicon exists.
+    Widget preview(TabModel tab, {bool compact = false}) {
+      final subtitle = duplicateIds.contains(tab.id)
+          ? '1 duplicate tab'.tr
+          : 'Not used for {0} days'.trf([unusedDays(tab, now)]);
+      final pad = compact ? 7.0 : 10.0;
+      Widget placeholder() => Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [tab.thumbColorA, tab.thumbColorB],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        alignment: Alignment.center,
+        padding: EdgeInsets.only(bottom: compact ? 22 : 34),
+        child: TabIcon(
+          tab: tab,
+          size: compact ? 26 : 40,
+          color: OxideColors.textSecondary,
+        ),
+      );
+      Widget faviconChip() => Container(
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          color: OxideColors.surfaceElevated.withValues(alpha: 0.92),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: TabIcon(
+          tab: tab,
+          size: compact ? 15 : 19,
+          color: OxideColors.textSecondary,
+        ),
+      );
+      Widget titleText() => Text(
+        tab.title.isEmpty ? tab.displayHost : tab.title,
+        maxLines: compact ? 1 : 2,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontFamily: OxideTypography.ui,
+          fontSize: 11,
+          height: 1.25,
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
+        ),
+      );
+      return ClipRRect(
+        key: ValueKey('inactive-preview-${tab.id}'),
+        borderRadius: BorderRadius.circular(12),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ValueListenableBuilder<int>(
+              valueListenable: ThumbnailStore.revision,
+              builder: (context, _, __) {
+                final bytes = ThumbnailStore.bytesFor(tab.id);
+                if (bytes == null) return placeholder();
+                return Image.memory(
+                  bytes,
+                  key: ValueKey('inactive-thumbnail-${tab.id}'),
+                  fit: BoxFit.cover,
+                  alignment: Alignment.topCenter,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, __, ___) => placeholder(),
+                );
+              },
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: compact ? 58 : 80,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withValues(alpha: 0),
+                      Colors.black.withValues(alpha: 0.82),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: pad,
+              right: pad,
+              bottom: pad,
+              child: compact
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        faviconChip(),
+                        const SizedBox(height: 4),
+                        titleText(),
+                      ],
+                    )
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            faviconChip(),
+                            const SizedBox(width: 6),
+                            Expanded(child: titleText()),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: OxideTypography.ui,
+                            fontSize: 10,
+                            color: Colors.white.withValues(alpha: 0.72),
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final shown = tabs.length > 4 ? tabs.take(3).toList() : tabs;
+    return Material(
+      color: cardColor,
+      borderRadius: BorderRadius.circular(24),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 6, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  if (dotColor != null)
+                    Container(
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        color: dotColor,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.55),
+                          width: 2,
+                        ),
+                      ),
+                    ),
+                  if (dotColor != null) const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: OxideTypography.ui,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                        color: OxideColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Close tab'.tr,
+                    visualDensity: VisualDensity.compact,
+                    icon: OxideIcon(
+                      'close',
+                      size: 20,
+                      color: OxideColors.textPrimary,
+                    ),
+                    onPressed: onClose,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: tabs.length == 1
+                      ? preview(tabs.first)
+                      : GridView.count(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 8,
+                          crossAxisSpacing: 8,
+                          childAspectRatio: 1.18,
+                          physics: const NeverScrollableScrollPhysics(),
+                          children: [
+                            for (final tab in shown)
+                              preview(tab, compact: true),
+                            if (tabs.length > 4)
+                              Container(
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.32),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  '+${tabs.length - 3}',
+                                  style: TextStyle(
+                                    fontFamily: OxideTypography.ui,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w600,
+                                    color: OxideColors.textPrimary,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

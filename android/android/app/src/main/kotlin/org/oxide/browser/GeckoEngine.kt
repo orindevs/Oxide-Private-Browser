@@ -10,6 +10,7 @@ import org.mozilla.geckoview.GeckoRuntimeSettings
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.GeckoView
+import org.mozilla.geckoview.GeckoPreferenceController
 import java.util.UUID
 import android.net.Uri
 import org.mozilla.geckoview.WebRequestError
@@ -76,6 +77,44 @@ object GeckoEngine {
         }
         trrLabel = label
         DebugLog.add("dns", "[dns] trrMode=$label code=$mode uri=${OxideNativeFlags.dnsProviderUri}")
+    }
+
+    /**
+     * Protected media (DRM / Widevine), the legitimate way: GeckoView's EME
+     * uses Android's own MediaDrm Widevine CDM — no bundled CDM, no bypass.
+     * GeckoView 162 already defaults `media.eme.require-app-approval=true`
+     * and `media.mediadrm-widevinecdm.visible=true` (geckoview-prefs.js in
+     * the shipped AAR); pin all three explicitly so a future Gecko default
+     * change cannot silently enable DRM without the per-site prompt, or
+     * silently break it. The prompt itself is PERMISSION_MEDIA_KEY_SYSTEM_ACCESS
+     * -> "drm" in the permission delegate, gated by SitePolicy (default
+     * "Ask first"). Whether a given service then plays is the site's choice.
+     */
+    // GeckoPreferenceController is @ExperimentalGeckoViewApi in GeckoView
+    // 162; the three prefs are stable and pinned defensively (above).
+    private fun applyEmePrefs() {
+        try {
+            GeckoPreferenceController.setGeckoPrefs(
+                listOf(
+                    GeckoPreferenceController.SetGeckoPreference.setBoolPref(
+                        "media.eme.enabled", true, GeckoPreferenceController.PREF_BRANCH_USER,
+                    ),
+                    GeckoPreferenceController.SetGeckoPreference.setBoolPref(
+                        "media.mediadrm-widevinecdm.visible", true,
+                        GeckoPreferenceController.PREF_BRANCH_USER,
+                    ),
+                    GeckoPreferenceController.SetGeckoPreference.setBoolPref(
+                        "media.eme.require-app-approval", true,
+                        GeckoPreferenceController.PREF_BRANCH_USER,
+                    ),
+                ),
+            ).accept(
+                { DebugLog.add("drm", "[drm] eme prefs pinned") },
+                { e -> DebugLog.add("drm", "[drm] eme prefs failed: ${e?.javaClass?.simpleName}") },
+            )
+        } catch (t: Throwable) {
+            DebugLog.add("drm", "[drm] eme prefs failed: ${t.javaClass.simpleName}")
+        }
     }
 
     /** Called when Tor starts or stops: DNS over HTTPS and the bundled uBlock follow Tor. */
@@ -145,6 +184,7 @@ object GeckoEngine {
             // network requests, no prefetch/prerender (see shield extension:
             // network prediction stays off so linked hosts are not leaked).
             it.settings.setFetchPriorityEnabled(true)
+            applyEmePrefs()
             applyLocalNetworkAccess(it)
             applyDns()
             // Anti-fingerprinting at Gecko's standard level. Not Tor Browser level.
@@ -515,7 +555,10 @@ private const val PDF_TIMEOUT_MS = 60_000L
 private const val PAGE_PRINT_MIN_INTERVAL_MS = 10_000L
 
 /** Permissions whose stored per-host 'allow' must not inherit across contexts. */
-private val SENSITIVE_PERMISSION_KEYS = setOf("camera", "mic", "location", "notifications")
+// "drm" is sensitive: Widevine shares a device identifier with the site's
+// licence server, so a stored Allow must not silently carry into a
+// private/Tor/container tab or a non-https origin — ask again there.
+private val SENSITIVE_PERMISSION_KEYS = setOf("camera", "mic", "location", "notifications", "drm")
 
 /**
  * One GeckoView page for one tab. Sends page events to Dart through [onEvent]:
@@ -779,7 +822,7 @@ class GeckoPageView(
         if (normalizeOrigin(expectedOrigin) != normalizeOrigin(currentOrigin)) {
             return mapOf("ok" to false, "reason" to "origin_mismatch")
         }
-        val allowed = setOf("cc-name","cc-number","cc-exp-month","cc-exp-year","cc-exp","cc-csc",
+        val allowed = setOf("cc-name","cc-number","cc-exp-month","cc-exp-year","cc-exp","cc-exp-short","cc-csc",
             "name","given-name","family-name","street-address","address-line1","address-level2",
             "address-level1","postal-code","country","country-name","tel","email")
         val clean = org.json.JSONObject()
@@ -2186,10 +2229,15 @@ class GeckoPageView(
     /**
      * A submitted login from logins.js, forwarded by the background script
      * with the browser-stamped sender URL. The payload json carries the submitting
-     * document's `origin` and the form's `actionOrigin`. All are validated against the page
-     * now shown and this channel's bound origin; any mismatch drops the event, so a navigation
-     * racing the submit cannot attribute the credential to the wrong site. The validated
-     * origin (not the mutable currentUrl) is forwarded as the event url/origin for Dart.
+     * document's `origin` and the form's `actionOrigin`. Attribution is the
+     * sender document: payload origin, action origin and the browser-stamped
+     * sender origin must all agree. The page now shown is deliberately NOT
+     * required to still be on that origin — a successful sign-in navigates
+     * at once, often cross-origin (accounts.example.com -> example.com), and
+     * requiring currentUrl to match dropped exactly those captures. The
+     * validated submitting origin (not the mutable currentUrl) is forwarded
+     * as the event url/origin for Dart, and the credential can only be
+     * filled back on that origin.
      */
     private fun onLoginSubmit(message: org.json.JSONObject) {
         val payloadText = message.optString("json")
@@ -2202,11 +2250,8 @@ class GeckoPageView(
         // logins.js sends origin/actionOrigin inside the json string; tolerate top-level too.
         val payloadOrigin = payload.optString("origin").ifEmpty { message.optString("origin") }
         val actionOrigin = payload.optString("actionOrigin").ifEmpty { message.optString("actionOrigin") }
-        val currentOrigin = originOf(currentUrl)?.trimEnd('/')
         val normalizedPayload = normalizeOrigin(payloadOrigin)
-        if (currentOrigin == null || normalizedPayload == null ||
-            normalizedPayload != normalizeOrigin(currentOrigin)
-        ) {
+        if (normalizedPayload == null) {
             DebugLog.add("login", "submit dropped: origin mismatch", persist = false)
             return
         }
@@ -2214,10 +2259,11 @@ class GeckoPageView(
             DebugLog.add("login", "submit dropped: action origin mismatch", persist = false)
             return
         }
-        // The background stamps the browser-supplied document URL; it must agree
-        // with the payload origin, so a capture cannot claim another site.
+        // The background stamps the browser-supplied document URL; it must be
+        // present and agree with the payload origin, so a capture cannot
+        // claim another site. (Fail closed: the background always stamps it.)
         val senderOrigin = normalizeOrigin(message.optString("senderUrl"))
-        if (senderOrigin != null && senderOrigin != normalizedPayload) {
+        if (senderOrigin == null || senderOrigin != normalizedPayload) {
             DebugLog.add("login", "submit dropped: sender origin mismatch", persist = false)
             return
         }
@@ -2226,13 +2272,13 @@ class GeckoPageView(
             DebugLog.add("login", "submit dropped: channel bound to another origin", persist = false)
             return
         }
-        loginBoundOrigin = currentOrigin
+        loginBoundOrigin = normalizedPayload
         onEvent(
             mapOf(
                 "type" to "loginSubmit",
-                "url" to currentOrigin,
-                "origin" to currentOrigin,
-                "actionOrigin" to actionOrigin.ifEmpty { currentOrigin },
+                "url" to normalizedPayload,
+                "origin" to normalizedPayload,
+                "actionOrigin" to actionOrigin.ifEmpty { normalizedPayload },
                 "json" to payloadText,
             ),
         )
@@ -2328,7 +2374,7 @@ class GeckoPageView(
         // for a default-port https origin (or an .onion / localhost secure
         // context) in a standard, uncontained, default-profile tab; anywhere
         // else the user is asked again. 'block' still blocks everywhere, and
-        // non-sensitive keys (autoplay, drm) keep the stored value.
+        // non-sensitive keys (autoplay) keep the stored value.
         val origin = originOf(requestUrl)?.trimEnd('/') ?: ""
         val requestUri = Uri.parse(requestUrl)
         val scheme = requestUri.scheme?.lowercase()
@@ -2344,7 +2390,16 @@ class GeckoPageView(
             values.any { it == "block" } -> onDone(false)
             values.all { it == "allow" } && storedAllowTrusted -> onDone(true)
             origin.isNotEmpty() && recentlyApproved(origin, keys) -> onDone(true)
-            else -> SitePolicy.prompt(host, keys, promptContext() + ("origin" to origin)) { allow ->
+            else -> SitePolicy.prompt(
+                host,
+                keys,
+                // For DRM, tell Dart whether this phone even has Widevine:
+                // if not, the prompt becomes a plain explanation (no Allow
+                // button that cannot work) instead of the site's own error.
+                promptContext() + ("origin" to origin) +
+                    if ("drm" in keys) mapOf("drmAvailable" to DrmSupport.isAvailable())
+                    else emptyMap(),
+            ) { allow ->
                 if (allow && origin.isNotEmpty()) noteApproval(origin, keys)
                 onDone(allow)
             }
@@ -2929,6 +2984,13 @@ class GeckoSurface(context: Context) : PlatformView {
                 val page = current
                 page == null || !page.pullToRefreshActive() || page.lastScrollY > 0
             }
+            // Deliberate pull only: the default 64dp trigger fires on
+            // an accidental overscroll when a fast scroll-up reaches
+            // the top and the finger keeps moving. 150dp is a clear,
+            // intentional pull (Chrome-like) while still one-handed.
+            val density = context.resources.displayMetrics.density
+            setDistanceToTriggerSync((150 * density).toInt())
+            setProgressViewOffset(false, 0, (72 * density).toInt())
             setOnRefreshListener {
                 val page = current
                 if (page != null && page.pullToRefreshActive() && page.lastScrollY <= 0) {

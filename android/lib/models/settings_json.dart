@@ -37,6 +37,8 @@ extension SettingsStateJson on SettingsState {
     'glassStyle': glassStyle.name,
     'tabLayout': tabLayout.name,
     'autoCloseTabs': autoCloseTabs.name,
+    'inactiveTabsAfter': inactiveTabsAfter.name,
+    'sleepTabsAfter': sleepTabsAfter.name,
     'encryptedDns': encryptedDns,
     'strictDns': strictDns,
     'containerNames': containerNames,
@@ -228,6 +230,11 @@ SettingsState settingsStateFromJson(
     tabLayout: _e(TabLayout.values, m['tabLayout']) ?? base.tabLayout,
     autoCloseTabs:
         _e(AutoCloseTabs.values, m['autoCloseTabs']) ?? base.autoCloseTabs,
+    inactiveTabsAfter:
+        _e(InactiveTabsAfter.values, m['inactiveTabsAfter']) ??
+        base.inactiveTabsAfter,
+    sleepTabsAfter:
+        _e(SleepTabsAfter.values, m['sleepTabsAfter']) ?? base.sleepTabsAfter,
     encryptedDns: _b(m['encryptedDns']) ?? base.encryptedDns,
     strictDns: _b(m['strictDns']) ?? base.strictDns,
     containerNames: _containerNames(m['containerNames']) ?? base.containerNames,

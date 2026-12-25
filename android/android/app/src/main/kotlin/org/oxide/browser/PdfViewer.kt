@@ -4,8 +4,15 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.pdf.LoadParams
+import android.graphics.pdf.component.HighlightAnnotation
+import android.graphics.pdf.component.PdfPagePathObject
 import android.net.Uri
+import android.os.Build
 import android.os.ParcelFileDescriptor
+import androidx.annotation.RequiresApi
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileNotFoundException
@@ -53,7 +60,7 @@ object PdfViewerBridge {
      * or `{ok:false, reason}` with reason one of `not_found`, `permission`,
      * `password`, `too_large`, `invalid`.
      */
-    fun open(context: Context, uriOrPath: String): Map<String, Any?> = synchronized(lock) {
+    fun open(context: Context, uriOrPath: String, password: String? = null): Map<String, Any?> = synchronized(lock) {
         closeLocked()
         val fd = try {
             openDescriptor(context, uriOrPath)
@@ -107,7 +114,11 @@ object PdfViewerBridge {
             }
         }
         val opened = try {
-            PdfRenderer(effectiveFd)
+            if (Build.VERSION.SDK_INT >= 35) {
+                PdfApi35.openWithPassword(effectiveFd, password)
+            } else {
+                PdfRenderer(effectiveFd)
+            }
         } catch (e: SecurityException) {
             // PdfRenderer throws SecurityException("password required") for
             // encrypted documents; there is no API to supply a password.
@@ -115,12 +126,14 @@ object PdfViewerBridge {
             return mapOf(
                 "ok" to false,
                 "reason" to if (e.message?.contains("password", true) == true) "password" else "permission",
+                "canPassword" to (Build.VERSION.SDK_INT >= 35),
             )
         } catch (e: IOException) {
             runCatching { effectiveFd.close() }; tempCopy?.delete(); tempCopy = null
             return mapOf(
                 "ok" to false,
                 "reason" to if (e.message?.contains("password", true) == true) "password" else "invalid",
+                "canPassword" to (Build.VERSION.SDK_INT >= 35),
             )
         } catch (e: Exception) {
             runCatching { effectiveFd.close() }; tempCopy?.delete(); tempCopy = null
@@ -153,6 +166,8 @@ object PdfViewerBridge {
             "token" to token,
             "pageCount" to pageCount,
             "sizes" to sizes,
+            // Android 15+ depth features (search/text/links/annotate).
+            "features" to (Build.VERSION.SDK_INT >= 35),
         )
     }
 
@@ -204,6 +219,92 @@ object PdfViewerBridge {
         }
     }
 
+    private fun currentRenderer(callToken: Long): PdfRenderer? {
+        val current = renderer
+        return if (current == null || callToken != token) null else current
+    }
+
+    /**
+     * Searches every page for [query] (API 35+). Returns
+     * `{ok, matches: [{page, bounds: [[l,t,r,b], ...]}], truncated}`
+     * with bounds in page points, or `{ok:false, reason}` with reason
+     * `stale` / `unsupported` (older Android) / `search_failed`.
+     */
+    fun search(callToken: Long, query: String): Map<String, Any?> = synchronized(lock) {
+        val current = currentRenderer(callToken)
+            ?: return mapOf("ok" to false, "reason" to "stale")
+        if (Build.VERSION.SDK_INT < 35) {
+            return mapOf("ok" to false, "reason" to "unsupported")
+        }
+        if (query.isBlank()) return mapOf("ok" to true, "matches" to emptyList<Any>(), "truncated" to false)
+        try {
+            PdfApi35.search(current, query)
+        } catch (e: Exception) {
+            mapOf("ok" to false, "reason" to "search_failed")
+        }
+    }
+
+    /** Plain text of one page for selection/copy (API 35+). */
+    fun pageText(callToken: Long, page: Int): Map<String, Any?> = synchronized(lock) {
+        val current = currentRenderer(callToken)
+            ?: return mapOf("ok" to false, "reason" to "stale")
+        if (Build.VERSION.SDK_INT < 35) {
+            return mapOf("ok" to false, "reason" to "unsupported")
+        }
+        if (page < 0 || page >= current.pageCount) {
+            return mapOf("ok" to false, "reason" to "bad_page")
+        }
+        try {
+            PdfApi35.pageText(current, page)
+        } catch (e: Exception) {
+            mapOf("ok" to false, "reason" to "text_failed")
+        }
+    }
+
+    /** Web links and internal goto links of one page (API 35+). */
+    fun pageLinks(callToken: Long, page: Int): Map<String, Any?> = synchronized(lock) {
+        val current = currentRenderer(callToken)
+            ?: return mapOf("ok" to false, "reason" to "stale")
+        if (Build.VERSION.SDK_INT < 35) {
+            return mapOf("ok" to false, "reason" to "unsupported")
+        }
+        if (page < 0 || page >= current.pageCount) {
+            return mapOf("ok" to false, "reason" to "bad_page")
+        }
+        try {
+            PdfApi35.pageLinks(current, page)
+        } catch (e: Exception) {
+            mapOf("ok" to false, "reason" to "links_failed")
+        }
+    }
+
+    /**
+     * Applies highlight/draw annotations (normalised 0..1 coordinates
+     * from Dart) and writes the whole document to [destUri] as a copy.
+     * The original file is never touched. A password-protected
+     * document keeps its password on the copy.
+     */
+    fun saveAnnotated(
+        context: Context,
+        callToken: Long,
+        destUri: String,
+        strokes: List<Map<String, Any?>>,
+        highlights: List<Map<String, Any?>>,
+    ): Map<String, Any?> = synchronized(lock) {
+        val current = currentRenderer(callToken)
+            ?: return mapOf("ok" to false, "reason" to "stale")
+        if (Build.VERSION.SDK_INT < 35) {
+            return mapOf("ok" to false, "reason" to "unsupported")
+        }
+        try {
+            PdfApi35.saveAnnotated(context, current, destUri, strokes, highlights)
+        } catch (e: SecurityException) {
+            mapOf("ok" to false, "reason" to "permission")
+        } catch (e: Exception) {
+            mapOf("ok" to false, "reason" to "save_failed")
+        }
+    }
+
     /** Closes the open document, but only when [callToken] is still current. */
     fun close(callToken: Long): Map<String, Any?> = synchronized(lock) {
         if (callToken == token) closeLocked()
@@ -232,5 +333,135 @@ object PdfViewerBridge {
             )
             else -> null
         }
+    }
+}
+
+/**
+ * Android 15 (API 35) PdfRenderer depth APIs, isolated so older
+ * Android never has to resolve these classes. Only called behind a
+ * `SDK_INT >= 35` check in [PdfViewerBridge].
+ */
+@RequiresApi(35)
+private object PdfApi35 {
+
+    private const val MAX_MATCHES = 200
+    private const val MAX_SEARCH_PAGES = 1000
+    private const val MAX_TEXT_CHARS = 200_000
+
+    fun openWithPassword(fd: ParcelFileDescriptor, password: String?): PdfRenderer {
+        val params = LoadParams.Builder().setPassword(password).build()
+        return PdfRenderer(fd, params)
+    }
+
+    private fun bounds(rects: List<RectF>): List<List<Double>> =
+        rects.map { listOf(it.left.toDouble(), it.top.toDouble(), it.right.toDouble(), it.bottom.toDouble()) }
+
+    fun search(renderer: PdfRenderer, query: String): Map<String, Any?> {
+        val matches = ArrayList<Map<String, Any?>>()
+        var truncated = false
+        val pages = minOf(renderer.pageCount, MAX_SEARCH_PAGES)
+        if (renderer.pageCount > MAX_SEARCH_PAGES) truncated = true
+        for (page in 0 until pages) {
+            if (matches.size >= MAX_MATCHES) {
+                truncated = true
+                break
+            }
+            renderer.openPage(page).use { pdfPage ->
+                for (match in pdfPage.searchText(query)) {
+                    if (matches.size >= MAX_MATCHES) {
+                        truncated = true
+                        break
+                    }
+                    matches.add(mapOf("page" to page, "bounds" to bounds(match.bounds)))
+                }
+            }
+        }
+        return mapOf("ok" to true, "matches" to matches, "truncated" to truncated)
+    }
+
+    fun pageText(renderer: PdfRenderer, page: Int): Map<String, Any?> {
+        val text = renderer.openPage(page).use { pdfPage ->
+            pdfPage.textContents.joinToString("\n") { it.text }
+        }
+        val clipped = text.length > MAX_TEXT_CHARS
+        return mapOf(
+            "ok" to true,
+            "text" to if (clipped) text.substring(0, MAX_TEXT_CHARS) else text,
+            "truncated" to clipped,
+        )
+    }
+
+    fun pageLinks(renderer: PdfRenderer, page: Int): Map<String, Any?> {
+        return renderer.openPage(page).use { pdfPage ->
+            val links = pdfPage.linkContents.map {
+                mapOf("uri" to it.uri.toString(), "bounds" to bounds(it.bounds))
+            }
+            val gotos = pdfPage.gotoLinks.map {
+                mapOf("page" to it.destination.pageNumber, "bounds" to bounds(it.bounds))
+            }
+            mapOf("ok" to true, "links" to links, "gotos" to gotos)
+        }
+    }
+
+    fun saveAnnotated(
+        context: Context,
+        renderer: PdfRenderer,
+        destUri: String,
+        strokes: List<Map<String, Any?>>,
+        highlights: List<Map<String, Any?>>,
+    ): Map<String, Any?> {
+        var applied = 0
+        val byPage = sortedSetOf<Int>()
+        for (s in strokes) (s["page"] as? Number)?.toInt()?.let { byPage.add(it) }
+        for (h in highlights) (h["page"] as? Number)?.toInt()?.let { byPage.add(it) }
+        for (page in byPage) {
+            if (page < 0 || page >= renderer.pageCount) continue
+            renderer.openPage(page).use { pdfPage ->
+                val w = pdfPage.width.toFloat()
+                val h = pdfPage.height.toFloat()
+                for (hl in highlights) {
+                    if ((hl["page"] as? Number)?.toInt() != page) continue
+                    val rect = (hl["rect"] as? List<*>) ?: continue
+                    if (rect.size < 4) continue
+                    val v = rect.take(4).map { (it as? Number)?.toFloat() ?: 0f }
+                    val annotation = HighlightAnnotation(
+                        listOf(RectF(v[0] * w, v[1] * h, v[2] * w, v[3] * h))
+                    )
+                    // Translucent amber, matching the app accent family.
+                    annotation.color = Color.argb(90, 245, 165, 36)
+                    runCatching { pdfPage.addPageAnnotation(annotation) }
+                        .onSuccess { applied++ }
+                }
+                for (stroke in strokes) {
+                    if ((stroke["page"] as? Number)?.toInt() != page) continue
+                    val points = (stroke["points"] as? List<*>) ?: continue
+                    val path = Path()
+                    var started = false
+                    for (point in points) {
+                        val pair = point as? List<*> ?: continue
+                        if (pair.size < 2) continue
+                        val x = ((pair[0] as? Number)?.toFloat() ?: continue) * w
+                        val y = ((pair[1] as? Number)?.toFloat() ?: continue) * h
+                        if (!started) {
+                            path.moveTo(x, y)
+                            started = true
+                        } else {
+                            path.lineTo(x, y)
+                        }
+                    }
+                    if (!started) continue
+                    val obj = PdfPagePathObject(path)
+                    obj.strokeColor = Color.rgb(217, 119, 6)
+                    obj.strokeWidth = 2f
+                    obj.renderMode = PdfPagePathObject.RENDER_MODE_STROKE
+                    runCatching { pdfPage.addPageObject(obj) }
+                        .onSuccess { applied++ }
+                }
+            }
+        }
+        val fd = context.contentResolver.openFileDescriptor(Uri.parse(destUri), "w")
+            ?: return mapOf("ok" to false, "reason" to "save_failed")
+        fd.use { renderer.write(it, false) }
+        return mapOf("ok" to true, "applied" to applied)
     }
 }

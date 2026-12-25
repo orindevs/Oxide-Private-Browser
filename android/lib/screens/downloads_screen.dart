@@ -15,6 +15,8 @@ import '../services/data_store.dart';
 import '../services/download_starter.dart';
 import '../services/platform_service.dart';
 import '../services/virustotal.dart';
+import '../models/tab_model.dart';
+import '../state/browser_provider.dart';
 import '../state/settings_provider.dart';
 import '../state/tor_provider.dart';
 import '../theme/oxide_colors.dart';
@@ -517,8 +519,25 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     if (!share && !forceExternal && isPdfFileName(item.fileName)) {
       await Navigator.of(context).push(
         OxidePageRoute(
-          builder: (_) =>
-              PdfViewerScreen(uri: item.savedUri, fileName: item.fileName),
+          builder: (_) => PdfViewerScreen(
+            uri: item.savedUri,
+            fileName: item.fileName,
+            // A tapped PDF link opens in a new tab — Tor for onion
+            // links, standard otherwise; mailto has no tab to open in
+            // and is copy-only in the viewer dialog.
+            onOpenLink: (url) {
+              if (url.toLowerCase().startsWith('mailto:')) return;
+              ref
+                  .read(browserProvider.notifier)
+                  .createTab(
+                    kind: _isOnionSource(url)
+                        ? TabKind.onion
+                        : TabKind.standard,
+                    url: url,
+                  );
+              Navigator.of(context).popUntil((route) => route.isFirst);
+            },
+          ),
         ),
       );
       return;

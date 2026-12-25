@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/batch_b_logic.dart';
 import '../services/platform_service.dart';
+import '../widgets/oxide_glass.dart';
 import '../theme/oxide_colors.dart';
 import '../theme/oxide_motion.dart';
 import '../theme/oxide_typography.dart';
@@ -741,6 +742,7 @@ class _ReaderViewState extends State<ReaderView> {
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
           children: [
+            Center(child: OxideSheetDragHandle(onDismiss: () => Navigator.of(ctx).pop())),
             Text(
               'Listen voice'.tr,
               style: TextStyle(
@@ -1162,6 +1164,7 @@ class _ReaderViewState extends State<ReaderView> {
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
           children: [
+            Center(child: OxideSheetDragHandle(onDismiss: () => Navigator.of(ctx).pop())),
             Text(
               'Article Outline'.tr,
               style: TextStyle(

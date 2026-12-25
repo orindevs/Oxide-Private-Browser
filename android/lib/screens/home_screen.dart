@@ -1041,15 +1041,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: 36,
-                    height: 4,
-                    margin: const EdgeInsets.only(top: 6, bottom: 10),
-                    decoration: BoxDecoration(
-                      color: OxideColors.borderSubtle,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
+                  const SizedBox(height: 20),
                   ListTile(
                     leading: OxideIcon(
                       'edit',
@@ -2163,15 +2155,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: 36,
-                    height: 4,
-                    margin: const EdgeInsets.only(top: 6, bottom: 10),
-                    decoration: BoxDecoration(
-                      color: OxideColors.borderSubtle,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
+                  const SizedBox(height: 20),
                   ListTile(
                     title: Text(
                       d.title,
@@ -2790,7 +2774,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         size: 20,
                         color: TorHomePalette.accentSoft,
                       )
-                    : const OxideIcon('burn_flame', size: 20),
+                    : OxideIcon(
+                        'burn_flame',
+                        size: 20,
+                        color: OxideColors.accentPrimary,
+                      ),
               ),
             ),
             KeyedSubtree(
@@ -3230,16 +3218,7 @@ class _TelemetrySheet extends ConsumerWidget {
             margin: EdgeInsets.zero,
             child: Column(
               children: [
-                const SizedBox(height: 10),
-                Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: OxideColors.borderSubtle,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 28),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Row(

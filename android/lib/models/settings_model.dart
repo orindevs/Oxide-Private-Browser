@@ -281,7 +281,25 @@ enum TabLayout { grid2, compactList, cardStack }
 /// Where a bare new tab (+ button, Home) starts.
 enum NewTabOpens { speedDialHome, blankPage }
 
-enum AutoCloseTabs { never, after1Day, after7Days, after30Days }
+/// Auto-close unused standard tabs. Default is 3 months (Chrome's
+/// inactive-tab behaviour); a saved choice always wins on upgrade.
+enum AutoCloseTabs { never, after1Day, after7Days, after30Days, after90Days }
+
+/// When an unused standard tab moves to the Inactive section.
+/// Default 21 days (Chrome); `never` turns the section off.
+enum InactiveTabsAfter { never, after7Days, after21Days, after30Days }
+
+/// Sleeping tabs: close the native session of an unused standard tab to
+/// free memory; it reloads from its address when opened again. Opt-in:
+/// `never` (the default) keeps every tab loaded. Pinned, Private and
+/// Tor tabs never sleep.
+enum SleepTabsAfter {
+  never,
+  after30Minutes,
+  after1Hour,
+  after6Hours,
+  after24Hours,
+}
 
 /// Containers: up to five named groups of standard tabs, each with its own cookies.
 const int kContainerSlots = 5;
@@ -516,6 +534,8 @@ class SettingsState {
   // Tabs & nav
   final TabLayout tabLayout;
   final AutoCloseTabs autoCloseTabs;
+  final InactiveTabsAfter inactiveTabsAfter;
+  final SleepTabsAfter sleepTabsAfter;
   final bool encryptedDns;
 
   /// Strict DoH mode (TRR_MODE_ONLY): fails closed instead of falling back to system DNS. Off by default.
@@ -782,7 +802,9 @@ class SettingsState {
     this.animationSpeed = AnimationSpeed.full,
     this.glassStyle = GlassStyle.subtle,
     this.tabLayout = TabLayout.grid2,
-    this.autoCloseTabs = AutoCloseTabs.never,
+    this.autoCloseTabs = AutoCloseTabs.after90Days,
+    this.inactiveTabsAfter = InactiveTabsAfter.after21Days,
+    this.sleepTabsAfter = SleepTabsAfter.never,
     this.encryptedDns = true,
     this.strictDns = false,
     this.containerNames = const ['', '', '', '', ''],
@@ -948,6 +970,8 @@ class SettingsState {
     GlassStyle? glassStyle,
     TabLayout? tabLayout,
     AutoCloseTabs? autoCloseTabs,
+    InactiveTabsAfter? inactiveTabsAfter,
+    SleepTabsAfter? sleepTabsAfter,
     bool? encryptedDns,
     bool? strictDns,
     List<String>? containerNames,
@@ -1112,6 +1136,8 @@ class SettingsState {
       glassStyle: glassStyle ?? this.glassStyle,
       tabLayout: tabLayout ?? this.tabLayout,
       autoCloseTabs: autoCloseTabs ?? this.autoCloseTabs,
+      inactiveTabsAfter: inactiveTabsAfter ?? this.inactiveTabsAfter,
+      sleepTabsAfter: sleepTabsAfter ?? this.sleepTabsAfter,
       encryptedDns: encryptedDns ?? this.encryptedDns,
       strictDns: strictDns ?? this.strictDns,
       containerNames: containerNames ?? this.containerNames,

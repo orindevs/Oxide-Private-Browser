@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/oxide_glass.dart';
 import '../widgets/oxide_toast.dart';
 import '../widgets/oxide_progress.dart';
 
@@ -22,6 +23,7 @@ import '../theme/oxide_colors.dart';
 import '../theme/oxide_typography.dart';
 import '../widgets/oxide_icon.dart';
 import '../widgets/add_site_dialog.dart';
+import '../widgets/drm_settings.dart';
 import '../services/data_store.dart';
 import '../services/clear_range.dart';
 import '../services/platform_service.dart';
@@ -208,7 +210,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
     final showAbout = _matches(
       'About Oxide Browser',
-      'Version 1.2.7 build 19 privacy policy open-source private licenses uBlock Origin attribution Google Sans font SIL Open Font License default browser set as default update updates automatic update notifications check for updates google play',
+      'Version 1.2.8 build 20 privacy policy open-source private licenses uBlock Origin attribution Google Sans font SIL Open Font License default browser set as default update updates automatic update notifications check for updates google play',
     );
     final anyTileVisible = [
       showSearchEngine,
@@ -376,7 +378,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           height: 20,
                         ),
                         title: 'About Oxide Browser',
-                        subtitle: 'Version 1.2.7 • Open-source & private',
+                        subtitle: 'Version 1.2.8 • Open-source & private',
                         onTap: () => _push(const _AboutSettings()),
                         visible: showAbout,
                       ),
@@ -747,10 +749,14 @@ class _DataTransferSettings extends ConsumerWidget {
           children: [
             ActionRow(
               title: 'Import from another browser',
-              subtitle: 'Bookmarks and passwords from Brave, Chrome or Firefox',
+              subtitle: 'Bookmarks, history and passwords from Brave, Chrome or Firefox',
               iconName: 'download',
               onTap: () => Navigator.of(context).push(
-                OxidePageRoute(builder: (_) => const ImportWizardScreen()),
+                OxidePageRoute(
+                  builder: (_) => ImportWizardScreen(
+                    onExportEncrypted: () => exportBackup(context, ref),
+                  ),
+                ),
               ),
             ),
             const DividerLine(),
@@ -2101,7 +2107,8 @@ class _PasswordsSettingsState extends ConsumerState<_PasswordsSettings>
     if (r == null) return 'Checking…';
     final provider = r['provider'] as String?;
     if (provider != null) {
-      return 'Active: $provider. Oxide does not fill forms itself.';
+      return 'Active: {0}. The Oxide vault fills logins, cards and addresses itself.'
+          .trf([provider]);
     }
     if (r['enabled'] == true) return 'Enabled. Tap to change the autofill app.';
     return 'None set. Tap to choose Android System, Bitwarden, Proton Pass, KeePassDX or another.';
@@ -2216,11 +2223,11 @@ class _PasswordsSettingsState extends ConsumerState<_PasswordsSettings>
               ),
             ),
             const DividerLine(),
-            StatusRow(
+            ActionRow(
               title: 'Passkeys',
               subtitle: 'Websites can sign you in with passkeys using Android. Your passkeys stay with your chosen provider, never in Oxide sync.',
               iconName: 'key',
-              status: 'System',
+              onTap: () => showPasskeyInfoSheet(context),
             ),
             const DividerLine(),
             ActionRow(
@@ -2294,6 +2301,88 @@ class _PasswordsSettingsState extends ConsumerState<_PasswordsSettings>
           ],
         ),
       ],
+    );
+  }
+}
+
+/// Passkey explainer (Settings > Passwords & Autofill > Passkeys).
+/// Honest about the allowlist limit: some relying parties only accept
+/// passkey ceremonies from browsers they have approved, and no embedder
+/// setting can override that.
+Future<void> showPasskeyInfoSheet(BuildContext context) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: const Color(0x99000000),
+      builder: (_) => const PasskeyInfoSheet(),
+    );
+
+class PasskeyInfoSheet extends StatelessWidget {
+  const PasskeyInfoSheet({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.of(context).padding.bottom;
+    Widget para(String icon, String text) => Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          OxideIcon(icon, size: 18, color: OxideColors.accentPrimary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              text.tr,
+              style: TextStyle(
+                fontFamily: OxideTypography.ui,
+                fontSize: 14,
+                height: 1.45,
+                color: OxideColors.textSecondary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      padding: EdgeInsets.fromLTRB(20, 18, 20, 18 + bottom),
+      decoration: BoxDecoration(
+        color: OxideColors.surfaceElevated,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: OxideColors.borderSubtle),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: OxideSheetDragHandle(
+              onDismiss: () => Navigator.of(context).pop(),
+            ),
+          ),
+          Row(
+            children: [
+              OxideIcon('key', size: 20, color: OxideColors.accentPrimary),
+              const SizedBox(width: 10),
+              Text('Passkeys'.tr, style: OxideTypography.screenHeader),
+            ],
+          ),
+          para(
+            'shield_check',
+            'Passkeys are handled by Android and your chosen provider (for example Google Password Manager or another passkey app). Oxide never sees or stores your passkeys, and they are never in Oxide sync.',
+          ),
+          para(
+            'fingerprint',
+            'When a website offers a passkey, Android shows the system prompt. Approve it with your fingerprint, face or PIN to sign in or create one.',
+          ),
+          para(
+            'info',
+            'Some websites only allow passkeys in browsers they have approved. If a site says passkeys are not supported here, Oxide cannot override that list — sign in with your password instead, or create the passkey in an approved browser.',
+          ),
+        ],
+      ),
     );
   }
 }
@@ -2602,6 +2691,11 @@ class _AppearanceSettings extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Center(
+                  child: OxideSheetDragHandle(
+                    onDismiss: () => Navigator.of(sheetContext).pop(),
+                  ),
+                ),
                 Text('App language'.tr, style: OxideTypography.screenHeader),
                 const SizedBox(height: 10),
                 for (final lang in AppLanguage.values)
@@ -2709,6 +2803,20 @@ class TabsNavSettings extends ConsumerWidget {
             ),
             const DividerLine(),
             ActionRow(
+              iconName: 'clock',
+              title: 'Move Unused Tabs to Inactive',
+              subtitle: _inactiveLabel(s.inactiveTabsAfter),
+              onTap: () => pickEnumOption<InactiveTabsAfter>(
+                context,
+                'Move Unused Tabs to Inactive',
+                InactiveTabsAfter.values,
+                s.inactiveTabsAfter,
+                _inactiveLabel,
+                n.setInactiveTabsAfter,
+              ),
+            ),
+            const DividerLine(),
+            ActionRow(
               iconName: 'timer',
               title: 'Auto-Close Inactive Tabs',
               subtitle: _autoCloseLabel(s.autoCloseTabs),
@@ -2719,6 +2827,20 @@ class TabsNavSettings extends ConsumerWidget {
                 s.autoCloseTabs,
                 _autoCloseLabel,
                 n.setAutoCloseTabs,
+              ),
+            ),
+            const DividerLine(),
+            ActionRow(
+              iconName: 'moon',
+              title: 'Sleep Unused Tabs',
+              subtitle: _sleepLabel(s.sleepTabsAfter),
+              onTap: () => pickEnumOption<SleepTabsAfter>(
+                context,
+                'Sleep Unused Tabs',
+                SleepTabsAfter.values,
+                s.sleepTabsAfter,
+                _sleepLabel,
+                n.setSleepTabsAfter,
               ),
             ),
             const DividerLine(),
@@ -2836,15 +2958,34 @@ class TabsNavSettings extends ConsumerWidget {
   static String _autoCloseLabel(AutoCloseTabs v) {
     switch (v) {
       case AutoCloseTabs.never:
-        return 'Never (Default)';
+        return 'Never';
       case AutoCloseTabs.after1Day:
         return '1 Day';
       case AutoCloseTabs.after7Days:
         return '7 Days';
       case AutoCloseTabs.after30Days:
         return '30 Days';
+      case AutoCloseTabs.after90Days:
+        return '3 Months (Default)';
     }
   }
+
+  // Sleeping frees the tab's memory; it reloads when opened again.
+  // Pinned, Private and Tor tabs never sleep (see canSleepTab).
+  static String _sleepLabel(SleepTabsAfter v) => switch (v) {
+    SleepTabsAfter.never => 'Off (Default) — unused tabs stay loaded',
+    SleepTabsAfter.after30Minutes => 'After 30 Minutes — reloads when opened',
+    SleepTabsAfter.after1Hour => 'After 1 Hour — reloads when opened',
+    SleepTabsAfter.after6Hours => 'After 6 Hours — reloads when opened',
+    SleepTabsAfter.after24Hours => 'After 24 Hours — reloads when opened',
+  };
+
+  static String _inactiveLabel(InactiveTabsAfter v) => switch (v) {
+    InactiveTabsAfter.never => 'Never',
+    InactiveTabsAfter.after7Days => 'After 7 Days',
+    InactiveTabsAfter.after21Days => 'After 21 Days (Default)',
+    InactiveTabsAfter.after30Days => 'After 30 Days',
+  };
 
   static String _newTabLabel(NewTabOpens v) => switch (v) {
     NewTabOpens.speedDialHome => 'Speed Dial Home (Default)',
@@ -5797,18 +5938,9 @@ class _SiteSettings extends ConsumerWidget {
               onChanged: n.setBackgroundPlay,
             ),
             const DividerLine(),
-            ActionRow(
-              title: 'Protected Content (DRM / Widevine)',
-              subtitle: s.siteDrm,
-              iconName: 'shield_check',
-              onTap: () => pickOption(
-                context,
-                'Protected Content (DRM)',
-                ['Ask first', 'Blocked', 'Allowed'],
-                s.siteDrm,
-                n.setSiteDrm,
-              ),
-            ),
+            // Real Widevine state in the subtitle; sheet has the choice
+            // (Ask first / Blocked / Allowed) and the honest limits.
+            const DrmSettingsRow(),
             const DividerLine(),
             ActionRow(
               title: 'Desktop Site (Default)',
@@ -6352,7 +6484,7 @@ class _AboutSettingsState extends ConsumerState<_AboutSettings> {
               const SizedBox(height: 12),
               Text('Oxide Browser'.tr, style: OxideTypography.brandTitle),
               const SizedBox(height: 8),
-              const _VersionBadge(label: 'v1.2.7 · Build 19'),
+              const _VersionBadge(label: 'v1.2.8 · Build 20'),
             ],
           ),
         ),
@@ -7086,6 +7218,11 @@ List<_IndexEntry> _settingsIndex() => [
   ),
   _IndexEntry(
     'Privacy & Security',
+    'Domain registration lookup (RDAP)',
+    () => const _PrivacySecuritySettings(),
+  ),
+  _IndexEntry(
+    'Privacy & Security',
     'Fake location & device identity',
     () => const _PrivacySecuritySettings(),
   ),
@@ -7237,11 +7374,6 @@ List<_IndexEntry> _settingsIndex() => [
   _IndexEntry('Site settings', 'Block Pop-ups', () => const _SiteSettings()),
   _IndexEntry('Site settings', 'Autoplay Media', () => const _SiteSettings()),
   _IndexEntry('Site settings', 'Background Play', () => const _SiteSettings()),
-  _IndexEntry(
-    'Site settings',
-    'Protected Content (DRM / Widevine)',
-    () => const _SiteSettings(),
-  ),
   _IndexEntry(
     'Site settings',
     'Desktop Site (Default)',

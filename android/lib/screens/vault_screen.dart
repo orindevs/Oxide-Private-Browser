@@ -287,6 +287,8 @@ class _VaultScreenState extends State<VaultScreen> {
                 '${report.pwnedCount == 1 ? 'it' : 'them'}',
           if (report.reusedCount > 0)
             '${report.reusedCount} reusing a password',
+          if (report.weakCount > 0)
+            '${report.weakCount} weak (short or one character type)',
           if (report.clearCount > 0)
             '${report.clearCount} not found in breaches',
           if (report.failedCount > 0)
@@ -307,12 +309,13 @@ class _VaultScreenState extends State<VaultScreen> {
     final r = _health[e.id];
     if (r == null) return null;
     final reuse = r.isReused ? ' · reused on ${r.reuseCount} logins' : '';
+    final weak = r.isWeak ? ' · weak password' : '';
     return switch (r.status) {
       PasswordHealthStatus.pwned =>
         'Found in breaches ${r.breachCount} '
-            '${r.breachCount == 1 ? 'time' : 'times'} — change it$reuse',
-      PasswordHealthStatus.clear => 'Not found in breaches$reuse',
-      PasswordHealthStatus.failed => 'Could not be checked$reuse',
+            '${r.breachCount == 1 ? 'time' : 'times'} — change it$reuse$weak',
+      PasswordHealthStatus.clear => 'Not found in breaches$reuse$weak',
+      PasswordHealthStatus.failed => 'Could not be checked$reuse$weak',
       PasswordHealthStatus.skipped => 'No password saved',
     };
   }
@@ -1074,7 +1077,9 @@ class _VaultScreenState extends State<VaultScreen> {
                 fontFamily: OxideTypography.ui,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: _health[e.id]?.status == PasswordHealthStatus.pwned
+                color:
+                    _health[e.id]?.status == PasswordHealthStatus.pwned ||
+                        (_health[e.id]?.isWeak ?? false)
                     ? OxideColors.statusBurn
                     : OxideColors.textSecondary,
               ),

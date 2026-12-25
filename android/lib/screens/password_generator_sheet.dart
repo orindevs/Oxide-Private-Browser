@@ -7,6 +7,7 @@ import '../services/clipboard_wiper.dart';
 import '../services/password_generator.dart';
 import '../services/pwned_passwords.dart';
 import '../state/tor_provider.dart';
+import '../widgets/oxide_glass.dart';
 import '../theme/oxide_colors.dart';
 import '../theme/oxide_typography.dart';
 import '../widgets/oxide_icon.dart';
@@ -126,6 +127,7 @@ class _PasswordGeneratorSheetState extends State<_PasswordGeneratorSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Center(child: OxideSheetDragHandle(onDismiss: () => Navigator.of(context).pop())),
             Row(
               children: [
                 Expanded(

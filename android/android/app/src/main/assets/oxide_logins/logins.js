@@ -65,10 +65,21 @@
   // F-bab8364b86): capture is refused if script swapped the credential
   // after the user typed it, even if the submit itself looks trusted.
   var trustedValues = typeof WeakMap !== "undefined" ? new WeakMap() : null;
+  // Last user name typed on this document, for multi-step sign-ins that
+  // ask for the user name first and swap in the password step without a
+  // navigation (the user-name field is gone by submit time). In memory
+  // only, this document only; never stored or sent anywhere else.
+  var lastUsername = "";
   document.addEventListener("input", function (ev) {
     if (ev.isTrusted && edited && ev.target && ev.target.tagName === "INPUT") {
       edited.add(ev.target);
       if (trustedValues) trustedValues.set(ev.target, ev.target.value);
+      var ac = (ev.target.getAttribute("autocomplete") || "").toLowerCase();
+      var type = (ev.target.getAttribute("type") || "").toLowerCase();
+      if ((ac === "username" || ac === "email" || type === "email") &&
+          ev.target.value) {
+        lastUsername = ev.target.value;
+      }
     }
   }, true);
 
@@ -197,6 +208,78 @@
   }
 
 
+  // Field token for profile fill: the standard autocomplete token when
+  // the page declares one, else a conservative guess from name/id/label
+  // text (many checkout forms declare nothing). Guessed fields are only
+  // filled while empty, so a wrong guess never overwrites typed text.
+  function inferToken(el) {
+    var hay = ((el.getAttribute("name") || "") + " " +
+      (el.getAttribute("id") || "") + " " +
+      (el.getAttribute("placeholder") || "") + " " +
+      (el.getAttribute("aria-label") || "")).toLowerCase()
+      .replace(/[^a-z0-9]/g, "");
+    if (!hay) return "";
+    var rules = [
+      ["cc-number", /cardnumber|ccnumber|creditcardnumber|cardnum|pan$/],
+      ["cc-csc", /cvc|cvv|securitycode|cardcode|ccsc/],
+      ["cc-exp-month", /expmonth|expirymonth|expirationmonth|ccmonth/],
+      ["cc-exp-year", /expyear|expiryyear|expirationyear|ccyear/],
+      ["cc-exp", /expdate|expirydate|expirationdate|ccexp|validthru|expiry|expiration/],
+      ["cc-name", /nameoncard|cardholder|ccname/],
+      ["postal-code", /postalcode|zipcode|postcode|zip$|postal/],
+      ["street-address", /streetaddress|addressline1|address1|street/],
+      ["address-level2", /city|town/],
+      ["address-level1", /state|province|region|county/],
+      ["country-name", /country/],
+      ["tel", /phonenumber|mobile|telephone|phone|tel$/],
+      ["email", /email/],
+      ["given-name", /firstname|givenname|fname/],
+      ["family-name", /lastname|familyname|surname|lname/],
+      ["name", /fullname|yourname/]
+    ];
+    for (var i = 0; i < rules.length; i++) {
+      if (rules[i][1].test(hay)) return rules[i][0];
+    }
+    return "";
+  }
+
+  function setSelect(el, v) {
+    var want = String(v).toLowerCase();
+    var opts = el.options || [];
+    for (var i = 0; i < opts.length; i++) {
+      var value = String(opts[i].value || "").toLowerCase();
+      var text = String(opts[i].text || "").trim().toLowerCase();
+      // Month/year selects: accept 3 / 03 / March-ish starts, 2030 / 30.
+      var numeric = /^\d+$/.test(want) &&
+        (value === want || value === String(parseInt(want, 10)) ||
+         text === want || text === String(parseInt(want, 10)) ||
+         (want.length === 4 && (value === want.slice(2) || text === want.slice(2))));
+      if (value === want || text === want || numeric) {
+        el.selectedIndex = i;
+        if (filledByOxide) filledByOxide.add(el);
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function profileValue(el, token, fields) {
+    if (token === "cc-exp") {
+      // MM/YY fields (short maxlength or a YY placeholder) get the short
+      // form; everything else gets MM/YYYY.
+      var hint = ((el.getAttribute("placeholder") || "") + " " +
+        (el.getAttribute("aria-label") || "")).toLowerCase();
+      var max = el.getAttribute("maxlength");
+      if (fields["cc-exp-short"] &&
+          ((max && Number(max) <= 5) || /yy(?!yy)/.test(hint))) {
+        return fields["cc-exp-short"];
+      }
+    }
+    return fields[token];
+  }
+
   function fillProfile(fields) {
     if (!fillAllowedHere()) return false;
     var filled = 0;
@@ -204,10 +287,26 @@
     for (var i = 0; i < inputs.length; i++) {
       var el = inputs[i];
       if (!shown(el)) continue;
+      var type = (el.getAttribute("type") || "text").toLowerCase();
+      if (type === "password" || type === "hidden" || type === "checkbox" ||
+          type === "radio" || type === "file" || type === "search") continue;
+      var token = "";
+      var declared = false;
       var tokens = autocompleteOf(el).split(/\s+/);
       for (var t = 0; t < tokens.length; t++) {
-        var v = fields[tokens[t]];
-        if (v) { setVal(el, String(v)); filled++; break; }
+        if (fields[tokens[t]]) { token = tokens[t]; declared = true; break; }
+      }
+      if (!token) token = inferToken(el);
+      if (!token) continue;
+      var v = profileValue(el, token, fields);
+      if (!v) continue;
+      // A guessed field that already has text is left alone.
+      if (!declared && el.value) continue;
+      if (el.tagName === "SELECT") {
+        if (setSelect(el, String(v))) filled++;
+      } else {
+        setVal(el, String(v));
+        filled++;
       }
     }
     return filled > 0;
@@ -880,50 +979,121 @@
     }
   }
 
-  document.addEventListener("submit", function (ev) {
+  // One capture path for form submits and JS-driven (SPA) sign-ins.
+  // [scope] is the form, or the document for a formless login (the caller
+  // guarantees a single eligible password field then). Same guards either
+  // way: visible field, typed by the user or filled by Oxide, value not
+  // script-swapped after typing, same-origin form action.
+  var lastCaptureKey = "";
+  var lastCaptureAt = 0;
+  function captureFrom(scope, form) {
     try {
-      if (!ev.isTrusted) return; // script-dispatched submit: never capture
-      var form = ev.target;
-      if (!form || !form.querySelectorAll || !form.isConnected) return;
-      // A credential must not be captured from a form posting cross-origin:
-      // it would be saved under this page while being sent elsewhere.
-      if (!sameOriginForm(form)) return;
-      var inputs = form.querySelectorAll("input");
-      var pw = null;
-      var user = null;
+      if (form && !sameOriginForm(form)) return;
+      var inputs = scope.querySelectorAll("input");
+      var candidates = [];
       for (var i = 0; i < inputs.length; i++) {
         var el = inputs[i];
-        if ((el.getAttribute("type") || "").toLowerCase() === "password") {
-          if (el.value && shown(el) && autocompleteOf(el) !== "one-time-code") { pw = el; break; }
-        } else if (textLike(el) && el.value) {
-          user = el;
+        if ((el.getAttribute("type") || "").toLowerCase() === "password" &&
+            el.value && shown(el) &&
+            autocompleteOf(el) !== "one-time-code") {
+          candidates.push(el);
         }
       }
-      if (!pw) return;
-      // The password must have been typed by the user or filled by Oxide.
-      // A script-created form with preset values (vault poisoning / prompt
-      // spam) has neither, even though its submit event is "trusted".
-      var pwTouched = (edited && edited.has(pw)) || (filledByOxide && filledByOxide.has(pw));
+      if (!candidates.length) return;
+      // Sign-up / change-password forms: save the NEW password, not the
+      // current one. A confirm field that disagrees means a typo: save
+      // nothing rather than a password the site is about to reject.
+      var pw = null;
+      var news = candidates.filter(function (c) {
+        return autocompleteOf(c) === "new-password";
+      });
+      if (news.length) {
+        pw = news[0];
+        for (var n = 1; n < news.length; n++) {
+          if (news[n].value !== pw.value) return;
+        }
+      } else {
+        pw = candidates[0];
+      }
+      var pwTouched = (edited && edited.has(pw)) ||
+        (filledByOxide && filledByOxide.has(pw));
       if (!pwTouched) return;
-      // The captured value must be the one the user typed / Oxide filled,
-      // not a script-swapped replacement (audit F-bab8364b86).
       if (trustedValues && trustedValues.has(pw) &&
           trustedValues.get(pw) !== pw.value) return;
-      if (user && !shown(user)) user = null;
-      if (user && trustedValues && trustedValues.has(user) &&
+      var user = usernameIn(scope, pw);
+      var username = user && user.value ? user.value : lastUsername;
+      if (user && user.value && trustedValues && trustedValues.has(user) &&
           trustedValues.get(user) !== user.value) return;
+      // Click + submit (or Enter + submit) for one sign-in is one prompt.
+      var key = location.origin + "\n" + username + "\n" + pw.value;
+      var now = Date.now();
+      if (key === lastCaptureKey && now - lastCaptureAt < 10000) return;
+      lastCaptureKey = key;
+      lastCaptureAt = now;
+      setTimeout(function () {
+        if (lastCaptureKey === key) lastCaptureKey = "";
+      }, 10000);
       post({
         type: "submit",
         json: JSON.stringify({
-          u: user ? user.value : "",
+          u: username,
           p: pw.value,
           origin: location.origin,
-          actionOrigin: formActionOrigin(form) || location.origin
+          actionOrigin: form
+            ? (formActionOrigin(form) || location.origin)
+            : location.origin
         })
       });
     } catch (e) {
-      // Never break the page's own submit.
+      // Never break the page's own sign-in.
     }
+  }
+
+  document.addEventListener("submit", function (ev) {
+    if (!ev.isTrusted) return; // script-dispatched submit: never capture
+    var form = ev.target;
+    if (!form || !form.querySelectorAll || !form.isConnected) return;
+    captureFrom(form, form);
+  }, true);
+
+  // SPA sign-ins often have no form submit at all: a button click handler
+  // sends the credentials with fetch. Capture on a trusted click of a
+  // sign-in-like button, or Enter in a formless login. A real submit
+  // button is left to the submit event above, so a form the browser
+  // rejects (missing required field) does not prompt.
+  var SIGN_IN_TEXT = /sign\s*in|log\s*in|login|continue|next|submit|create account|sign\s*up|register|change password|update password|save password/i;
+  document.addEventListener("click", function (ev) {
+    if (!ev.isTrusted || !ev.target || !ev.target.closest) return;
+    var btn = ev.target.closest(
+      "button, input[type=submit], input[type=button], [role=button]");
+    if (!btn) return;
+    var type = (btn.getAttribute("type") || "").toLowerCase();
+    if (btn.form && type === "submit") return; // submit event handles it
+    var label = (btn.innerText || btn.value ||
+      btn.getAttribute("aria-label") || "").trim();
+    if (!SIGN_IN_TEXT.test(label)) return;
+    if (btn.form) {
+      captureFrom(btn.form, btn.form);
+    } else {
+      // Formless: only when one eligible password field exists, so the
+      // credential being saved is unambiguous.
+      var pws = document.querySelectorAll("input[type=password]");
+      var eligible = 0;
+      for (var i = 0; i < pws.length; i++) {
+        if (pws[i].value && shown(pws[i]) &&
+            autocompleteOf(pws[i]) !== "one-time-code") eligible++;
+      }
+      if (eligible === 1) captureFrom(document, null);
+    }
+  }, true);
+
+  document.addEventListener("keydown", function (ev) {
+    if (!ev.isTrusted || ev.key !== "Enter") return;
+    var el = ev.target;
+    if (!el || el.tagName !== "INPUT" || el.form) return;
+    var type = (el.getAttribute("type") || "text").toLowerCase();
+    if (type !== "password" && type !== "text" && type !== "email") return;
+    captureFrom(document, null);
   }, true);
   connect();
 })();

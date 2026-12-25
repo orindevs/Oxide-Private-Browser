@@ -238,17 +238,7 @@ class _ContainerEditSheetState extends State<ContainerEditSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 12),
-                  decoration: BoxDecoration(
-                    color: OxideColors.borderSubtle,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
+              const SizedBox(height: 16),
               Text(
                 widget.showPresets
                     ? 'Set up container {0}'.trf([widget.slot + 1])
@@ -506,17 +496,7 @@ class ContainerManageSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 12),
-                decoration: BoxDecoration(
-                  color: OxideColors.borderSubtle,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
+            const SizedBox(height: 16),
             Row(
               children: [
                 ContainerBadge(colorKey: colorKey, iconKey: iconKey, size: 44),

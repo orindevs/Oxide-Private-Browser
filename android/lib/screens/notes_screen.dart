@@ -403,17 +403,7 @@ class _NoteEditorState extends State<_NoteEditor> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    margin: const EdgeInsets.only(top: 2, bottom: 12),
-                    decoration: BoxDecoration(
-                      color: OxideColors.borderSubtle,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
+                const SizedBox(height: 18),
                 Text(
                   note == null ? 'New note'.tr : 'Edit note'.tr,
                   style: OxideTypography.screenHeader.copyWith(fontSize: 18),

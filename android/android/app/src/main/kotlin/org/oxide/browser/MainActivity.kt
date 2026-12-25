@@ -1056,6 +1056,10 @@ class MainActivity : FlutterFragmentActivity() {
                 )
             )
 
+            // Real Widevine state from Android MediaDrm (DrmSupport):
+            // availability, security level, version, HDCP. No identifiers.
+            "getDrmSupport" -> result.success(DrmSupport.probe())
+
             "requestDefaultBrowserRole" -> {
                 if (Build.VERSION.SDK_INT < 29) {
                     result.success(mapOf("ok" to false, "reason" to "requires_api_29"))
@@ -1833,12 +1837,59 @@ class MainActivity : FlutterFragmentActivity() {
             // Rendering runs off the main thread; replies post back to it.
             "pdfOpen" -> {
                 val uri = call.argument<String>("uri")
+                val password = call.argument<String>("password")
                 Thread {
                     val reply = if (uri.isNullOrEmpty()) {
                         mapOf("ok" to false, "reason" to "not_found")
                     } else {
-                        PdfViewerBridge.open(applicationContext, uri)
+                        PdfViewerBridge.open(applicationContext, uri, password)
                     }
+                    main.post { result.success(reply) }
+                }.start()
+            }
+
+            // PDF depth (API 35+ in PdfViewer.kt): search, page text,
+            // links, annotate-and-save-copy. Same worker-thread pattern.
+            "pdfSearch" -> {
+                val token = call.argument<Number>("token")?.toLong() ?: 0L
+                val query = call.argument<String>("query") ?: ""
+                Thread {
+                    val reply = PdfViewerBridge.search(token, query)
+                    main.post { result.success(reply) }
+                }.start()
+            }
+
+            "pdfPageText" -> {
+                val token = call.argument<Number>("token")?.toLong() ?: 0L
+                val page = call.argument<Number>("page")?.toInt() ?: -1
+                Thread {
+                    val reply = PdfViewerBridge.pageText(token, page)
+                    main.post { result.success(reply) }
+                }.start()
+            }
+
+            "pdfPageLinks" -> {
+                val token = call.argument<Number>("token")?.toLong() ?: 0L
+                val page = call.argument<Number>("page")?.toInt() ?: -1
+                Thread {
+                    val reply = PdfViewerBridge.pageLinks(token, page)
+                    main.post { result.success(reply) }
+                }.start()
+            }
+
+            "pdfSaveAnnotated" -> {
+                val token = call.argument<Number>("token")?.toLong() ?: 0L
+                val destUri = call.argument<String>("destUri") ?: ""
+                @Suppress("UNCHECKED_CAST")
+                val strokes = (call.argument<List<*>>("strokes") ?: emptyList<Any>())
+                    .filterIsInstance<Map<String, Any?>>()
+                @Suppress("UNCHECKED_CAST")
+                val highlights = (call.argument<List<*>>("highlights") ?: emptyList<Any>())
+                    .filterIsInstance<Map<String, Any?>>()
+                Thread {
+                    val reply = PdfViewerBridge.saveAnnotated(
+                        applicationContext, token, destUri, strokes, highlights,
+                    )
                     main.post { result.success(reply) }
                 }.start()
             }

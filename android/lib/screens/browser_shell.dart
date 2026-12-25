@@ -1064,7 +1064,8 @@ class _BrowserShellState extends ConsumerState<BrowserShell>
     ref.read(browserProvider.notifier)
       ..burnOnExit = next.burnOnExit
       ..searchBangsEnabled = next.searchBangsEnabled
-      ..autoCloseTabs = next.autoCloseTabs;
+      ..autoCloseTabs = next.autoCloseTabs
+      ..sleepTabsAfter = next.sleepTabsAfter;
     PlatformService.instance.setNativeConfig({
       'torCircuitDirtiness': torDirtinessSeconds(next.torCircuitIdleTimeout),
       'torBridges': effectiveTorBridges(next),
@@ -1713,6 +1714,11 @@ class _BrowserShellState extends ConsumerState<BrowserShell>
 
     ref.listen<SettingsState>(settingsProvider, (prev, next) {
       _pushSettingsToNative(next);
+      // Turning sleeping tabs on (or shortening the timer) applies to
+      // tabs already past the window at once, not a minute later.
+      if (prev?.sleepTabsAfter != next.sleepTabsAfter) {
+        ref.read(browserProvider.notifier).sleepDueTabsNow();
+      }
       // The screenshot block applies at once, not only at the next tab switch.
       if (prev?.blockScreenshotsPrivate != next.blockScreenshotsPrivate) {
         _syncFlagSecure();
