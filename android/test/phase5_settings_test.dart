@@ -300,16 +300,16 @@ void main() {
     final ddg = kSearchEngines.firstWhere(
       (e) => e.id == SearchEngineId.duckduckgo,
     );
-    final brave = kSearchEngines.firstWhere(
-      (e) => e.id == SearchEngineId.brave,
+    final google = kSearchEngines.firstWhere(
+      (e) => e.id == SearchEngineId.google,
     );
 
-    test('DuckDuckGo and Brave have endpoints (15 Dec 2026); an empty query has none', () {
+    test('DuckDuckGo and Google have endpoints; an empty query has none', () {
       expect(SearchSuggestions.supports(ddg), isTrue);
-      expect(SearchSuggestions.supports(brave), isTrue);
+      expect(SearchSuggestions.supports(google), isTrue);
       expect(
-        SearchSuggestions.endpointFor(brave, 'flutter')?.host,
-        'search.brave.com',
+        SearchSuggestions.endpointFor(google, 'flutter')?.host,
+        'suggestqueries.google.com',
       );
       expect(SearchSuggestions.endpointFor(ddg, '   '), isNull);
     });

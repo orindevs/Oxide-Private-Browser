@@ -114,18 +114,18 @@ void main() {
     await _settle(tester, 12);
     expect(find.text('Make it yours'), findsOneWidget);
 
-    await tester.tap(find.text('Brave Search'));
+    await tester.tap(find.text('Startpage'));
     await tester.tap(find.text('Vivid'));
     await _settle(tester, 4);
     s = container.read(settingsProvider);
-    expect(s.defaultEngine, SearchEngineId.brave);
+    expect(s.defaultEngine, SearchEngineId.startpage);
     expect(s.glassStyle, GlassStyle.vivid);
 
     await tester.tap(find.text('Continue'));
     await _settle(tester, 12);
     expect(find.text('STEP 4 OF 4'), findsOneWidget);
     expect(find.text("You're protected."), findsOneWidget);
-    expect(find.text('Search with Brave Search'), findsOneWidget);
+    expect(find.text('Search with Startpage'), findsOneWidget);
     expect(find.text('Strict shield'), findsOneWidget);
     expect(find.text('Oxide Shield built in'), findsOneWidget);
     expect(find.text('Background audio controls'), findsOneWidget);
@@ -161,43 +161,44 @@ void main() {
     expect(s.httpsMode, HttpsMode.balanced);
   });
 
-  testWidgets('uBlock default install never blocks onboarding; finish asks notifications once', (
-    tester,
-  ) async {
-    // Any add-on install call from Dart during onboarding is a failure:
-    // uBlock is default-on, but native installs it in the background after
-    // onboarding/Home, never as a blocking onboarding step.
-    var installCalls = 0;
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('org.oxide.browser/addons'),
-          (call) async {
-            if (call.method == 'installUblock' || call.method == 'install') {
-              installCalls++;
-            }
-            return <String, Object?>{'ok': true};
-          },
-        );
-    final container = await _pump(tester);
-    await tester.tap(find.text('Get Started'));
-    await _settle(tester, 12);
-    await tester.tap(find.text('Continue'));
-    await _settle(tester, 12);
-    await tester.tap(find.text('Continue'));
-    await _settle(tester, 12);
-    expect(find.text("You're protected."), findsOneWidget);
-    expect(find.text('Oxide Shield built in'), findsOneWidget);
-    expect(installCalls, 0);
-    await tester.tap(find.text('Open Home'));
-    await _settle(tester, 14);
-    expect(find.byType(OnboardingScreen), findsNothing);
-    expect(container.read(settingsProvider).hasCompletedOnboarding, isTrue);
-    expect(
-      container.read(settingsProvider).notificationPermissionAsked,
-      isTrue,
-    );
-    expect(installCalls, 0);
-  });
+  testWidgets(
+    'uBlock default install never blocks onboarding; finish asks notifications once',
+    (tester) async {
+      // Any add-on install call from Dart during onboarding is a failure:
+      // uBlock is default-on, but native installs it in the background after
+      // onboarding/Home, never as a blocking onboarding step.
+      var installCalls = 0;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('org.oxide.browser/addons'),
+            (call) async {
+              if (call.method == 'installUblock' || call.method == 'install') {
+                installCalls++;
+              }
+              return <String, Object?>{'ok': true};
+            },
+          );
+      final container = await _pump(tester);
+      await tester.tap(find.text('Get Started'));
+      await _settle(tester, 12);
+      await tester.tap(find.text('Continue'));
+      await _settle(tester, 12);
+      await tester.tap(find.text('Continue'));
+      await _settle(tester, 12);
+      expect(find.text("You're protected."), findsOneWidget);
+      expect(find.text('Oxide Shield built in'), findsOneWidget);
+      expect(installCalls, 0);
+      await tester.tap(find.text('Open Home'));
+      await _settle(tester, 14);
+      expect(find.byType(OnboardingScreen), findsNothing);
+      expect(container.read(settingsProvider).hasCompletedOnboarding, isTrue);
+      expect(
+        container.read(settingsProvider).notificationPermissionAsked,
+        isTrue,
+      );
+      expect(installCalls, 0);
+    },
+  );
 
   testWidgets('TalkBack labels and reduced motion', (tester) async {
     mockAddonInstallsOk();

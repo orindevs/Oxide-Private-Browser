@@ -22,8 +22,6 @@ void main() {
         'ok': true,
         'cert': {'issuedTo': 'example.com', 'issuedBy': 'Test CA', 'coveredDomains': ['example.com']},
       },
-      shieldsOn: true,
-      onToggleShields: (_) {},
     )));
     await tester.pumpAndSettle();
     expect(find.text('example.com'), findsOneWidget);
@@ -33,7 +31,7 @@ void main() {
     expect(find.text('Mixed content: not checked yet for this page.'), findsOneWidget);
     expect(find.text('Camera'), findsOneWidget);
     expect(find.text('Always blocked'), findsOneWidget);
-    expect(find.text('Shields on for this site'), findsOneWidget);
+    expect(find.text('Shields on for this site'), findsNothing); // duplicate removed
   });
 
   testWidgets('an HTTP site says it is not secure and has no certificate', (tester) async {
@@ -43,8 +41,6 @@ void main() {
     await tester.pumpWidget(_host(SiteInfoSheet(
       tab: const TabModel(id: 't', title: 'x', url: 'http://plain.example/', displayHost: 'plain.example'),
       loadCertificate: null,
-      shieldsOn: false,
-      onToggleShields: (_) {},
     )));
     await tester.pumpAndSettle();
     expect(find.textContaining('Not secure. Anyone on the same network'), findsOneWidget);

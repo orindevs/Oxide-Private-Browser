@@ -232,7 +232,7 @@ void main() {
       expect(LoginCapture.siteFromInput('bad<host>.example'), isNull);
     });
 
-    test('matching is by exact host, so a sub-domain is not covered', () {
+    test('a listed site covers its sub-domains too', () {
       expect(
         LoginCapture.isNeverSaved('https://example.com', ['example.com']),
         isTrue,
@@ -243,8 +243,16 @@ void main() {
         reason:
             'a list entry covers its www counterpart (over-blocking is safe)',
       );
+      // Audit X-c7f0b9b70e: a login moving to a sub-domain is still
+      // the site the user listed, so the prompt stays suppressed.
       expect(
         LoginCapture.isNeverSaved('https://login.example.com', ['example.com']),
+        isTrue,
+      );
+      expect(
+        LoginCapture.isNeverSaved('https://example.com.evil.example', [
+          'example.com',
+        ]),
         isFalse,
       );
       expect(

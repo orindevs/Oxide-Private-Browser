@@ -295,4 +295,28 @@ void main() {
       semantics.dispose();
     });
   });
+
+  group('onAccent contrast (25 Dec 2026)', () {
+    tearDown(() => applyAppearance(ThemeModeSetting.oledDark,
+        AccentColorSetting.oxideEmber,
+        systemDark: true));
+    test('white/monochrome accents get dark ink, ember gets white', () {
+      applyAppearance(ThemeModeSetting.oledDark, AccentColorSetting.white,
+          systemDark: true);
+      expect(OxideColors.accentPrimary, const Color(0xFFFFFFFF));
+      expect(OxideColors.onAccent, isNot(OxideColors.white));
+      // Switch thumb must not be white on the white track.
+      final thumb = OxideColors.switchTheme.thumbColor!
+          .resolve({WidgetState.selected});
+      expect(thumb, OxideColors.onAccent);
+      applyAppearance(
+          ThemeModeSetting.oledDark, AccentColorSetting.monochrome,
+          systemDark: true);
+      expect(OxideColors.onAccent, isNot(OxideColors.white));
+      applyAppearance(
+          ThemeModeSetting.oledDark, AccentColorSetting.oxideEmber,
+          systemDark: true);
+      expect(OxideColors.onAccent, OxideColors.white);
+    });
+  });
 }

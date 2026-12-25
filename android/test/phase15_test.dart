@@ -10,7 +10,14 @@ import 'package:oxide_browser/widgets/page_skeleton.dart';
 import 'package:oxide_browser/services/onion_circuit.dart';
 import 'package:oxide_browser/services/platform_service.dart';
 
-Uint8List _png(int n) => Uint8List.fromList(List<int>.filled(n, 7));
+// A minimal PNG header (16x16 IHDR) padded to at least [n] bytes: the
+// store now validates declared dimensions, so filler bytes are refused.
+Uint8List _png(int n) {
+  final bytes = List<int>.filled(n < 24 ? 24 : n, 7);
+  bytes.setRange(0, 8, const [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+  bytes.setRange(16, 24, const [0, 0, 0, 16, 0, 0, 0, 16]);
+  return Uint8List.fromList(bytes);
+}
 
 void main() {
   setUp(() {
@@ -54,7 +61,7 @@ void main() {
     await FaviconStore.put('example.com', _png(12));
     FaviconStore.resetForTest();
     await FaviconStore.load();
-    expect(FaviconStore.forHost('example.com')?.length, 12);
+    expect(FaviconStore.forHost('example.com')?.length, _png(12).length);
   });
 
   testWidgets('15.4 skeleton builds and pulses without errors', (tester) async {

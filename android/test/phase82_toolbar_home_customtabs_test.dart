@@ -282,18 +282,20 @@ void main() {
       expect(src.contains('endsWith(".onion")'), isTrue);
     });
 
-    test('pinned tap carries its URL in extras and opens a standard tab', () {
+    test('pinned tap carries its URL in extras and opens via external policy', () {
       // Regression: tapping a Home-screen shortcut only opened the browser.
       // The pinned intent must carry the address in an extra (launchers may
-      // drop the VIEW data), native must queue it separately from external
-      // links, and Dart must open it in a standard tab on cold and warm
-      // starts (onCreate and onNewIntent both capture).
+      // drop the VIEW data). The extra is spoofable by any app, so native
+      // queues it as a normal external link (2026-12-24 audit) instead of
+      // forcing a standard tab, on cold and warm starts (onCreate and
+      // onNewIntent both capture).
       final main = read(
         'android/app/src/main/kotlin/org/oxide/browser/MainActivity.kt',
       );
       expect(main.contains('putExtra(EXTRA_PINNED_URL, url)'), isTrue);
       expect(main.contains('getStringExtra(EXTRA_PINNED_URL)'), isTrue);
-      expect(main.contains('pendingPinnedUrls'), isTrue);
+      expect(main.contains('enqueuePending(pendingExternalUrls, pinned)'), isTrue);
+      expect(main.contains('enqueuePending(pendingPinnedUrls, pinned)'), isFalse);
       expect(main.contains('"takePinnedShortcut"'), isTrue);
       expect(main.contains('pending_pinned_urls'), isTrue);
       // Both entry points capture: cold start and warm onNewIntent.

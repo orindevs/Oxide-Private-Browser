@@ -1,6 +1,11 @@
 // Behaviour check for the pagescripts.js registration watchdog.
 // Loads each real pagescripts.js into a VM with a mocked browser API. The first registration never
 // settles; the queue must still ack and apply the next script. Run: node tools/pagescripts_watchdog_check.js
+//
+// Sandbox safety: mocks are created inside the context and only primitive
+// JSON strings cross to/from the host, so no host-realm object (whose
+// .constructor reaches the host Function/process) is reachable from the
+// script under test. eval/Function code generation is disabled inside.
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -13,39 +18,50 @@ const FILES = [
 
 function runOne(file) {
   const src = fs.readFileSync(path.join(__dirname, "..", file), "utf8");
-  const acks = [];
-  const registers = [];
-  const unregistered = [];
-  let listener = null;
+  const ctx = vm.createContext(Object.create(null), {
+    codeGeneration: { strings: false, wasm: false },
+  });
+  const run = (code) => vm.runInContext(code, ctx, { timeout: 5000, filename: file });
   // Fake timers: a setTimeout callback runs as soon as the test asks, so the test does not wait 3 s.
-  const timers = [];
-  const ctx = {
-    console,
-    Promise,
-    setTimeout: (fn) => { timers.push(fn); return timers.length; },
-    browser: {
+  run(`
+    globalThis.__acks = [];
+    globalThis.__registers = [];
+    globalThis.__unregistered = [];
+    globalThis.__timers = [];
+    globalThis.__listener = null;
+    globalThis.console = { log() {}, warn() {}, error() {} };
+    globalThis.setTimeout = (fn) => { __timers.push(fn); return __timers.length; };
+    globalThis.clearTimeout = () => {};
+    globalThis.browser = {
       runtime: {
         connectNative: () => ({
-          postMessage: (m) => { if (m && m.type === "registered") acks.push(m); },
-          onMessage: { addListener: (fn) => { listener = fn; } },
+          postMessage: (m) => { if (m && m.type === "registered") __acks.push(m); },
+          onMessage: { addListener: (fn) => { __listener = fn; } },
         }),
       },
       contentScripts: {
         register: (opts) => {
-          const n = registers.length;
-          registers.push(opts.js[0].code);
+          const n = __registers.length;
+          __registers.push(opts.js[0].code);
           if (n === 0) {
             // First registration never settles.
             return new Promise(() => {});
           }
-          return Promise.resolve({ unregister: () => { unregistered.push(n); return Promise.resolve(); } });
+          return Promise.resolve({ unregister: () => { __unregistered.push(n); return Promise.resolve(); } });
         },
       },
+    };
+  `);
+  run(src);
+  return {
+    state: () => JSON.parse(run(
+      "JSON.stringify({acks: __acks, registers: __registers, unregistered: __unregistered})")),
+    deliver: (msg) => {
+      ctx.__oxide_input = JSON.stringify(msg);
+      run("__listener(JSON.parse(__oxide_input))");
     },
+    fireTimers: () => run("while (__timers.length) __timers.shift()();"),
   };
-  vm.createContext(ctx);
-  vm.runInContext(src, ctx, { filename: file });
-  return { ctx, acks, registers, unregistered, deliver: (msg) => listener(msg), timers };
 }
 
 const flush = () => new Promise((r) => setImmediate(r));
@@ -55,29 +71,29 @@ async function check(file) {
   h.deliver({ type: "script", code: "/*rules-1*/" });
   await flush();
   // The watchdog has not fired yet, so nothing is acked for the hung registration.
-  if (h.acks.length !== 0) throw new Error(`${file}: acked before watchdog`);
+  if (h.state().acks.length !== 0) throw new Error(`${file}: acked before watchdog`);
   // Fire the watchdog timer for the hung registration.
-  while (h.timers.length) h.timers.shift()();
+  h.fireTimers();
   await flush();
-  if (h.acks.length !== 1) throw new Error(`${file}: expected 1 ack after watchdog, got ${h.acks.length}`);
-  if (h.acks[0].ok !== false) throw new Error(`${file}: watchdog ack must carry ok:false`);
+  if (h.state().acks.length !== 1) throw new Error(`${file}: expected 1 ack after watchdog, got ${h.state().acks.length}`);
+  if (h.state().acks[0].ok !== false) throw new Error(`${file}: watchdog ack must carry ok:false`);
   // The next update must still be applied (queue not blocked).
   h.deliver({ type: "script", code: "/*rules-2*/" });
   await flush();
-  while (h.timers.length) h.timers.shift()();
+  h.fireTimers();
   await flush();
-  if (h.registers.length !== 2) throw new Error(`${file}: queue blocked, registers=${h.registers.length}`);
+  if (h.state().registers.length !== 2) throw new Error(`${file}: queue blocked, registers=${h.state().registers.length}`);
   // The second registration resolves, so it is acked exactly once more.
-  if (h.acks.length !== 2) throw new Error(`${file}: expected 2 acks, got ${h.acks.length}`);
-  if (h.acks[1].ok !== true) throw new Error(`${file}: successful registration ack must carry ok:true`);
+  if (h.state().acks.length !== 2) throw new Error(`${file}: expected 2 acks, got ${h.state().acks.length}`);
+  if (h.state().acks[1].ok !== true) throw new Error(`${file}: successful registration ack must carry ok:true`);
   // Stale timers must not add a duplicate ack.
-  while (h.timers.length) h.timers.shift()();
+  h.fireTimers();
   await flush();
-  if (h.acks.length !== 2) throw new Error(`${file}: duplicate ack, got ${h.acks.length}`);
+  if (h.state().acks.length !== 2) throw new Error(`${file}: duplicate ack, got ${h.state().acks.length}`);
   // Empty code (rules off) acks and unregisters the previous script.
   h.deliver({ type: "script", code: "" });
   await flush();
-  if (h.acks.length !== 3) throw new Error(`${file}: empty script not acked`);
+  if (h.state().acks.length !== 3) throw new Error(`${file}: empty script not acked`);
   return "ok";
 }
 

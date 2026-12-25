@@ -16,7 +16,7 @@ String _read(String path) => File(path).readAsStringSync();
 void main() {
   test('GeckoSurface.resume re-activates and requests a new surface', () {
     final src = _read('$_kotlin/GeckoEngine.kt');
-    final start = src.indexOf('fun resume(focused: Boolean)');
+    final start = src.indexOf('fun resume(focused: Boolean, force: Boolean = false)');
     expect(start, greaterThan(0));
     final body = src.substring(start, src.indexOf('fun repaint', start));
     expect(body, contains('page.session.setActive(true)'));
@@ -46,7 +46,7 @@ void main() {
     expect(src, contains('if (s.current === page) s.resume(focused = true)'));
     expect(
       src,
-      contains('if (s.current === target) s.resume(focused = !secondary)'),
+      contains('s.resume(focused = !secondary, force = true)'),
     );
     expect(src, contains('secondary.resume(focused = false)'));
     // A live surface with nothing bound still rebinds the active tab.
@@ -66,13 +66,14 @@ void main() {
 
   test('resume recovery is staged and focus-gain rebinds', () {
     final src = _read('$_kotlin/GeckoEngine.kt');
-    final start = src.indexOf('fun resume(focused: Boolean)');
+    final start = src.indexOf('fun resume(focused: Boolean, force: Boolean = false)');
     final body = src.substring(start, src.indexOf('fun repaint', start));
     // Early requestNewSurface can be dropped before the surface exists;
     // stages span the surface-return window, superseded by generation.
     expect(body, contains('longArrayOf(0L, 120L, 350L, 800L)'));
     expect(body, contains('generation != resumeGeneration'));
-    expect(body, contains('now - lastResumeAtMs < 900L'));
+    expect(body, contains('!force && now - lastResumeAtMs < 900L'));
+    expect(body, contains('force: Boolean = false'));
     expect(body, isNot(contains('.reload()')));
     final main = _read('$_kotlin/MainActivity.kt');
     expect(main, contains('onWindowFocusChanged'));
@@ -121,7 +122,7 @@ void main() {
 
   test('native resume probes before tearing the surface down', () {
     final src = _read('$_kotlin/GeckoEngine.kt');
-    final start = src.indexOf('fun resume(focused: Boolean)');
+    final start = src.indexOf('fun resume(focused: Boolean, force: Boolean = false)');
     final body = src.substring(start, src.indexOf('fun repaint', start));
     // Stage 0 re-activates + probes only (standard tabs); a fresh
     // surface is requested later only if no frame came back.
@@ -149,5 +150,16 @@ void main() {
     final shell = _read('lib/screens/browser_shell.dart');
     expect(shell, contains('AppLifecycleState.inactive'));
     expect(shell, contains('maxAge: const Duration(seconds: 5)'));
+  });
+
+  test('share chooser return recovers surface (inactive + explicit)', () {
+    final page = _read('lib/widgets/gecko_page.dart');
+    // Translucent chooser may only send inactive, never paused.
+    expect(page, contains('state == AppLifecycleState.inactive'));
+    final screen = _read('lib/screens/browser_screen.dart');
+    expect(screen, contains('_shareUrlAndRecoverSurface'));
+    expect(screen, contains('GeckoPageChannel.activate(tab.id)'));
+    final bridge = _read('$_kotlin/GeckoPageBridge.kt');
+    expect(bridge, contains('force = true'));
   });
 }

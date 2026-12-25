@@ -21,7 +21,11 @@ CONTAINER_STYLE_DEFAULTS = {
 
 to_lines, from_lines = [], []
 for typ, name in fields:
-    if typ in enum_names and name == "torActivation":
+    if typ == "SearchEngineId":
+        # 25 Dec 2026: Brave Search removed. Saved "brave" migrates to DuckDuckGo.
+        to_lines.append(f"    '{name}': {name}.name,")
+        from_lines.append(f"    {name}: _e({typ}.values, m['{name}']) ?? (m['{name}'] == 'brave' ? {typ}.duckduckgo : null) ?? base.{name},")
+    elif typ in enum_names and name == "torActivation":
         # 15 Dec 2026: "disabled" was removed from Tor Routing Mode. Old saved files map to torTabsOnly.
         to_lines.append(f"    '{name}': {name}.name,")
         from_lines.append(f"    {name}: _e({typ}.values, m['{name}']) ?? (m['{name}'] == 'disabled' ? {typ}.torTabsOnly : null) ?? base.{name},")

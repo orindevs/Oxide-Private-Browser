@@ -100,8 +100,8 @@ void main() {
     });
   });
 
-  test('Brave Search engine exists and GPC default on', () {
-    expect(kSearchEngines.any((e) => e.id == SearchEngineId.brave), isTrue);
+  test('Brave Search is gone and GPC default on', () {
+    expect(kSearchEngines.any((e) => e.name.contains('Brave')), isFalse);
     const s = SettingsState();
     expect(s.globalPrivacyControl, isTrue);
     expect(s.showTopSites, isTrue);

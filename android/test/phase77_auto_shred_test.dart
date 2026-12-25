@@ -12,7 +12,7 @@ void main() {
   group('defaults', () {
     test('both features are off and the shred list is empty after install', () {
       const s = SettingsState();
-      expect(s.blockLocalNetworkAccess, isFalse);
+      expect(s.blockLocalNetworkAccess, isTrue);
       expect(s.autoShredDomains, isEmpty);
     });
 

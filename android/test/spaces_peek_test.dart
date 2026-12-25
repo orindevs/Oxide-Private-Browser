@@ -229,23 +229,38 @@ void main() {
       }
     });
 
-    test('standard gets Open/split/Save/Copy clean', () {
+    test('standard gets the Chrome list, Oxide-mapped', () {
       expect(peekActionsFor(TabKind.standard, url), [
         PeekAction.open,
+        PeekAction.openNewTab,
         PeekAction.openInSplit,
+        PeekAction.openPrivateTab,
+        PeekAction.openTorTab,
+        PeekAction.openContainer,
         PeekAction.save,
         PeekAction.copyClean,
+        PeekAction.downloadLink,
+        PeekAction.shareLink,
       ]);
     });
 
-    test('private and onion never get Save (nothing written to disk)', () {
-      for (final kind in [TabKind.privateTab, TabKind.onion]) {
-        expect(peekActionsFor(kind, url), [
-          PeekAction.open,
-          PeekAction.openInSplit,
-          PeekAction.copyClean,
-        ]);
-      }
+    test('private/onion: no Save, no downgrade rows', () {
+      expect(peekActionsFor(TabKind.privateTab, url), [
+        PeekAction.open,
+        PeekAction.openNewTab,
+        PeekAction.openInSplit,
+        PeekAction.openTorTab,
+        PeekAction.copyClean,
+        PeekAction.shareLink,
+      ]);
+      expect(peekActionsFor(TabKind.onion, url), [
+        PeekAction.open,
+        PeekAction.openNewTab,
+        PeekAction.openInSplit,
+        PeekAction.copyClean,
+        PeekAction.downloadLink,
+        PeekAction.shareLink,
+      ]);
       // An .onion link is not saveable even from a standard tab.
       expect(
         peekActionsFor(TabKind.standard, 'https://abc.onion/'),
@@ -301,18 +316,18 @@ void main() {
                 ),
                 source: TabKind.privateTab,
               ),
-              onAction: (a) => picked = a,
+              onAction: (a, slot) => picked = a,
             ),
           ),
         ),
       );
       expect(find.text('Example A'), findsOneWidget);
-      expect(find.text('example.com'), findsOneWidget);
+      expect(find.text('example.com · Secure'), findsOneWidget);
       expect(find.text('Shields on for this site'), findsOneWidget);
       expect(find.text('Private · stays private'), findsOneWidget);
       expect(find.text('Open in Private'), findsOneWidget);
       expect(find.text('Open in split'), findsOneWidget);
-      expect(find.text('Save'), findsNothing);
+      expect(find.text('Save to Reading List'), findsNothing);
       expect(find.text('Copy clean link'), findsOneWidget);
 
       await tester.tap(find.text('Open in split'));

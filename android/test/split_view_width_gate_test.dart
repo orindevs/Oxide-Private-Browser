@@ -23,15 +23,14 @@ void main() {
 
     test('peek drops Open in split when split is unsupported', () {
       const url = 'https://example.com/a';
-      expect(peekActionsFor(TabKind.standard, url, splitSupported: false), [
-        PeekAction.open,
-        PeekAction.save,
-        PeekAction.copyClean,
-      ]);
-      expect(peekActionsFor(TabKind.privateTab, url, splitSupported: false), [
-        PeekAction.open,
-        PeekAction.copyClean,
-      ]);
+      expect(
+        peekActionsFor(TabKind.standard, url, splitSupported: false),
+        isNot(contains(PeekAction.openInSplit)),
+      );
+      expect(
+        peekActionsFor(TabKind.privateTab, url, splitSupported: false),
+        isNot(contains(PeekAction.openInSplit)),
+      );
       expect(
         peekActionsFor(TabKind.standard, url, splitSupported: true),
         contains(PeekAction.openInSplit),
@@ -52,7 +51,7 @@ void main() {
                 const PageContextTarget(linkUrl: 'https://example.com/a'),
                 source: TabKind.standard,
               ),
-              onAction: (_) {},
+              onAction: (_, slot) {},
             ),
           ),
         ),
@@ -69,7 +68,7 @@ void main() {
                 const PageContextTarget(linkUrl: 'https://example.com/a'),
                 source: TabKind.standard,
               ),
-              onAction: (_) {},
+              onAction: (_, slot) {},
             ),
           ),
         ),

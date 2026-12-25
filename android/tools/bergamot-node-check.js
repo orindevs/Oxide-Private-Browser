@@ -5,7 +5,7 @@
 // Usage: node tools/bergamot-node-check.js <pack-dir> <from> <to> "text" [...]
 // Example (Spanish pack downloaded in Settings, copied off device, or
 // fetched from Mozilla Remote Settings):
-//   node tools/bergamot-node-check.js /tmp/es-en es en "Hola, ¿cómo estás?"
+//   node tools/bergamot-node-check.js "$pack_dir" es en "Hola, ¿cómo estás?"  # $pack_dir: your own private dir, e.g. under $(mktemp -d)
 //
 // NOTE: no "use strict" here and the glue is eval'd in global scope on
 // purpose: the Emscripten glue's exportAsmFunctions relies on sloppy-mode
@@ -18,6 +18,16 @@ const [packDir, from, to, ...texts] = process.argv.slice(2);
 if (!packDir || !from || !to || !texts.length) {
   console.error('usage: node tools/bergamot-node-check.js <pack-dir> <from> <to> "text" [...]');
   process.exit(64);
+}
+// The pack directory feeds a WASM parser: refuse a planted symlink or a
+// directory/file owned by another user (e.g. at a predictable /tmp path).
+{
+  const st = fs.lstatSync(packDir);
+  if (!st.isDirectory() || st.isSymbolicLink() ||
+      (typeof process.getuid === "function" && st.uid !== process.getuid())) {
+    console.error("refusing pack dir that is not an owned real directory:", packDir);
+    process.exit(65);
+  }
 }
 const extDir = path.join(__dirname, "..", "android/app/src/main/assets/oxide_translate");
 const glue = fs.readFileSync(path.join(extDir, "bergamot-translator.js"), "utf8");
@@ -50,7 +60,14 @@ const bergamot = loadBergamot({
     const mem = {};
     for (const [type, name] of Object.entries(packFiles)) {
       if (!name) continue;
-      const buf = fs.readFileSync(path.join(packDir, name));
+      const filePath = path.join(packDir, name);
+      const fst = fs.lstatSync(filePath);
+      if (!fst.isFile() || fst.isSymbolicLink() ||
+          (typeof process.getuid === "function" && fst.uid !== process.getuid())) {
+        console.error("refusing pack file that is not an owned regular file:", filePath);
+        process.exit(65);
+      }
+      const buf = fs.readFileSync(filePath);
       const m = new bergamot.AlignedMemory(buf.byteLength, ALIGNMENTS[type]);
       m.getByteArrayView().set(new Uint8Array(buf));
       mem[type] = m;

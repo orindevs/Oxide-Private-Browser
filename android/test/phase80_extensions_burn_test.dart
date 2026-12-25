@@ -134,7 +134,7 @@ void main() {
         );
         expect(find.text('Add Consent-O-Matic?'), findsOneWidget);
         expect(
-          find.text('by CAVI - Aarhus University · v1.1.4 · Firefox Add-ons'),
+          find.text('by CAVI - Aarhus University · v1.1.4'),
           findsOneWidget,
         );
         expect(find.text('Access your data for all websites'), findsOneWidget);
@@ -384,15 +384,18 @@ void main() {
       expect(manager, contains('oxide-'));
     });
 
-    test('uBlock is default-on in the background, never blocking onboarding', () {
-      expect(onboarding, isNot(contains('_installUblockInBackground')));
-      expect(onboarding, isNot(contains('installUblockFromStore')));
-      expect(onboarding, contains('Oxide Shield built in'));
-      expect(onboarding, contains('uBlock Origin is on by default'));
-      expect(onboarding, isNot(contains('_installSelectedAddons')));
-      expect(onboarding, isNot(contains('Install Extensions')));
-      expect(onboarding, contains("'Open Home'"));
-    });
+    test(
+      'uBlock is default-on in the background, never blocking onboarding',
+      () {
+        expect(onboarding, isNot(contains('_installUblockInBackground')));
+        expect(onboarding, isNot(contains('installUblockFromStore')));
+        expect(onboarding, contains('Oxide Shield built in'));
+        expect(onboarding, contains('uBlock Origin is on by default'));
+        expect(onboarding, isNot(contains('_installSelectedAddons')));
+        expect(onboarding, isNot(contains('Install Extensions')));
+        expect(onboarding, contains("'Open Home'"));
+      },
+    );
 
     test('Burn uses the scoped path, not the full wipe', () {
       expect(burnShell, contains('runBurnScope('));

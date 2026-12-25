@@ -1,6 +1,11 @@
 // 22 Dec 2026: checks the AMO brand content script without a browser (no jsdom in this sandbox).
 // Run: node tools/amo_brand_check.js   Exit 0 when every check passes.
 // Fake nodes implement only what amo_brand.js reads: nodeType, nodeValue, childNodes, getAttribute, setAttribute.
+// NOTE: this check loads only trusted in-repo scripts (it also require()s
+// amo_brand.js directly); the vm contexts below isolate state, they are not
+// a security boundary against the script under test. Never point this at a
+// script from a shared/predictable path — see youtube_prune_check.js for
+// the in-context-mock pattern used for that case.
 "use strict";
 
 const fs = require("fs");
@@ -174,7 +179,8 @@ check("background resolves slug to guid via AMO API, then relays state", async (
       json: () => Promise.resolve({ guid: "uBlock0@raymondhill.net" }),
     });
   };
-  vm.runInNewContext(bgSrc, { browser, URL, Map, setTimeout, clearTimeout, fetch: fetchStub });
+  vm.runInNewContext(bgSrc, { browser, URL, Map, setTimeout, clearTimeout, fetch: fetchStub },
+    { timeout: 5000, codeGeneration: { strings: false, wasm: false } });
   const tab = {
     name: "oxide-amo-brand-tab",
     sender: {
@@ -346,7 +352,8 @@ check("background relay: tabs cannot collide or cross replies, private refused",
       onConnect: { addListener: (fn) => { onConnect = fn; } },
     },
   };
-  vm.runInNewContext(bgSrc, { browser, URL, Map, setTimeout, clearTimeout });
+  vm.runInNewContext(bgSrc, { browser, URL, Map, setTimeout, clearTimeout },
+    { timeout: 5000, codeGeneration: { strings: false, wasm: false } });
   assert.ok(onConnect, "background registered its content-port listener");
 
   const mkPort = (sender) => {
@@ -456,7 +463,7 @@ check("background queues while native port is down, flushes on reconnect", () =>
   };
   vm.runInNewContext(bgSrc, {
     browser, URL, Map, setTimeout: fakeSetTimeout, clearTimeout: fakeClearTimeout,
-  });
+  }, { timeout: 5000, codeGeneration: { strings: false, wasm: false } });
   assert.strictEqual(nativePorts.length, 1, "native connect attempted at startup");
   assert.strictEqual(nativePorts[0].sent[0].type, "hello");
   assert.strictEqual(nativePorts[0].sent[0].diag.connectNative, true);
@@ -520,7 +527,7 @@ check("background relay registers even without connectNative (no silent death)",
     browser, URL, Map,
     setTimeout: (fn, ms) => { const t = { fn, ms, dead: false }; timers.push(t); return t; },
     clearTimeout: (t) => { if (t) t.dead = true; },
-  });
+  }, { timeout: 5000, codeGeneration: { strings: false, wasm: false } });
   assert.ok(onConnect, "content-port listener registered without connectNative");
   const tab = {
     name: "oxide-amo-brand-tab",

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:oxide_browser/models/tab_model.dart';
 import 'package:oxide_browser/services/tor_exit.dart';
 import 'package:oxide_browser/state/tor_provider.dart';
+import 'package:oxide_browser/theme/oxide_colors.dart';
 import 'package:oxide_browser/widgets/shield_popover.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -56,6 +57,13 @@ void main() {
       ProviderScope(
         overrides: [torProvider.overrideWith((ref) => _FakeTor())],
         child: MaterialApp(
+          // Real app switch theme: a bare MaterialApp shows Flutter's
+          // default purple M3 toggle, which Oxide never ships.
+          theme: ThemeData(
+            useMaterial3: true,
+            brightness: Brightness.dark,
+            switchTheme: OxideColors.switchTheme,
+          ),
           home: Scaffold(
             body: ShieldPopover(
               tab: tab,
@@ -91,10 +99,7 @@ void main() {
     expect(find.text('Darken page'), findsNothing);
     // The whole sheet ends well above the 700 px test screen bottom now
     // (it used to fill nearly the full height with both grids stacked).
-    expect(
-      tester.getRect(find.text('Site Settings')).bottom,
-      lessThan(640),
-    );
+    expect(tester.getRect(find.text('Site Settings')).bottom, lessThan(640));
     expect(tester.takeException(), isNull);
 
     // Footer is sticky: fully on screen and tappable without scrolling,
@@ -107,7 +112,7 @@ void main() {
     expect(settingsOpened, isTrue);
   });
 
-  testWidgets('boosts segment and blocked list caps at four', (tester) async {
+  testWidgets('boosts segment and blocked list caps at three', (tester) async {
     await pumpPopover(tester);
     await tester.tap(find.text('Boosts'));
     await tester.pumpAndSettle();
@@ -124,13 +129,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('googleads.g.doubleclick.net'), findsOneWidget);
     expect(find.text('extra-one.example'), findsNothing);
-    expect(find.text('+2 more in Site Settings'), findsOneWidget);
+    expect(find.text('+3 more in Site Settings'), findsOneWidget);
     // Footer still visible after scrolling to the end.
     expect(
       tester.getRect(find.text('Site Settings')).bottom,
       lessThanOrEqualTo(700),
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shield toggle follows accent, never default purple', (
+    tester,
+  ) async {
+    await pumpPopover(tester);
+    final toggle = tester.widget<Switch>(find.byType(Switch).first);
+    expect(toggle.activeTrackColor, OxideColors.accentPrimary);
+    expect(toggle.activeThumbColor, OxideColors.white);
+    // Shared theme token every other toggle in the app inherits.
+    final track = OxideColors.switchTheme.trackColor!;
+    expect(track.resolve({WidgetState.selected}), OxideColors.accentPrimary);
   });
 
   testWidgets('golden', (tester) async {

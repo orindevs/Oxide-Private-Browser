@@ -102,12 +102,12 @@ void main() {
 
     test('a Tor engine picked for Tor tabs is kept separate from the private engine', () {
       const s = SettingsState(
-        privateEngine: SearchEngineId.brave,
+        privateEngine: SearchEngineId.startpage,
         torEngine: SearchEngineId.ddgOnion,
       );
       expect(
         s.searchEngineForTab(isOnion: false, isPrivate: true).id,
-        SearchEngineId.brave,
+        SearchEngineId.startpage,
       );
       expect(
         s.searchEngineForTab(isOnion: true, isPrivate: true).id,
