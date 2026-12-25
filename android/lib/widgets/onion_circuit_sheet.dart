@@ -7,6 +7,7 @@ import '../services/onion_circuit.dart';
 import '../services/tor_exit.dart';
 import '../state/burn_scope.dart';
 import '../state/tor_provider.dart';
+import 'oxide_glass.dart';
 import '../theme/oxide_colors.dart';
 import '../theme/oxide_typography.dart';
 import 'oxide_toast.dart';
@@ -170,17 +171,8 @@ class _OnionCircuitSheetState extends ConsumerState<_OnionCircuitSheet> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Center(
-                        child: Container(
-                          width: 36,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: OxideColors.borderSubtle,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
+                      Center(child: OxideSheetDragHandle(onDismiss: () => Navigator.of(context).pop())),
+                      const SizedBox(height: 8),
                       Text(
                         'Tor circuits'.tr,
                         style: TextStyle(

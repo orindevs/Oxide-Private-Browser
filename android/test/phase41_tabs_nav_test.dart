@@ -31,8 +31,14 @@ void main() {
 
     test('new enum values exist', () {
       expect(TabLayout.values, contains(TabLayout.cardStack));
-      expect(ExternalLinkBehavior.values, contains(ExternalLinkBehavior.newTorTab));
-      expect(NewTabOpens.values, [NewTabOpens.speedDialHome, NewTabOpens.blankPage]);
+      expect(
+        ExternalLinkBehavior.values,
+        contains(ExternalLinkBehavior.newTorTab),
+      );
+      expect(NewTabOpens.values, [
+        NewTabOpens.speedDialHome,
+        NewTabOpens.blankPage,
+      ]);
     });
 
     test('the new choices round-trip through settings JSON', () {
@@ -54,7 +60,9 @@ void main() {
     });
 
     test('an unknown value falls back to the default', () {
-      final s = settingsStateFromJson({'newTabOpens': 'nonsense'}, const SettingsState());
+      final s = settingsStateFromJson({
+        'newTabOpens': 'nonsense',
+      }, const SettingsState());
       expect(s.newTabOpens, NewTabOpens.speedDialHome);
     });
   });
@@ -63,19 +71,33 @@ void main() {
     test('a background tab is added without switching to it', () {
       final n = BrowserNotifier();
       addTearDown(n.dispose);
-      final first = n.createTab(kind: TabKind.standard, url: 'https://example.com/');
+      final first = n.createTab(
+        kind: TabKind.standard,
+        url: 'https://example.com/',
+      );
       final activeBefore = n.state.activeStandardTabId;
       expect(activeBefore, first);
 
-      final bg = n.createTab(kind: TabKind.standard, url: 'https://example.org/', activate: false);
+      final bg = n.createTab(
+        kind: TabKind.standard,
+        url: 'https://example.org/',
+        activate: false,
+      );
       expect(n.state.tabs.any((t) => t.id == bg), isTrue);
-      expect(n.state.activeStandardTabId, activeBefore, reason: 'focus stays on the current tab');
+      expect(
+        n.state.activeStandardTabId,
+        activeBefore,
+        reason: 'focus stays on the current tab',
+      );
     });
 
     test('an active tab is still the default', () {
       final n = BrowserNotifier();
       addTearDown(n.dispose);
-      final id = n.createTab(kind: TabKind.standard, url: 'https://example.com/');
+      final id = n.createTab(
+        kind: TabKind.standard,
+        url: 'https://example.com/',
+      );
       expect(n.state.activeStandardTabId, id);
     });
 
@@ -98,7 +120,10 @@ void main() {
     test('a link opened from a page is not changed by New Tab Opens', () {
       final n = BrowserNotifier()..newTabOpens = () => NewTabOpens.blankPage;
       addTearDown(n.dispose);
-      final id = n.createTab(kind: TabKind.standard, url: 'https://example.com/');
+      final id = n.createTab(
+        kind: TabKind.standard,
+        url: 'https://example.com/',
+      );
       final tab = n.state.tabs.firstWhere((t) => t.id == id);
       expect(tab.url, 'https://example.com/');
     });
@@ -110,9 +135,9 @@ void main() {
       tester.view.physicalSize = const Size(800, 2400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
-      await tester.pumpWidget(const ProviderScope(
-        child: MaterialApp(home: TabsNavSettings()),
-      ));
+      await tester.pumpWidget(
+        const ProviderScope(child: MaterialApp(home: TabsNavSettings())),
+      );
       await tester.pumpAndSettle();
     }
 
@@ -126,9 +151,15 @@ void main() {
 
     testWidgets('every row has a leading icon', (tester) async {
       await pumpScreen(tester);
-      final actions = tester.widgetList<ActionRow>(find.byType(ActionRow)).toList();
-      final toggles = tester.widgetList<ToggleRow>(find.byType(ToggleRow)).toList();
-      expect(actions.length + toggles.length, 11);
+      final actions = tester
+          .widgetList<ActionRow>(find.byType(ActionRow))
+          .toList();
+      final toggles = tester
+          .widgetList<ToggleRow>(find.byType(ToggleRow))
+          .toList();
+      // 13: Move Unused Tabs to Inactive and Sleep Unused Tabs joined
+      // Tab management after this test was written (Dec 2026).
+      expect(actions.length + toggles.length, 13);
       for (final a in actions) {
         expect(a.iconName, isNotNull, reason: a.title);
       }
@@ -137,7 +168,9 @@ void main() {
       }
     });
 
-    testWidgets('the Block App Deep-Link row carries the Recommended badge', (tester) async {
+    testWidgets('the Block App Deep-Link row carries the Recommended badge', (
+      tester,
+    ) async {
       await pumpScreen(tester);
       expect(find.text('Recommended'), findsOneWidget);
       expect(find.text('Block App Deep-Link Hijacking'), findsOneWidget);
@@ -149,21 +182,29 @@ void main() {
       expect(find.text('Speed Dial Home (Default)'), findsOneWidget);
       expect(find.text('Swipe Down URL Bar for Tab Grid'), findsOneWidget);
       expect(find.text('Edge Swipe Back / Forward'), findsOneWidget);
-      expect(find.text('Open Long-Pressed Links in Background'), findsOneWidget);
+      expect(
+        find.text('Open Long-Pressed Links in Background'),
+        findsOneWidget,
+      );
       expect(find.text('2-Column Grid (Default)'), findsOneWidget);
-      expect(find.text('Never (Default)'), findsOneWidget);
+      // Auto-close default is 3 months (Chrome behaviour), not Never.
+      expect(find.text('3 Months (Default)'), findsOneWidget);
       expect(find.text('New Private Tab (Default)'), findsOneWidget);
     });
 
     testWidgets('the edge swipe toggle writes to settings', (tester) async {
       await pumpScreen(tester);
-      final container = ProviderScope.containerOf(tester.element(find.byType(TabsNavSettings)));
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(TabsNavSettings)),
+      );
       expect(container.read(settingsProvider).edgeSwipeNavigation, isTrue);
 
-      await tester.tap(find.descendant(
-        of: find.widgetWithText(ToggleRow, 'Edge Swipe Back / Forward'),
-        matching: find.byType(Switch),
-      ));
+      await tester.tap(
+        find.descendant(
+          of: find.widgetWithText(ToggleRow, 'Edge Swipe Back / Forward'),
+          matching: find.byType(Switch),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(container.read(settingsProvider).edgeSwipeNavigation, isFalse);
     });

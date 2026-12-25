@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../models/tab_model.dart';
+import '../services/favicon_store.dart';
 import 'oxide_icon.dart';
+import 'site_icon.dart' show siteIconNeedsLightBackdrop;
 
-/// Tab icon. Standard tabs show the site's own icon once it has arrived; private and onion
-/// tabs always keep their mode icon. Falls back to the mode icon until then.
+/// Tab icon. Standard tabs show the site's own icon: the live one once
+/// it has arrived, otherwise the cached icon for that host (kept on
+/// disk in [FaviconStore], so restored and inactive tabs show their
+/// real favicon instead of a globe). Private and onion tabs always
+/// keep their mode icon and never read the cache.
 class TabIcon extends StatelessWidget {
   const TabIcon({
     super.key,
@@ -51,23 +56,43 @@ class TabIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fav = tab.favicon;
-    final useFavicon =
-        fav != null &&
-        !tab.isPrivate &&
-        faviconMatches(tab.faviconHost, tab.displayHost);
-    if (useFavicon) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(3),
-        child: Image.memory(
+    return ValueListenableBuilder<int>(
+      valueListenable: FaviconStore.version,
+      builder: (context, _, __) {
+        final live = tab.favicon;
+        final fav = tab.isPrivate
+            ? null
+            : (live != null && faviconMatches(tab.faviconHost, tab.displayHost)
+                  ? live
+                  : FaviconStore.forHost(tab.displayHost));
+        if (fav == null) {
+          return OxideIcon(tabIconName(tab), color: color, size: size);
+        }
+        final img = Image.memory(
           fav,
           width: size,
           height: size,
           fit: BoxFit.contain,
           gaplessPlayback: true,
-        ),
-      );
-    }
-    return OxideIcon(tabIconName(tab), color: color, size: size);
+          errorBuilder: (_, __, ___) =>
+              OxideIcon(tabIconName(tab), color: color, size: size),
+        );
+        // Dark-glyph favicons (GitHub, Wikipedia…) need a light chip
+        // to read on Oxide's dark tiles, same as SiteIcon.
+        if (siteIconNeedsLightBackdrop(tab.displayHost)) {
+          return Container(
+            width: size,
+            height: size,
+            padding: EdgeInsets.all(size * 0.08),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF4F4F6),
+              borderRadius: BorderRadius.circular(size * 0.22),
+            ),
+            child: img,
+          );
+        }
+        return ClipRRect(borderRadius: BorderRadius.circular(3), child: img);
+      },
+    );
   }
 }

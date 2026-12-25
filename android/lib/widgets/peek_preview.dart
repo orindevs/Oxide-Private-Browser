@@ -257,16 +257,7 @@ class _PeekPreviewCardState extends State<PeekPreviewCard> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 10),
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: OxideColors.borderSubtle,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
+                const SizedBox(height: 4),
                 _header(),
                 Divider(height: 1, color: OxideColors.borderSubtle),
                 if (_pickingContainer)

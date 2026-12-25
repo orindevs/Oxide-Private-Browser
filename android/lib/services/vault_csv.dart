@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'login_capture.dart';
 import 'vault_store.dart';
 
@@ -8,10 +10,15 @@ class VaultCsvImport {
   final List<({String site, String username, String password})> rows;
   final int skipped;
 
+  /// Rows dropped because the same site+username appeared again later
+  /// in the file (the later row wins, as it would on apply).
+  final int duplicates;
+
   const VaultCsvImport({
     required this.format,
     required this.rows,
     required this.skipped,
+    this.duplicates = 0,
   });
 
   /// Name shown to the user for the detected layout.
@@ -128,6 +135,10 @@ class VaultCsv {
   /// [skipped] and never imported. Throws [FormatException] when no layout matches.
   static VaultCsvImport decodeImport(String text) {
     final src = text.startsWith('\uFEFF') ? text.substring(1) : text;
+    // Bitwarden's JSON export ({items: [{type: 1, login: {...}}]}).
+    // Firefox's logins.json holds encrypted fields and cannot be read;
+    // it falls through to the CSV header check and is refused plainly.
+    if (src.trimLeft().startsWith('{')) return _decodeBitwardenJson(src);
     final rows = _parse(src);
     if (rows.isEmpty) throw const FormatException('empty');
     final head = rows.first.map((c) => c.trim().toLowerCase()).toList();
@@ -228,7 +239,79 @@ class VaultCsv {
         if (out.length > maxRows) throw const FormatException('too_many');
       }
     }
-    return VaultCsvImport(format: format, rows: out, skipped: skipped);
+    return _deduped(format, out, skipped);
+  }
+
+  /// Same site+username twice in one file: the later row wins and the
+  /// earlier counts as a duplicate, so the preview count is the count
+  /// that will actually be applied.
+  static VaultCsvImport _deduped(
+    String format,
+    List<({String site, String username, String password})> rows,
+    int skipped,
+  ) {
+    final byKey = <String, ({String site, String username, String password})>{};
+    var duplicates = 0;
+    for (final r in rows) {
+      final key = '${r.site}\n${r.username}';
+      if (byKey.containsKey(key)) duplicates++;
+      byKey[key] = r;
+    }
+    return VaultCsvImport(
+      format: format,
+      rows: byKey.values.toList(),
+      skipped: skipped,
+      duplicates: duplicates,
+    );
+  }
+
+  static VaultCsvImport _decodeBitwardenJson(String text) {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(text);
+    } on FormatException {
+      throw const FormatException('header');
+    }
+    final items = decoded is Map ? decoded['items'] : null;
+    if (items is! List) throw const FormatException('header');
+    if (items.length > maxRows) throw const FormatException('too_many');
+    final out = <({String site, String username, String password})>[];
+    var skipped = 0;
+    for (final item in items) {
+      if (item is! Map || item['type'] != 1 || item['login'] is! Map) {
+        skipped++;
+        continue;
+      }
+      final login = item['login'] as Map;
+      final password = '${login['password'] ?? ''}';
+      if (password.isEmpty) {
+        skipped++;
+        continue;
+      }
+      final sites = <String>{};
+      final uris = login['uris'];
+      if (uris is List) {
+        for (final u in uris) {
+          if (u is Map) {
+            final site = LoginCapture.originFromInput('${u['uri'] ?? ''}');
+            if (site != null) sites.add(site);
+          }
+        }
+      }
+      if (sites.isEmpty) {
+        skipped++;
+        continue;
+      }
+      for (final site in sites) {
+        out.add((
+          site: site,
+          username: '${login['username'] ?? ''}'.trim(),
+          password: password,
+        ));
+        if (out.length > maxRows) throw const FormatException('too_many');
+      }
+    }
+    return _deduped('bitwarden', out, skipped);
   }
 
   /// RFC 4180 style: quoted fields may hold commas, line breaks and doubled quotes.

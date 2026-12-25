@@ -444,7 +444,12 @@ class WebViewManager {
   /// user action, since a reload can lose form state (and, on Tor,
   /// re-route the page).
   Future<int> reloadTabs(Iterable<TabModel> tabs) async {
-    final byId = <String, TabModel>{for (final t in tabs) t.id: t};
+    // Sleeping tabs have no native session and must not be woken in
+    // the background by a bulk reload; they reload when opened.
+    final byId = <String, TabModel>{
+      for (final t in tabs)
+        if (!t.isSleeping) t.id: t,
+    };
     var reloaded = 0;
     await Future.wait([
       for (final tab in byId.values)

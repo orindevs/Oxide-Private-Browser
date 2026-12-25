@@ -76,12 +76,33 @@ void main() {
         closeTo(0.5, 1e-9),
       );
       expect(link.visible, isFalse); // not majority-shown at exactly half
-      // Scrolling back up brings it back proportionally.
+      // Scrolling back up brings it back, after the 14dp direction
+      // hysteresis is crossed (only the excess moves the bars).
       expect(
         link.apply(offset: 164, delta: -ChromeScrollLink.travel / 4),
-        closeTo(0.75, 1e-9),
+        closeTo(0.5 + 4 / ChromeScrollLink.travel, 1e-9),
+      );
+      expect(
+        link.apply(offset: 146, delta: -ChromeScrollLink.travel / 4),
+        closeTo(0.5 + 22 / ChromeScrollLink.travel, 1e-9),
       );
       expect(link.visible, isTrue);
+    });
+
+    test('jitter around a slow scroll does not shake the bars', () {
+      final link = ChromeScrollLink();
+      link.apply(offset: 300, delta: 36); // half hidden, direction down
+      final before = link.value;
+      // Alternating small deltas (Gecko scroll jitter) are absorbed.
+      for (var i = 0; i < 20; i++) {
+        link.apply(offset: 300, delta: i.isEven ? -3 : 3);
+      }
+      expect(link.value, closeTo(before, 0.05));
+      // Sub-pixel deltas never move the bars.
+      final settled = link.value;
+      link.apply(offset: 300, delta: 0.3);
+      link.apply(offset: 300, delta: -0.3);
+      expect(link.value, settled);
     });
 
     test('clamps at fully shown/hidden', () {

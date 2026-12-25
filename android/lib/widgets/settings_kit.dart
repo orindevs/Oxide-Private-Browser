@@ -746,15 +746,7 @@ Future<void> pickOption(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(
-                        width: 36,
-                        height: 4,
-                        margin: const EdgeInsets.only(top: 6, bottom: 10),
-                        decoration: BoxDecoration(
-                          color: OxideColors.borderSubtle,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
+                      const SizedBox(height: 20),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
                         child: Align(
@@ -838,15 +830,7 @@ Future<void> pickEnumOption<T>(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(
-                        width: 36,
-                        height: 4,
-                        margin: const EdgeInsets.only(top: 6, bottom: 10),
-                        decoration: BoxDecoration(
-                          color: OxideColors.borderSubtle,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
+                      const SizedBox(height: 20),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
                         child: Align(

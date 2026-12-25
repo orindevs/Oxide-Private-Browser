@@ -601,15 +601,7 @@ Future<void> showContainerPickerSheet(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(
-                        width: 36,
-                        height: 4,
-                        margin: const EdgeInsets.only(top: 6, bottom: 10),
-                        decoration: BoxDecoration(
-                          color: OxideColors.borderSubtle,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
+                      const SizedBox(height: 20),
                       ListTile(
                         leading: OxideIcon(
                           'plus',

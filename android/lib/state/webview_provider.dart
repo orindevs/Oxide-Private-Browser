@@ -259,6 +259,23 @@ final webViewManagerProvider = Provider<WebViewManager>((ref) {
       manager.keepHeld(id);
       heldHosts.remove(id);
     }
+    // Sleeping tabs: a standard tab that just went to sleep gives up
+    // its native Gecko session at once — that is the memory saving.
+    // The tab model stays; opening it recreates the session and
+    // reloads the address. Standard tabs have no private context to
+    // wipe (native contextId is null, containers keep their storage),
+    // so cookies/sign-ins survive sleep. Only the transition acts: a
+    // restored sleeping tab never had a session to close.
+    final beforeById = {for (final t in before) t.id: t};
+    for (final t in next.tabs) {
+      final was = beforeById[t.id];
+      if (was != null &&
+          !was.isSleeping &&
+          t.isSleeping &&
+          t.kind == TabKind.standard) {
+        manager.disposeTab(t.id);
+      }
+    }
     // Reader state follows the tab: a navigated tab loses its article flag
     // until the new page is checked, and a closed tab leaves no stale id.
     final nextById = {for (final t in next.tabs) t.id: t};

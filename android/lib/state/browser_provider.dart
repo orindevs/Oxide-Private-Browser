@@ -21,6 +21,7 @@ import '../services/container_rules.dart';
 import '../services/favicon_store.dart';
 import '../services/profiles.dart';
 import '../services/spaces.dart';
+import '../services/tab_hygiene.dart';
 
 class BlockedEvent {
   final String domain;
@@ -215,18 +216,35 @@ class BrowserState {
   List<TabModel> get pinnedTabs =>
       visibleStandardTabs.where((t) => t.isPinned).toList();
 
+  /// Sleeping standard tabs of the active Space, in tab order. Their
+  /// native sessions are closed; opening one reloads its address.
+  List<TabModel> get sleepingTabs =>
+      visibleStandardTabs.where((t) => t.isSleeping).toList();
+
   /// Tabs for the grid's Inactive section: standard, not in front, not
   /// pinned, last in front at least [kInactiveTabThreshold] ago. [now] is
   /// injectable for tests.
-  List<TabModel> inactiveTabs({DateTime? now}) {
+  /// [threshold] defaults to 21 days; Settings-aware callers use
+  /// [inactiveTabsFor], where null turns the section off.
+  List<TabModel> inactiveTabs({DateTime? now, Duration? threshold}) {
     final clock = now ?? DateTime.now();
     return visibleStandardTabs
         .where(
-          (t) =>
-              t.isInactive(now: clock, isActive: t.id == activeStandardTabId),
+          (t) => t.isInactive(
+            now: clock,
+            isActive: t.id == activeStandardTabId,
+            threshold: threshold ?? kInactiveTabThreshold,
+          ),
         )
         .toList();
   }
+
+  /// Settings-aware inactive list: null [threshold] means the user
+  /// turned the Inactive section off.
+  List<TabModel> inactiveTabsFor(Duration? threshold, {DateTime? now}) =>
+      threshold == null
+      ? const []
+      : inactiveTabs(now: now, threshold: threshold);
 
   /// The active pointer for [kind]. Each kind remembers its own tab,
   /// so switching the switcher mode never re-points another kind's tab.
@@ -330,6 +348,7 @@ Duration? autoCloseWindow(AutoCloseTabs v) => switch (v) {
   AutoCloseTabs.after1Day => const Duration(days: 1),
   AutoCloseTabs.after7Days => const Duration(days: 7),
   AutoCloseTabs.after30Days => const Duration(days: 30),
+  AutoCloseTabs.after90Days => const Duration(days: 90),
 };
 
 class BrowserNotifier extends StateNotifier<BrowserState> {
@@ -342,11 +361,12 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
       _loadSessionTabs(),
       _loadSpaces(),
     ]).whenComplete(() => bootLog('tab restore end', tag: 'tabs'));
-    // Checked once a minute. Only standard tabs are auto-closed; private tabs end with the session.
-    _autoCloseTimer = Timer.periodic(
-      const Duration(minutes: 1),
-      (_) => closeInactiveTabs(),
-    );
+    // Checked once a minute. Only standard tabs are auto-closed or put
+    // to sleep; private tabs end with the session.
+    _autoCloseTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      closeInactiveTabs();
+      sleepDueTabsNow();
+    });
   }
 
   Timer? _autoCloseTimer;
@@ -411,7 +431,15 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
   }
 
   /// Mirrors Settings > Auto-Close Inactive Tabs (pushed by BrowserShell).
-  AutoCloseTabs autoCloseTabs = AutoCloseTabs.never;
+  AutoCloseTabs autoCloseTabs = AutoCloseTabs.after90Days;
+
+  /// Mirrors Settings > Sleep Unused Tabs (pushed by BrowserShell).
+  /// Default off: no tab sleeps until the user picks a timer.
+  SleepTabsAfter sleepTabsAfter = SleepTabsAfter.never;
+
+  /// Tabs on screen besides the active one (the split-view secondary
+  /// pane), pushed by the browser screen. They are never put to sleep.
+  Set<String> alsoVisibleTabIds = const {};
 
   @override
   void dispose() {
@@ -561,7 +589,13 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
     }
     final activeChanged = activeId != state.activeSpaceId;
     state = state.copyWith(
-      tabs: tabs,
+      // The tab landing in front wakes if it was asleep.
+      tabs: [
+        for (final t in tabs)
+          t.id == activeTabId && t.isSleeping
+              ? t.copyWith(isSleeping: false)
+              : t,
+      ],
       activeSpaceId: activeId,
       activeStandardTabId: activeTabId,
       clearActiveStandard:
@@ -712,11 +746,89 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
     if (tab == null || tab.kind != TabKind.standard) return false;
     state = state.copyWith(
       tabs: state.tabs
-          .map((t) => t.id == tabId ? t.copyWith(isPinned: !t.isPinned) : t)
+          .map(
+            (t) => t.id == tabId
+                ? t.copyWith(
+                    isPinned: !t.isPinned,
+                    // A pinned tab never sleeps: pinning wakes it (the
+                    // address reloads when it is next opened).
+                    isSleeping: !t.isPinned ? false : t.isSleeping,
+                  )
+                : t,
+          )
           .toList(),
     );
     _saveSessionTabs();
     return true;
+  }
+
+  /// Puts one background standard tab to sleep now ("Sleep now" in the
+  /// tab grid), whatever the timer setting: the model is flagged
+  /// sleeping and the native session is closed by the webview
+  /// provider's listener, freeing its memory. Opening the tab wakes it
+  /// and reloads its address. Returns false for the tab in front, a
+  /// split-view pane, pinned/Private/Tor/loading/new-tab pages and
+  /// tabs already asleep (see canSleepTab in tab_hygiene.dart).
+  bool sleepTab(String tabId) {
+    final tab = _tabById(tabId);
+    if (tab == null ||
+        !canSleepTab(
+          tab,
+          isActive:
+              tabId == state.activeStandardTabId ||
+              alsoVisibleTabIds.contains(tabId),
+        )) {
+      return false;
+    }
+    state = state.copyWith(
+      tabs: state.tabs
+          .map((t) => t.id == tabId ? t.copyWith(isSleeping: true) : t)
+          .toList(),
+    );
+    _saveSessionTabs();
+    return true;
+  }
+
+  /// Wakes a sleeping tab without opening it: the flag clears and the
+  /// address reloads next time the tab is shown (its native session is
+  /// already gone, so nothing loads in the background). Opening a
+  /// sleeping tab wakes it the same way via [selectTab]. Returns false
+  /// when the tab is unknown or not asleep.
+  bool wakeTab(String tabId) {
+    final tab = _tabById(tabId);
+    if (tab == null || !tab.isSleeping) return false;
+    state = state.copyWith(
+      tabs: state.tabs
+          .map((t) => t.id == tabId ? t.copyWith(isSleeping: false) : t)
+          .toList(),
+    );
+    _saveSessionTabs();
+    return true;
+  }
+
+  /// Timer pass (once a minute, like auto-close): sleeps every standard
+  /// tab unused for the configured window, across every Space. No-op
+  /// while the setting is off. Returns how many tabs went to sleep.
+  /// [now] is injectable for tests.
+  int sleepDueTabsNow({DateTime? now}) {
+    final after = sleepAfterFor(sleepTabsAfter);
+    if (after == null) return 0;
+    final due = sleepDueTabs(
+      state.standardTabs,
+      activeId: state.activeStandardTabId,
+      now: now ?? DateTime.now(),
+      after: after,
+      alsoVisibleIds: alsoVisibleTabIds,
+    );
+    if (due.isEmpty) return 0;
+    final ids = due.map((t) => t.id).toSet();
+    state = state.copyWith(
+      tabs: state.tabs
+          .map((t) => ids.contains(t.id) ? t.copyWith(isSleeping: true) : t)
+          .toList(),
+    );
+    _saveSessionTabs();
+    return ids.length;
   }
 
   /// Closes every Inactive-section tab (see [BrowserState.inactiveTabs]).
@@ -727,10 +839,11 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
   List<String> closeAllInactiveTabs({
     DateTime? now,
     Iterable<String>? onlyIds,
+    Duration? threshold,
   }) {
     final only = onlyIds?.toSet();
     final ids = [
-      for (final t in state.inactiveTabs(now: now))
+      for (final t in state.inactiveTabs(now: now, threshold: threshold))
         if (only == null || only.contains(t.id)) t.id,
     ];
     for (final id in ids) {
@@ -849,12 +962,21 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
         .firstWhere((_) => true, orElse: () => null);
     if (tab == null) return;
     final now = DateTime.now();
-    final tabs = _touch(state.tabs, [
-      state.activeStandardTabId,
-      state.activePrivateTabId,
-      state.activeOnionTabId,
-      id,
-    ], now);
+    // Opening a sleeping tab wakes it: its native session was closed,
+    // so the page widget recreates it and reloads the address.
+    final tabs =
+        _touch(state.tabs, [
+              state.activeStandardTabId,
+              state.activePrivateTabId,
+              state.activeOnionTabId,
+              id,
+            ], now)
+            .map(
+              (t) => t.id == id && t.isSleeping
+                  ? t.copyWith(isSleeping: false)
+                  : t,
+            )
+            .toList();
     switch (tab.kind) {
       case TabKind.standard:
         // Landing on a standard tab of another Space (Now Playing, a
@@ -1168,7 +1290,14 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
     }
 
     state = state.copyWith(
-      tabs: tabs,
+      // The neighbour landing in front wakes if it was asleep: it is
+      // about to be shown and reload.
+      tabs: [
+        for (final t in tabs)
+          t.id == nextStandard && t.isSleeping
+              ? t.copyWith(isSleeping: false)
+              : t,
+      ],
       activeStandardTabId: nextStandard,
       clearActiveStandard: nextStandard == null,
       activePrivateTabId: nextPrivate,
@@ -2030,6 +2159,11 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
               : _faviconHostFor(parts.host, t.faviconHost),
           displayPath: parts?.path ?? t.displayPath,
           isLoading: isLoading ?? t.isLoading,
+          // A live page reporting activity is not asleep (a late event
+          // racing the sleep close must not leave a stale badge).
+          isSleeping: (isLoading == true || addressUrl != null)
+              ? false
+              : t.isSleeping,
           // Real activity (a URL, progress, or load state) ends the slow flag. Nothing ends it on a timer.
           isSlow: (isLoading != null || progress != null || addressUrl != null)
               ? false
@@ -2247,6 +2381,9 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
             ? rawSpace
             : null;
         final pinned = item['pinned'] == true;
+        // Sleeping restores only for a real web page that is not
+        // pinned (pinned tabs never sleep); anything else is ignored.
+        final sleeping = item['sleeping'] == true && !pinned && !isNewTab;
         // A corrupt or implausible timestamp is ignored (the tab then
         // counts as just used) rather than skipping the whole tab.
         final rawLastActive = item['lastActiveAt'];
@@ -2277,6 +2414,7 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
             groupId: groupId,
             spaceId: spaceId,
             isPinned: pinned,
+            isSleeping: sleeping,
             lastActiveAt: lastActiveAt,
           ),
         );
@@ -2326,7 +2464,7 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
       // The pin is part of the signature: a restored pinned tab is never
       // silently merged into an unpinned copy reopened during startup.
       String signature(TabModel t) =>
-          '${t.url}|${t.containerSlot ?? -1}|${t.groupId ?? ''}|${t.isPinned}|${t.spaceId ?? ''}';
+          '${t.url}|${t.containerSlot ?? -1}|${t.groupId ?? ''}|${t.isPinned}|${t.isSleeping}|${t.spaceId ?? ''}';
       final alreadyOpen = state.standardTabs.map(signature).toList();
       final merged = [...state.tabs];
       String? firstAppendedId;
@@ -2351,6 +2489,18 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
                   ? restoredActiveId
                   : firstAppendedId),
         clearActiveStandard: !activeStillOpen && firstAppendedId == null,
+      );
+    }
+    // Whichever restored tab landed in front is shown at startup, so
+    // it wakes (and loads); the rest keep their sleeping flag.
+    final frontId = state.activeStandardTabId;
+    if (frontId != null &&
+        state.tabs.any((t) => t.id == frontId && t.isSleeping)) {
+      state = state.copyWith(
+        tabs: [
+          for (final t in state.tabs)
+            t.id == frontId && t.isSleeping ? t.copyWith(isSleeping: false) : t,
+        ],
       );
     }
     _tabsEditedBeforeSessionLoad = false;
@@ -2389,6 +2539,8 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
           // Space ownership survives restart with the tab itself.
           if (t.spaceId != null) 'spaceId': t.spaceId,
           if (t.isPinned) 'pinned': true,
+          // A sleeping tab restores asleep, not loading at startup.
+          if (t.isSleeping) 'sleeping': true,
           // Kept so the Inactive section (and auto-close) still know how
           // long a restored tab has gone unused.
           if (t.lastActiveAt != null)

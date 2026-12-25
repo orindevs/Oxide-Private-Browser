@@ -23,6 +23,8 @@ class SiteInfoRules {
     MapEntry('camera', 'Camera'),
     MapEntry('mic', 'Microphone'),
     MapEntry('location', 'Location'),
+    // Protected video: per-site Allow/Block/Ask for Widevine playback.
+    MapEntry('drm', 'Protected content (DRM)'),
   ];
 
   /// Overrides are stored under the bare host: no "www.", no port, no IPv6
@@ -610,16 +612,7 @@ class _SiteInfoSheetState extends ConsumerState<SiteInfoSheet> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Center(
-                    child: Container(
-                      width: 36,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: OxideColors.borderSubtle,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
+                  const SizedBox(height: 4),
                   const SizedBox(height: 14),
                   // Header: lock tile, host, connection state.
                   Row(
@@ -901,7 +894,6 @@ class _SiteInfoSheetState extends ConsumerState<SiteInfoSheet> {
                       child: Text('Reset permissions for this site'.tr),
                     ),
                   ]),
-
                 ],
               ),
             ),
@@ -926,6 +918,7 @@ class _SiteInfoSheetState extends ConsumerState<SiteInfoSheet> {
             switch (key) {
               'camera' => 'camera',
               'mic' => 'mic',
+              'drm' => 'shield_check',
               _ => 'map_pin',
             },
             size: 18,

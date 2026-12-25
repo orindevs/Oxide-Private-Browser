@@ -40,10 +40,10 @@ void main() {
   group('TabModel.isInactive', () {
     final now = DateTime(2026, 12, 19, 12);
 
-    test('standard, not active, not pinned, unused 7+ days is inactive', () {
+    test('standard, not active, not pinned, unused 21+ days is inactive', () {
       final old = _tab(
         'a',
-        lastActiveAt: now.subtract(const Duration(days: 7)),
+        lastActiveAt: now.subtract(const Duration(days: 21)),
       );
       expect(old.isInactive(now: now, isActive: false), isTrue);
       final older = _tab(
@@ -56,7 +56,7 @@ void main() {
     test('recent, active, pinned, private, onion and unstamped are not', () {
       final recent = _tab(
         'a',
-        lastActiveAt: now.subtract(const Duration(days: 6, hours: 23)),
+        lastActiveAt: now.subtract(const Duration(days: 20, hours: 23)),
       );
       expect(recent.isInactive(now: now, isActive: false), isFalse);
 
@@ -162,7 +162,7 @@ void main() {
       final n = BrowserNotifier();
       addTearDown(n.dispose);
       final now = DateTime.now();
-      final old = now.subtract(const Duration(days: 8));
+      final old = now.subtract(const Duration(days: 22));
       n.restoreTab(_tab('old', lastActiveAt: old), 1);
       n.restoreTab(_tab('old-pinned', isPinned: true, lastActiveAt: old), 2);
       n.restoreTab(
@@ -181,7 +181,7 @@ void main() {
       final n = BrowserNotifier();
       addTearDown(n.dispose);
       final now = DateTime.now();
-      final old = now.subtract(const Duration(days: 9));
+      final old = now.subtract(const Duration(days: 23));
       n.restoreTab(_tab('old1', lastActiveAt: old), 1);
       n.restoreTab(_tab('old2', lastActiveAt: old), 2);
       n.restoreTab(_tab('old-pinned', isPinned: true, lastActiveAt: old), 3);
@@ -201,7 +201,7 @@ void main() {
       final n = BrowserNotifier();
       addTearDown(n.dispose);
       final now = DateTime.now();
-      final old = now.subtract(const Duration(days: 9));
+      final old = now.subtract(const Duration(days: 23));
       n.restoreTab(_tab('old1', lastActiveAt: old), 1);
       n.restoreTab(_tab('old2', lastActiveAt: old), 2);
 
@@ -234,7 +234,7 @@ void main() {
 
     test('restore brings back the pin and the inactive age', () async {
       final oldMs = DateTime.now()
-          .subtract(const Duration(days: 10))
+          .subtract(const Duration(days: 24))
           .millisecondsSinceEpoch;
       await DataStore.saveSessionTabs([
         {
@@ -287,7 +287,7 @@ void main() {
       // ProviderScope owns (and disposes) the overridden notifiers.
       final notifier = BrowserNotifier();
       final now = DateTime.now();
-      final old = now.subtract(const Duration(days: 8));
+      final old = now.subtract(const Duration(days: 22));
       notifier.restoreTab(
         _tab('old', lastActiveAt: old, url: 'https://old.example/'),
         1,
@@ -331,7 +331,10 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Inactive (1)'), findsOneWidget);
-      expect(find.text('Close all inactive'), findsOneWidget);
+      // Inactive items card at the top plus the section header action.
+      expect(find.byKey(const ValueKey('inactive-items-card')), findsOneWidget);
+      expect(find.text('(1) inactive items'), findsOneWidget);
+      expect(find.text('Close all inactive'), findsWidgets);
       // The pinned old tab stays in the main grid with its Pinned pill.
       expect(find.text('Pinned'), findsOneWidget);
       expect(find.byKey(const ValueKey('pin_kept')), findsOneWidget);

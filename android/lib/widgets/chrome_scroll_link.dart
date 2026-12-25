@@ -15,7 +15,24 @@ class ChromeScrollLink {
   /// so a short page / top bounce never hides it (existing behaviour).
   static const double hideAfterOffset = 24;
 
+  /// Direction hysteresis: reversing the chrome (shown->hiding or
+  /// hiding->shown) needs this much accumulated scroll in the new
+  /// direction before the bars move. Gecko scroll events jitter by a
+  /// few dp around a slow scroll or at rest; without this the bars
+  /// shook, following every alternating delta 1:1. Deliberate
+  /// reversals cross 14dp almost instantly, so the chrome still
+  /// feels attached to the finger.
+  static const double reverseThreshold = 14;
+
   double _value = 1;
+
+  /// Current travel direction: 1 hiding (scroll down), -1 showing
+  /// (scroll up), 0 none yet.
+  int _direction = 0;
+
+  /// Accumulated scroll against [_direction], absorbed until it
+  /// crosses [reverseThreshold].
+  double _reverseAccum = 0;
 
   double get value => _value;
 
@@ -24,7 +41,11 @@ class ChromeScrollLink {
 
   bool get settled => _value == 0 || _value == 1;
 
-  void reset([double value = 1]) => _value = value.clamp(0.0, 1.0);
+  void reset([double value = 1]) {
+    _value = value.clamp(0.0, 1.0);
+    _direction = 0;
+    _reverseAccum = 0;
+  }
 
   /// Applies one page scroll event. [delta] > 0 is scrolling down (content
   /// moving up, chrome hides); [delta] < 0 scrolls back up (chrome shows).
@@ -36,10 +57,38 @@ class ChromeScrollLink {
     bool pinned = false,
   }) {
     if (pinned || offset <= 0) {
-      _value = 1;
+      reset(1);
       return _value;
     }
     if (delta == 0) return _value;
+    // Sub-pixel jitter never moves the bars.
+    if (delta.abs() < 0.5) return _value;
+    final sign = delta > 0 ? 1 : -1;
+    if (_direction != 0 && sign != _direction) {
+      _reverseAccum += delta.abs();
+      if (_reverseAccum < reverseThreshold) return _value;
+      // Deliberate reversal: move by only the part past the
+      // threshold, so the bars never jump.
+      final excess = _reverseAccum - reverseThreshold;
+      _direction = sign;
+      _reverseAccum = 0;
+      _value = (_value - sign * excess / travel).clamp(0.0, 1.0);
+      return _value;
+    }
+    // Same direction again: first cancel any absorbed reverse
+    // jitter, so symmetric +/- noise nets to zero instead of
+    // drifting the bars one way.
+    if (_reverseAccum > 0) {
+      final cancel = delta.abs() < _reverseAccum
+          ? delta.abs()
+          : _reverseAccum;
+      _reverseAccum -= cancel;
+      final rest = delta.abs() - cancel;
+      if (rest <= 0) return _value;
+      _value = (_value - sign * rest / travel).clamp(0.0, 1.0);
+      return _value;
+    }
+    _direction = sign;
     // Near the top, downward scrolls don't start hiding yet; upward
     // scrolls always bring the chrome back. A single delta that crosses
     // the threshold hides by only the part past it, so the chrome never

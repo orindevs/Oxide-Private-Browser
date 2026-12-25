@@ -515,6 +515,10 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
       state = state.copyWith(openLinksInBackground: v);
   void setAutoCloseTabs(AutoCloseTabs v) =>
       state = state.copyWith(autoCloseTabs: v);
+  void setInactiveTabsAfter(InactiveTabsAfter v) =>
+      state = state.copyWith(inactiveTabsAfter: v);
+  void setSleepTabsAfter(SleepTabsAfter v) =>
+      state = state.copyWith(sleepTabsAfter: v);
   void setEncryptedDns(bool v) => state = state.copyWith(encryptedDns: v);
   void setStrictDns(bool v) => state = state.copyWith(strictDns: v);
 

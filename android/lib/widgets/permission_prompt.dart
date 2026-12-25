@@ -5,6 +5,7 @@ import '../services/app_language.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../services/drm_support.dart';
 import '../services/platform_service.dart';
 import '../state/private_session.dart';
 import '../theme/oxide_colors.dart';
@@ -71,6 +72,39 @@ class PermissionPromptListener {
   /// Safety margin before the native `expiresAtMs` instant: an answer sent
   /// in the last second could race the native denial.
   static const Duration expiryGuard = Duration(seconds: 1);
+
+  /// DRM-only prompt wording, or null for other permissions. When this
+  /// phone has no Widevine (`drmAvailable == false` from native) there is
+  /// no Allow button — just the plain reason playback cannot work.
+  /// Unknown availability (older native) still prompts normally.
+  static ({String title, String body, bool canAllow})? drmPrompt({
+    required String host,
+    required List<String> kinds,
+    Object? tabKind,
+    Object? drmAvailable,
+  }) {
+    if (kinds.length != 1 || kinds.single != 'drm') return null;
+    if (drmAvailable == false) {
+      return (
+        title: 'Protected video unavailable'.tr,
+        body: drmUnavailableText,
+        canAllow: false,
+      );
+    }
+    final lines = <String>[
+      '{0} wants to play protected (DRM) video.'.trf([host]),
+      drmIdentifierWarning,
+      if (tabKind == 'tor' || tabKind == 'private')
+        'In a Tor or private tab this identifier could link the video '
+                'to this phone, even though the tab itself is private.'
+            .tr,
+    ];
+    return (
+      title: 'Allow protected video?'.tr,
+      body: lines.join('\n\n'),
+      canAllow: true,
+    );
+  }
 
   /// Human label for a native `tabKind`, or null when absent/unknown (the
   /// prompt then simply does not claim a tab kind).
@@ -352,6 +386,20 @@ class PermissionPromptListener {
                     host,
                     kinds.map(_kindLabel).join(', '),
                   ]);
+            final drm = drmPrompt(
+              host: host,
+              kinds: kinds,
+              tabKind: event['tabKind'],
+              drmAvailable: event['drmAvailable'],
+            );
+            final body =
+                drm?.body ??
+                (tabLabel == null
+                    ? request
+                    : '{0}\n\nRequested from a {1}.'.trf([
+                        request,
+                        tabLabel.tr,
+                      ]));
             return AlertDialog(
               backgroundColor: OxideColors.surfaceElevated,
               shape: RoundedRectangleBorder(
@@ -359,16 +407,11 @@ class PermissionPromptListener {
                 side: BorderSide(color: OxideColors.borderSubtle),
               ),
               title: Text(
-                'Allow {0}?'.trf([host]),
+                drm?.title ?? 'Allow {0}?'.trf([host]),
                 style: OxideTypography.screenHeader,
               ),
               content: Text(
-                tabLabel == null
-                    ? request
-                    : '{0}\n\nRequested from a {1}.'.trf([
-                        request,
-                        tabLabel.tr,
-                      ]),
+                body,
                 style: TextStyle(
                   color: OxideColors.textSecondary,
                   fontFamily: OxideTypography.ui,
@@ -378,20 +421,21 @@ class PermissionPromptListener {
                 TextButton(
                   onPressed: () => Navigator.pop(ctx, false),
                   child: Text(
-                    'Block'.tr,
+                    (drm != null && !drm.canAllow) ? 'OK'.tr : 'Block'.tr,
                     style: TextStyle(color: OxideColors.textSecondary),
                   ),
                 ),
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx, true),
-                  child: Text(
-                    'Allow'.tr,
-                    style: TextStyle(
-                      color: OxideColors.accentPrimary,
-                      fontWeight: FontWeight.w600,
+                if (drm?.canAllow ?? true)
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx, true),
+                    child: Text(
+                      'Allow'.tr,
+                      style: TextStyle(
+                        color: OxideColors.accentPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                ),
               ],
             );
           },

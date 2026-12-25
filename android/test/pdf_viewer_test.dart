@@ -132,4 +132,112 @@ void main() {
     expect(source, contains('isPdfFileName(item.fileName)'));
     expect(source, contains('forceExternal'));
   });
+
+  testWidgets('search finds matches and shows the count', (tester) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_channel, (call) async {
+          return switch (call.method) {
+            'pdfOpen' => {
+              'ok': true,
+              'token': 7,
+              'pageCount': 3,
+              'features': true,
+              'sizes': [
+                [612, 792],
+                [612, 792],
+                [612, 792],
+              ],
+            },
+            'pdfRenderPage' => {
+              'ok': true,
+              'bytes': _pageBytes,
+              'width': 1080,
+              'height': 1398,
+              'page': (call.arguments as Map)['page'],
+            },
+            'pdfSearch' => {
+              'ok': true,
+              'truncated': false,
+              'matches': [
+                {
+                  'page': 0,
+                  'bounds': [
+                    [10.0, 10.0, 110.0, 30.0],
+                  ],
+                },
+                {
+                  'page': 1,
+                  'bounds': [
+                    [10.0, 10.0, 110.0, 30.0],
+                  ],
+                },
+              ],
+            },
+            'pdfPageLinks' => {'ok': true, 'links': [], 'gotos': []},
+            _ => {'ok': true},
+          };
+        });
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: PdfViewerScreen(uri: 'content://docs/3', fileName: 'a.pdf'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Search in PDF'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'oxide');
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1 of 2'), findsOneWidget);
+  });
+
+  testWidgets('protected PDF prompts for a password and retries', (
+    tester,
+  ) async {
+    final calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_channel, (call) async {
+          calls.add(call);
+          return switch (call.method) {
+            'pdfOpen' =>
+              (call.arguments as Map)['password'] == null
+                  ? {'ok': false, 'reason': 'password', 'canPassword': true}
+                  : {
+                      'ok': true,
+                      'token': 9,
+                      'pageCount': 1,
+                      'features': true,
+                      'sizes': [
+                        [612, 792],
+                      ],
+                    },
+            'pdfRenderPage' => {
+              'ok': true,
+              'bytes': _pageBytes,
+              'width': 1080,
+              'height': 1398,
+              'page': 0,
+            },
+            'pdfPageLinks' => {'ok': true, 'links': [], 'gotos': []},
+            _ => {'ok': true},
+          };
+        });
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: PdfViewerScreen(uri: 'content://docs/4', fileName: 'locked.pdf'),
+      ),
+    );
+    // pump, not pumpAndSettle: the loading spinner behind the dialog
+    // animates until the password opens the document.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Password-protected PDF'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'hunter2');
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Page 1 of 1'), findsOneWidget);
+    final opens = calls.where((c) => c.method == 'pdfOpen').toList();
+    expect(opens, hasLength(2));
+    expect((opens.last.arguments as Map)['password'], 'hunter2');
+  });
 }

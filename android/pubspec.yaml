@@ -1,7 +1,7 @@
 name: oxide_browser
 description: Zero-telemetry, animated privacy browser for Android.
 publish_to: 'none'
-version: 1.2.7+19
+version: 1.2.8+20
 
 environment:
   sdk: '>=3.14.0 <4.0.0'

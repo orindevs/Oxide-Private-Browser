@@ -353,13 +353,121 @@ class OxideGlassBox extends StatelessWidget {
   ];
 }
 
+/// Drag handle for a bottom sheet: a 36x4 pill in a wide, tall hit
+/// area. Sheets used to hand-roll a decorative pill inside their
+/// scroll view, so dragging it scrolled the content (or did nothing)
+/// instead of closing the sheet — the scrollable won the gesture.
+/// This handle tracks the pointer with a [Listener], which never
+/// enters the gesture arena, so the drag always reaches it.
+/// [onDrag] reports the downward distance while dragging (the sheet
+/// follows the finger); releasing past [dismissDistance] or with a
+/// fast downward flick calls [onDismiss], otherwise [onDrag] is
+/// called with 0 so the sheet snaps back.
+class OxideSheetDragHandle extends StatefulWidget {
+  const OxideSheetDragHandle({
+    super.key,
+    this.onDrag,
+    this.onDismiss,
+    this.dismissDistance = 90,
+  });
+
+  final ValueChanged<double>? onDrag;
+  final VoidCallback? onDismiss;
+  final double dismissDistance;
+
+  @override
+  State<OxideSheetDragHandle> createState() => _OxideSheetDragHandleState();
+}
+
+class _OxideSheetDragHandleState extends State<OxideSheetDragHandle> {
+  double? _startY;
+  double _dy = 0;
+  Duration? _startAt;
+  bool _dragging = false;
+
+  void _down(PointerDownEvent e) {
+    _startY = e.position.dy;
+    _dy = 0;
+    _startAt = e.timeStamp;
+  }
+
+  void _move(PointerMoveEvent e) {
+    final start = _startY;
+    if (start == null) return;
+    _dy = (e.position.dy - start).clamp(0, 400);
+    if (!_dragging && _dy > 2 && mounted) {
+      setState(() => _dragging = true);
+    }
+    widget.onDrag?.call(_dy);
+  }
+
+  void _end(PointerEvent e) {
+    final startAt = _startAt;
+    final elapsedMs = startAt == null
+        ? 1
+        : (e.timeStamp - startAt).inMilliseconds.clamp(1, 100000);
+    final velocity = _dy / elapsedMs * 1000; // px per second
+    final dismiss = _dy >= widget.dismissDistance || velocity > 700;
+    _startY = null;
+    _startAt = null;
+    // The modal sheet's own drag may have dismissed and disposed
+    // this handle before the pointer-up arrives.
+    if (_dragging && mounted) setState(() => _dragging = false);
+    if (dismiss) {
+      widget.onDismiss?.call();
+    } else {
+      widget.onDrag?.call(0);
+    }
+    _dy = 0;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Drag down to close',
+      child: Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: _down,
+        onPointerMove: _move,
+        onPointerUp: _end,
+        onPointerCancel: _end,
+        child: SizedBox(
+          width: 96,
+          height: 30,
+          child: Center(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 120),
+              width: _dragging ? 48 : 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: _dragging
+                    ? OxideColors.accentPrimary
+                    : OxideColors.borderSubtle,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The one floating-sheet shape: 12dp margin, radius 20, ember glass,
 /// Material transparency so ListTile/InkWell ink still paints. Sheets
 /// over web content pass [overWeb] (faux glass, stronger tint); sheets
 /// over app chrome leave it false so Vivid may blur. Reader, vault,
 /// Private, Tor and error surfaces deliberately do NOT use this — they
 /// stay solid (see sweep).
-class OxideGlassSheet extends StatelessWidget {
+///
+/// Every sheet gets a working drag handle overlaid at the top centre:
+/// dragging it down moves the whole sheet with the finger and closes
+/// it past the threshold; a short drag snaps back. Sheets must not
+/// draw their own decorative pill (it sits inside the scroll view and
+/// cannot close anything) — leave top padding for the handle instead.
+/// Pass [dragHandle] false only for a sheet that must not be
+/// drag-dismissed at all.
+class OxideGlassSheet extends StatefulWidget {
   const OxideGlassSheet({
     super.key,
     required this.child,
@@ -368,6 +476,7 @@ class OxideGlassSheet extends StatelessWidget {
     this.margin = const EdgeInsets.all(12),
     this.solid = false,
     this.dense = false,
+    this.dragHandle = true,
   });
 
   final Widget child;
@@ -382,21 +491,85 @@ class OxideGlassSheet extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final EdgeInsetsGeometry margin;
 
+  /// Show the drag-to-close handle. Default true.
+  final bool dragHandle;
+
+  @override
+  State<OxideGlassSheet> createState() => _OxideGlassSheetState();
+}
+
+class _OxideGlassSheetState extends State<OxideGlassSheet>
+    with SingleTickerProviderStateMixin {
+  double _dragDy = 0;
+  late final AnimationController _snap = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 180),
+  );
+
+  @override
+  void dispose() {
+    _snap.dispose();
+    super.dispose();
+  }
+
+  void _onDrag(double dy) {
+    _snap.stop();
+    if (dy == 0 && _dragDy > 0) {
+      // Short drag released: animate back to rest.
+      final from = _dragDy;
+      _snap.reset();
+      final anim = Tween<double>(begin: from, end: 0).animate(
+        CurvedAnimation(parent: _snap, curve: Curves.easeOut),
+      );
+      void tick() {
+        if (mounted) setState(() => _dragDy = anim.value);
+      }
+
+      anim.addListener(tick);
+      _snap.forward().whenComplete(() => anim.removeListener(tick));
+      return;
+    }
+    setState(() => _dragDy = dy);
+  }
+
+  void _dismiss() {
+    if (Navigator.of(context).canPop()) Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: margin,
+    final sheet = Padding(
+      padding: widget.margin,
       child: Material(
         type: MaterialType.transparency,
         child: OxideGlassBox(
           radius: 20,
-          overWeb: overWeb,
-          style: solid ? GlassStyle.solid : null,
-          dense: dense,
-          padding: padding,
-          child: child,
+          overWeb: widget.overWeb,
+          style: widget.solid ? GlassStyle.solid : null,
+          dense: widget.dense,
+          padding: widget.padding,
+          child: widget.dragHandle
+              ? Stack(
+                  children: [
+                    widget.child,
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      child: Center(
+                        child: OxideSheetDragHandle(
+                          onDrag: _onDrag,
+                          onDismiss: _dismiss,
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              : widget.child,
         ),
       ),
     );
+    if (_dragDy == 0) return sheet;
+    return Transform.translate(offset: Offset(0, _dragDy), child: sheet);
   }
 }

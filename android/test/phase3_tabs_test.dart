@@ -13,38 +13,55 @@ import 'package:oxide_browser/widgets/swipe_dismiss.dart';
 
 void main() {
   group('Auto-close inactive tabs (3.8)', () {
-    test('window mapping: Never disables, the others map to 1 / 7 / 30 days', () {
-      expect(autoCloseWindow(AutoCloseTabs.never), isNull);
-      expect(autoCloseWindow(AutoCloseTabs.after1Day), const Duration(days: 1));
-      expect(autoCloseWindow(AutoCloseTabs.after7Days), const Duration(days: 7));
-      expect(autoCloseWindow(AutoCloseTabs.after30Days), const Duration(days: 30));
-    });
+    test(
+      'window mapping: Never disables, the others map to 1 / 7 / 30 days',
+      () {
+        expect(autoCloseWindow(AutoCloseTabs.never), isNull);
+        expect(
+          autoCloseWindow(AutoCloseTabs.after1Day),
+          const Duration(days: 1),
+        );
+        expect(
+          autoCloseWindow(AutoCloseTabs.after7Days),
+          const Duration(days: 7),
+        );
+        expect(
+          autoCloseWindow(AutoCloseTabs.after30Days),
+          const Duration(days: 30),
+        );
+      },
+    );
 
     test('Never closes nothing, however old the tabs are', () {
       final n = BrowserNotifier();
       addTearDown(n.dispose);
+      // The default is now 3 months; this test is about Never.
+      n.autoCloseTabs = AutoCloseTabs.never;
       n.createTab();
       n.closeInactiveTabs(now: DateTime.now().add(const Duration(days: 400)));
       expect(n.state.standardTabs.length, 2);
     });
 
-    test('closes stale standard tabs, keeps the one in front and all private tabs', () {
-      final n = BrowserNotifier();
-      addTearDown(n.dispose);
-      n.autoCloseTabs = AutoCloseTabs.after1Day;
-      final first = n.state.standardTabs.single.id;
-      final second = n.createTab(); // now in front
-      final priv = n.createTab(kind: TabKind.privateTab);
+    test(
+      'closes stale standard tabs, keeps the one in front and all private tabs',
+      () {
+        final n = BrowserNotifier();
+        addTearDown(n.dispose);
+        n.autoCloseTabs = AutoCloseTabs.after1Day;
+        final first = n.state.standardTabs.single.id;
+        final second = n.createTab(); // now in front
+        final priv = n.createTab(kind: TabKind.privateTab);
 
-      // Two days later: the first tab is stale, the active one is protected.
-      n.closeInactiveTabs(now: DateTime.now().add(const Duration(days: 2)));
+        // Two days later: the first tab is stale, the active one is protected.
+        n.closeInactiveTabs(now: DateTime.now().add(const Duration(days: 2)));
 
-      final ids = n.state.tabs.map((t) => t.id).toSet();
-      expect(ids.contains(first), isFalse);
-      expect(ids.contains(second), isTrue);
-      expect(ids.contains(priv), isTrue);
-      expect(n.state.activeStandardTabId, second);
-    });
+        final ids = n.state.tabs.map((t) => t.id).toSet();
+        expect(ids.contains(first), isFalse);
+        expect(ids.contains(second), isTrue);
+        expect(ids.contains(priv), isTrue);
+        expect(n.state.activeStandardTabId, second);
+      },
+    );
 
     test('a tab used inside the window is kept', () {
       final n = BrowserNotifier();
@@ -75,7 +92,10 @@ void main() {
       final a = n.createTab(url: 'https://github.com/oxide');
       final b = n.createTab(url: 'https://github.com/oxide');
       final otherUrl = n.createTab(url: 'https://wikipedia.org');
-      final privateSame = n.createTab(kind: TabKind.privateTab, url: 'https://github.com/oxide');
+      final privateSame = n.createTab(
+        kind: TabKind.privateTab,
+        url: 'https://github.com/oxide',
+      );
 
       n.closeDuplicateTabs();
 
@@ -114,14 +134,21 @@ void main() {
       expect(dismissed, isTrue);
     });
 
-    testWidgets('a short swipe springs back and does not dismiss', (tester) async {
+    testWidgets('a short swipe springs back and does not dismiss', (
+      tester,
+    ) async {
       var dismissed = false;
       await tester.pumpWidget(host(onDismissed: () => dismissed = true));
       await tester.drag(find.byKey(const Key('card')), const Offset(40, 0));
       await tester.pumpAndSettle();
       expect(dismissed, isFalse);
       final transform = tester.widget<Transform>(
-        find.ancestor(of: find.byKey(const Key('card')), matching: find.byType(Transform)).first,
+        find
+            .ancestor(
+              of: find.byKey(const Key('card')),
+              matching: find.byType(Transform),
+            )
+            .first,
       );
       expect(transform.transform.getTranslation().x, closeTo(0, 0.5));
     });
@@ -135,12 +162,18 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       final notifier = SettingsNotifier()..setTabLayout(layout);
-      await tester.pumpWidget(ProviderScope(
-        overrides: [settingsProvider.overrideWith((ref) => notifier)],
-        child: MaterialApp(
-          home: TabGridScreen(onClose: () {}, onOpenSettings: () {}, onBurn: () {}),
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [settingsProvider.overrideWith((ref) => notifier)],
+          child: MaterialApp(
+            home: TabGridScreen(
+              onClose: () {},
+              onOpenSettings: () {},
+              onBurn: () {},
+            ),
+          ),
         ),
-      ));
+      );
       await tester.pump(const Duration(milliseconds: 300));
     }
 
