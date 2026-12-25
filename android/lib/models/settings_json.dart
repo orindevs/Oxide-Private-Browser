@@ -57,10 +57,14 @@ extension SettingsStateJson on SettingsState {
     'blockAppDeepLinkHijacking': blockAppDeepLinkHijacking,
     'cleanShareQr': cleanShareQr,
     'passwordSaveMode': passwordSaveMode,
+    'passwordProvider': passwordProvider,
+    'bitwardenServer': bitwardenServer,
+    'bitwardenEmail': bitwardenEmail,
     'neverSaveSites': neverSaveSites,
     'autoSignIn': autoSignIn,
     'lockPrivateTabs': lockPrivateTabs,
     'blockLocalNetworkAccess': blockLocalNetworkAccess,
+    'standardDiskCache': standardDiskCache,
     'autoShredDomains': autoShredDomains,
     'shieldLevel': shieldLevel.name,
     'filterEasyList': filterEasyList,
@@ -113,6 +117,8 @@ extension SettingsStateJson on SettingsState {
     'fpSpeechVoices': fpSpeechVoices,
     'fingerprintStrict': fingerprintStrict,
     'burnOnExit': burnOnExit,
+    'burnRange': burnRange.name,
+    'dockCenterAction': dockCenterAction.name,
     'siteLocation': siteLocation,
     'siteCamera': siteCamera,
     'siteMic': siteMic,
@@ -162,176 +168,112 @@ extension SettingsStateJson on SettingsState {
   };
 }
 
-SettingsState settingsStateFromJson(
-  Map<String, dynamic> m,
-  SettingsState base,
-) {
+SettingsState settingsStateFromJson(Map<String, dynamic> m, SettingsState base) {
   return base.copyWith(
-    hasCompletedOnboarding:
-        _b(m['hasCompletedOnboarding']) ?? base.hasCompletedOnboarding,
-    notificationPermissionAsked:
-        _b(m['notificationPermissionAsked']) ??
-        base.notificationPermissionAsked,
-    updateReminderEnabled:
-        _b(m['updateReminderEnabled']) ?? base.updateReminderEnabled,
-    defaultEngine:
-        _e(SearchEngineId.values, m['defaultEngine']) ??
-        (m['defaultEngine'] == 'brave' ? SearchEngineId.duckduckgo : null) ??
-        base.defaultEngine,
-    privateEngine:
-        _e(SearchEngineId.values, m['privateEngine']) ??
-        (m['privateEngine'] == 'brave' ? SearchEngineId.duckduckgo : null) ??
-        base.privateEngine,
-    torEngine:
-        _e(SearchEngineId.values, m['torEngine']) ??
-        (m['torEngine'] == 'brave' ? SearchEngineId.duckduckgo : null) ??
-        base.torEngine,
+    hasCompletedOnboarding: _b(m['hasCompletedOnboarding']) ?? base.hasCompletedOnboarding,
+    notificationPermissionAsked: _b(m['notificationPermissionAsked']) ?? base.notificationPermissionAsked,
+    updateReminderEnabled: _b(m['updateReminderEnabled']) ?? base.updateReminderEnabled,
+    defaultEngine: _e(SearchEngineId.values, m['defaultEngine']) ?? (m['defaultEngine'] == 'brave' ? SearchEngineId.duckduckgo : null) ?? base.defaultEngine,
+    privateEngine: _e(SearchEngineId.values, m['privateEngine']) ?? (m['privateEngine'] == 'brave' ? SearchEngineId.duckduckgo : null) ?? base.privateEngine,
+    torEngine: _e(SearchEngineId.values, m['torEngine']) ?? (m['torEngine'] == 'brave' ? SearchEngineId.duckduckgo : null) ?? base.torEngine,
     searxngUrl: _s(m['searxngUrl']) ?? base.searxngUrl,
-    showSearchSuggestions:
-        _b(m['showSearchSuggestions']) ?? base.showSearchSuggestions,
-    showLocalSuggestions:
-        _b(m['showLocalSuggestions']) ?? base.showLocalSuggestions,
+    showSearchSuggestions: _b(m['showSearchSuggestions']) ?? base.showSearchSuggestions,
+    showLocalSuggestions: _b(m['showLocalSuggestions']) ?? base.showLocalSuggestions,
     showTopSites: _b(m['showTopSites']) ?? base.showTopSites,
     deAmpLinks: _b(m['deAmpLinks']) ?? base.deAmpLinks,
     liteMode: _b(m['liteMode']) ?? base.liteMode,
     backgroundPlay: _b(m['backgroundPlay']) ?? base.backgroundPlay,
-    googleTranslateEnabled:
-        _b(m['googleTranslateEnabled']) ?? base.googleTranslateEnabled,
-    translateTargetLanguage:
-        _s(m['translateTargetLanguage']) ?? base.translateTargetLanguage,
+    googleTranslateEnabled: _b(m['googleTranslateEnabled']) ?? base.googleTranslateEnabled,
+    translateTargetLanguage: _s(m['translateTargetLanguage']) ?? base.translateTargetLanguage,
     searchBangsEnabled: _b(m['searchBangsEnabled']) ?? base.searchBangsEnabled,
     themeMode: _e(ThemeModeSetting.values, m['themeMode']) ?? base.themeMode,
     appLanguage: _e(AppLanguage.values, m['appLanguage']) ?? base.appLanguage,
-    accentColor:
-        _e(AccentColorSetting.values, m['accentColor']) ?? base.accentColor,
+    accentColor: _e(AccentColorSetting.values, m['accentColor']) ?? base.accentColor,
     customAccentHex: _s(m['customAccentHex']) ?? base.customAccentHex,
-    addressBarPosition:
-        _e(AddressBarPosition.values, m['addressBarPosition']) ??
-        base.addressBarPosition,
+    addressBarPosition: _e(AddressBarPosition.values, m['addressBarPosition']) ?? base.addressBarPosition,
     dockMode: _e(DockMode.values, m['dockMode']) ?? base.dockMode,
     dockStyle: _e(DockStyle.values, m['dockStyle']) ?? base.dockStyle,
-    toolbarShortcut:
-        _e(ToolbarShortcut.values, m['toolbarShortcut']) ??
-        base.toolbarShortcut,
-    customiseLayoutJson:
-        _s(m['customiseLayoutJson']) ?? base.customiseLayoutJson,
-    showShieldStatsOnHome:
-        _b(m['showShieldStatsOnHome']) ?? base.showShieldStatsOnHome,
-    showSpeedDialOnHome:
-        _b(m['showSpeedDialOnHome']) ?? base.showSpeedDialOnHome,
+    toolbarShortcut: _e(ToolbarShortcut.values, m['toolbarShortcut']) ?? base.toolbarShortcut,
+    customiseLayoutJson: _s(m['customiseLayoutJson']) ?? base.customiseLayoutJson,
+    showShieldStatsOnHome: _b(m['showShieldStatsOnHome']) ?? base.showShieldStatsOnHome,
+    showSpeedDialOnHome: _b(m['showSpeedDialOnHome']) ?? base.showSpeedDialOnHome,
     showJumpBackIn: _b(m['showJumpBackIn']) ?? base.showJumpBackIn,
     showHomeButton: _b(m['showHomeButton']) ?? base.showHomeButton,
-    torSecurityLevel:
-        _e(TorSecurityLevel.values, m['torSecurityLevel']) ??
-        base.torSecurityLevel,
-    animationSpeed:
-        _e(AnimationSpeed.values, m['animationSpeed']) ?? base.animationSpeed,
+    torSecurityLevel: _e(TorSecurityLevel.values, m['torSecurityLevel']) ?? base.torSecurityLevel,
+    animationSpeed: _e(AnimationSpeed.values, m['animationSpeed']) ?? base.animationSpeed,
     glassStyle: _e(GlassStyle.values, m['glassStyle']) ?? base.glassStyle,
     tabLayout: _e(TabLayout.values, m['tabLayout']) ?? base.tabLayout,
-    autoCloseTabs:
-        _e(AutoCloseTabs.values, m['autoCloseTabs']) ?? base.autoCloseTabs,
-    inactiveTabsAfter:
-        _e(InactiveTabsAfter.values, m['inactiveTabsAfter']) ??
-        base.inactiveTabsAfter,
-    sleepTabsAfter:
-        _e(SleepTabsAfter.values, m['sleepTabsAfter']) ?? base.sleepTabsAfter,
+    autoCloseTabs: _e(AutoCloseTabs.values, m['autoCloseTabs']) ?? base.autoCloseTabs,
+    inactiveTabsAfter: _e(InactiveTabsAfter.values, m['inactiveTabsAfter']) ?? base.inactiveTabsAfter,
+    sleepTabsAfter: _e(SleepTabsAfter.values, m['sleepTabsAfter']) ?? base.sleepTabsAfter,
     encryptedDns: _b(m['encryptedDns']) ?? base.encryptedDns,
     strictDns: _b(m['strictDns']) ?? base.strictDns,
     containerNames: _containerNames(m['containerNames']) ?? base.containerNames,
-    containerColors: _containerStyle(
-      m['containerColors'],
-      kDefaultContainerColors,
-      base.containerColors,
-    ),
-    containerIcons: _containerStyle(
-      m['containerIcons'],
-      kDefaultContainerIcons,
-      base.containerIcons,
-    ),
-    containerDomainsJson:
-        _s(m['containerDomainsJson']) ?? base.containerDomainsJson,
-    encryptedDnsProvider:
-        _e(EncryptedDnsProvider.values, m['encryptedDnsProvider']) ??
-        base.encryptedDnsProvider,
+    containerColors: _containerStyle(m['containerColors'], kDefaultContainerColors, base.containerColors),
+    containerIcons: _containerStyle(m['containerIcons'], kDefaultContainerIcons, base.containerIcons),
+    containerDomainsJson: _s(m['containerDomainsJson']) ?? base.containerDomainsJson,
+    encryptedDnsProvider: _e(EncryptedDnsProvider.values, m['encryptedDnsProvider']) ?? base.encryptedDnsProvider,
     customDnsUrl: _s(m['customDnsUrl']) ?? base.customDnsUrl,
     swipeToSwitchTabs: _b(m['swipeToSwitchTabs']) ?? base.swipeToSwitchTabs,
-    swipeDownOpensTabGrid:
-        _b(m['swipeDownOpensTabGrid']) ?? base.swipeDownOpensTabGrid,
-    edgeSwipeNavigation:
-        _b(m['edgeSwipeNavigation']) ?? base.edgeSwipeNavigation,
-    openLinksInBackground:
-        _b(m['openLinksInBackground']) ?? base.openLinksInBackground,
+    swipeDownOpensTabGrid: _b(m['swipeDownOpensTabGrid']) ?? base.swipeDownOpensTabGrid,
+    edgeSwipeNavigation: _b(m['edgeSwipeNavigation']) ?? base.edgeSwipeNavigation,
+    openLinksInBackground: _b(m['openLinksInBackground']) ?? base.openLinksInBackground,
     newTabOpens: _e(NewTabOpens.values, m['newTabOpens']) ?? base.newTabOpens,
     pullToRefresh: _b(m['pullToRefresh']) ?? base.pullToRefresh,
-    externalLinkBehavior:
-        _e(ExternalLinkBehavior.values, m['externalLinkBehavior']) ??
-        base.externalLinkBehavior,
-    blockAppDeepLinkHijacking:
-        _b(m['blockAppDeepLinkHijacking']) ?? base.blockAppDeepLinkHijacking,
+    externalLinkBehavior: _e(ExternalLinkBehavior.values, m['externalLinkBehavior']) ?? base.externalLinkBehavior,
+    blockAppDeepLinkHijacking: _b(m['blockAppDeepLinkHijacking']) ?? base.blockAppDeepLinkHijacking,
     cleanShareQr: _b(m['cleanShareQr']) ?? base.cleanShareQr,
     passwordSaveMode: _s(m['passwordSaveMode']) ?? base.passwordSaveMode,
+    passwordProvider: _s(m['passwordProvider']) ?? base.passwordProvider,
+    bitwardenServer: _s(m['bitwardenServer']) ?? base.bitwardenServer,
+    bitwardenEmail: _s(m['bitwardenEmail']) ?? base.bitwardenEmail,
     neverSaveSites: _strList(m['neverSaveSites']) ?? base.neverSaveSites,
     autoSignIn: _b(m['autoSignIn']) ?? base.autoSignIn,
     lockPrivateTabs: _b(m['lockPrivateTabs']) ?? base.lockPrivateTabs,
-    blockLocalNetworkAccess:
-        _b(m['blockLocalNetworkAccess']) ?? base.blockLocalNetworkAccess,
+    blockLocalNetworkAccess: _b(m['blockLocalNetworkAccess']) ?? base.blockLocalNetworkAccess,
+    standardDiskCache: _b(m['standardDiskCache']) ?? base.standardDiskCache,
     autoShredDomains: _strList(m['autoShredDomains']) ?? base.autoShredDomains,
     shieldLevel: _e(ShieldLevel.values, m['shieldLevel']) ?? base.shieldLevel,
     filterEasyList: _b(m['filterEasyList']) ?? base.filterEasyList,
     filterEasyPrivacy: _b(m['filterEasyPrivacy']) ?? base.filterEasyPrivacy,
     filterUboBadware: _b(m['filterUboBadware']) ?? base.filterUboBadware,
-    filterFanboyAnnoyance:
-        _b(m['filterFanboyAnnoyance']) ?? base.filterFanboyAnnoyance,
+    filterFanboyAnnoyance: _b(m['filterFanboyAnnoyance']) ?? base.filterFanboyAnnoyance,
     filterPeterLowe: _b(m['filterPeterLowe']) ?? base.filterPeterLowe,
-    filterPhishingDatabase:
-        _b(m['filterPhishingDatabase']) ?? base.filterPhishingDatabase,
+    filterPhishingDatabase: _b(m['filterPhishingDatabase']) ?? base.filterPhishingDatabase,
     coreFilterLists: _s(m['coreFilterLists']) ?? base.coreFilterLists,
     filterAutoUpdate: _b(m['filterAutoUpdate']) ?? base.filterAutoUpdate,
-    shieldStandDownWithUblock:
-        _b(m['shieldStandDownWithUblock']) ?? base.shieldStandDownWithUblock,
+    shieldStandDownWithUblock: _b(m['shieldStandDownWithUblock']) ?? base.shieldStandDownWithUblock,
     virusTotalEnabled: _b(m['virusTotalEnabled']) ?? base.virusTotalEnabled,
     virusTotalApiKey: _s(m['virusTotalApiKey']) ?? base.virusTotalApiKey,
-    cookieBlocking:
-        _e(CookieBlocking.values, m['cookieBlocking']) ?? base.cookieBlocking,
+    cookieBlocking: _e(CookieBlocking.values, m['cookieBlocking']) ?? base.cookieBlocking,
     cookieAutoReject: _b(m['cookieAutoReject']) ?? base.cookieAutoReject,
-    stripTrackingParams:
-        _b(m['stripTrackingParams']) ?? base.stripTrackingParams,
+    stripTrackingParams: _b(m['stripTrackingParams']) ?? base.stripTrackingParams,
     blockCnameCloaking: _b(m['blockCnameCloaking']) ?? base.blockCnameCloaking,
-    blockBounceTracking:
-        _b(m['blockBounceTracking']) ?? base.blockBounceTracking,
+    blockBounceTracking: _b(m['blockBounceTracking']) ?? base.blockBounceTracking,
     httpsMode: _e(HttpsMode.values, m['httpsMode']) ?? base.httpsMode,
-    torActivation:
-        _e(TorActivation.values, m['torActivation']) ??
-        (m['torActivation'] == 'disabled' ? TorActivation.torTabsOnly : null) ??
-        base.torActivation,
+    torActivation: _e(TorActivation.values, m['torActivation']) ?? (m['torActivation'] == 'disabled' ? TorActivation.torTabsOnly : null) ?? base.torActivation,
     torPrewarmOnLaunch: _b(m['torPrewarmOnLaunch']) ?? base.torPrewarmOnLaunch,
     torBridge: _e(TorBridge.values, m['torBridge']) ?? base.torBridge,
     torBridgeLines: _s(m['torBridgeLines']) ?? base.torBridgeLines,
     autoRedirectOnion: _b(m['autoRedirectOnion']) ?? base.autoRedirectOnion,
-    torCircuitIdleTimeout:
-        _s(m['torCircuitIdleTimeout']) ?? base.torCircuitIdleTimeout,
+    torCircuitIdleTimeout: _s(m['torCircuitIdleTimeout']) ?? base.torCircuitIdleTimeout,
     webrtcPolicy: _s(m['webrtcPolicy']) ?? base.webrtcPolicy,
-    blockScreenshotsPrivate:
-        _b(m['blockScreenshotsPrivate']) ?? base.blockScreenshotsPrivate,
-    globalPrivacyControl:
-        _b(m['globalPrivacyControl']) ?? base.globalPrivacyControl,
+    blockScreenshotsPrivate: _b(m['blockScreenshotsPrivate']) ?? base.blockScreenshotsPrivate,
+    globalPrivacyControl: _b(m['globalPrivacyControl']) ?? base.globalPrivacyControl,
     antiFingerprinting: _b(m['antiFingerprinting']) ?? base.antiFingerprinting,
     fpCanvasNoise: _b(m['fpCanvasNoise']) ?? base.fpCanvasNoise,
     fpWebglSpoof: _b(m['fpWebglSpoof']) ?? base.fpWebglSpoof,
     fpAudioNoise: _b(m['fpAudioNoise']) ?? base.fpAudioNoise,
     fpFontProtection: _b(m['fpFontProtection']) ?? base.fpFontProtection,
-    fpHardwareNormalize:
-        _b(m['fpHardwareNormalize']) ?? base.fpHardwareNormalize,
+    fpHardwareNormalize: _b(m['fpHardwareNormalize']) ?? base.fpHardwareNormalize,
     fpTimezoneUtc: _b(m['fpTimezoneUtc']) ?? base.fpTimezoneUtc,
     identityPreset: _s(m['identityPreset']) ?? base.identityPreset,
     fpDeviceModel: _b(m['fpDeviceModel']) ?? base.fpDeviceModel,
     identityDeviceId: _s(m['identityDeviceId']) ?? base.identityDeviceId,
     identityUaStyle: _s(m['identityUaStyle']) ?? base.identityUaStyle,
     fpScreen: _b(m['fpScreen']) ?? base.fpScreen,
-    identityScreenWidth:
-        _i(m['identityScreenWidth']) ?? base.identityScreenWidth,
-    identityScreenHeight:
-        _i(m['identityScreenHeight']) ?? base.identityScreenHeight,
+    identityScreenWidth: _i(m['identityScreenWidth']) ?? base.identityScreenWidth,
+    identityScreenHeight: _i(m['identityScreenHeight']) ?? base.identityScreenHeight,
     identityScreenDpr: _d(m['identityScreenDpr']) ?? base.identityScreenDpr,
     fpLanguage: _b(m['fpLanguage']) ?? base.fpLanguage,
     identityLanguage: _s(m['identityLanguage']) ?? base.identityLanguage,
@@ -342,14 +284,15 @@ SettingsState settingsStateFromJson(
     fpSpeechVoices: _b(m['fpSpeechVoices']) ?? base.fpSpeechVoices,
     fingerprintStrict: _b(m['fingerprintStrict']) ?? base.fingerprintStrict,
     burnOnExit: _b(m['burnOnExit']) ?? base.burnOnExit,
+    burnRange: _e(BurnRange.values, m['burnRange']) ?? base.burnRange,
+    dockCenterAction: _e(DockCenterAction.values, m['dockCenterAction']) ?? base.dockCenterAction,
     siteLocation: _s(m['siteLocation']) ?? base.siteLocation,
     siteCamera: _s(m['siteCamera']) ?? base.siteCamera,
     siteMic: _s(m['siteMic']) ?? base.siteMic,
     siteNotifications: _s(m['siteNotifications']) ?? base.siteNotifications,
     siteJavaScript: _b(m['siteJavaScript']) ?? base.siteJavaScript,
     sitePopupsBlocked: _b(m['sitePopupsBlocked']) ?? base.sitePopupsBlocked,
-    siteClipboardBlocked:
-        _b(m['siteClipboardBlocked']) ?? base.siteClipboardBlocked,
+    siteClipboardBlocked: _b(m['siteClipboardBlocked']) ?? base.siteClipboardBlocked,
     siteAutoplay: _s(m['siteAutoplay']) ?? base.siteAutoplay,
     siteDrm: _s(m['siteDrm']) ?? base.siteDrm,
     siteDesktopDefault: _s(m['siteDesktopDefault']) ?? base.siteDesktopDefault,
@@ -357,11 +300,9 @@ SettingsState settingsStateFromJson(
     customSearchName: _s(m['customSearchName']) ?? base.customSearchName,
     customSearchUrl: _s(m['customSearchUrl']) ?? base.customSearchUrl,
     customFilterUrls: _s(m['customFilterUrls']) ?? base.customFilterUrls,
-    regionalFilterLists:
-        _s(m['regionalFilterLists']) ?? base.regionalFilterLists,
+    regionalFilterLists: _s(m['regionalFilterLists']) ?? base.regionalFilterLists,
     customRules: _s(m['customRules']) ?? base.customRules,
-    locationMode:
-        _e(LocationMode.values, m['locationMode']) ?? base.locationMode,
+    locationMode: _e(LocationMode.values, m['locationMode']) ?? base.locationMode,
     mockPlace: _s(m['mockPlace']) ?? base.mockPlace,
     mockLatitude: _d(m['mockLatitude']) ?? base.mockLatitude,
     mockLongitude: _d(m['mockLongitude']) ?? base.mockLongitude,
@@ -380,8 +321,7 @@ SettingsState settingsStateFromJson(
     downloadLocation: _s(m['downloadLocation']) ?? base.downloadLocation,
     askWhereToSave: _b(m['askWhereToSave']) ?? base.askWhereToSave,
     stripExif: _b(m['stripExif']) ?? base.stripExif,
-    wifiOnlyLargeDownloads:
-        _b(m['wifiOnlyLargeDownloads']) ?? base.wifiOnlyLargeDownloads,
+    wifiOnlyLargeDownloads: _b(m['wifiOnlyLargeDownloads']) ?? base.wifiOnlyLargeDownloads,
     parallelDownloader: _b(m['parallelDownloader']) ?? base.parallelDownloader,
     downloadViaTor: _b(m['downloadViaTor']) ?? base.downloadViaTor,
     textScale: _d(m['textScale']) ?? base.textScale,
@@ -411,10 +351,7 @@ String? _s(Object? v) => v is String ? v : null;
 /// Container names: always exactly [kContainerSlots] entries, each trimmed and cut to the max length.
 List<String>? _containerNames(Object? v) {
   if (v is! List) return null;
-  final names = [
-    for (final e in v.take(kContainerSlots))
-      cleanContainerName(e is String ? e : ''),
-  ];
+  final names = [for (final e in v.take(kContainerSlots)) cleanContainerName(e is String ? e : '')];
   while (names.length < kContainerSlots) {
     names.add('');
   }
@@ -426,17 +363,11 @@ List<String>? _containerNames(Object? v) {
 /// defaults / truncated, keeping each value in its own slot, so consumers can
 /// index [slot] for slot 0..4 without a RangeError. A value that is not a list
 /// at all falls back to [fallback], itself length-normalised the same way.
-List<String> _containerStyle(
-  Object? v,
-  List<String> defaults,
-  List<String> fallback,
-) {
+List<String> _containerStyle(Object? v, List<String> defaults, List<String> fallback) {
   final source = v is List ? v : fallback;
   return [
     for (var slot = 0; slot < kContainerSlots; slot++)
-      if (slot < source.length &&
-          source[slot] is String &&
-          (source[slot] as String).trim().isNotEmpty)
+      if (slot < source.length && source[slot] is String && (source[slot] as String).trim().isNotEmpty)
         (source[slot] as String).trim()
       else
         defaults[slot],
@@ -446,8 +377,5 @@ List<String> _containerStyle(
 /// Plain string list (15 Dec 2026). Non-string entries are dropped.
 List<String>? _strList(Object? v) {
   if (v is! List) return null;
-  return [
-    for (final e in v)
-      if (e is String) e,
-  ];
+  return [for (final e in v) if (e is String) e];
 }

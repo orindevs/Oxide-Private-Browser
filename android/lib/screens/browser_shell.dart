@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../services/app_language.dart';
+import '../services/bitwarden_client.dart';
 
 import '../widgets/oxide_glass.dart';
 
@@ -895,8 +896,10 @@ class _BrowserShellState extends ConsumerState<BrowserShell>
               style: OxideTypography.screenHeader,
             ),
             content: Text(
-              'This closes the tabs of the current mode and wipes that mode\'s data, the same as the Burn button.'
-                  .tr,
+              burnConfirmBody(
+                burnScopeForState(ref.read(browserProvider)),
+                ref.read(settingsProvider).burnRange,
+              ),
               style: OxideTypography.settingSubtitle,
             ),
             actions: [
@@ -1094,6 +1097,7 @@ class _BrowserShellState extends ConsumerState<BrowserShell>
       'bounceTracking': next.blockBounceTracking,
       // Block Local Network Access. Native sets the Gecko LNA settings.
       'blockLocalNetwork': next.blockLocalNetworkAccess,
+      'standardDiskCache': next.standardDiskCache,
       'sitePolicy': jsonEncode(SitePolicySnapshot.fromSettings(next)),
       'filterFiles': enabledFilterFiles(next),
       // Daily auto-update: opt-out, the exact download set for the worker,
@@ -1515,11 +1519,13 @@ class _BrowserShellState extends ConsumerState<BrowserShell>
       // launcher shortcut), so switching mode during the wipe cannot change what gets burned.
       final effectiveScope =
           scope ?? burnScopeForState(ref.read(browserProvider));
+      // History range is captured at Burn start, like the scope.
+      final burnSettings = ref.read(settingsProvider);
       // Progress sheet tied to the real burn stages, so Burn visibly does
       // something even from Home with one tab. Non-dismissible while running;
       // on failure it stays with a Close button.
       final progress = ValueNotifier<BurnProgress>(
-        const BurnProgress(BurnStage.closingTabs),
+        BurnProgress(BurnStage.closingTabs, range: burnSettings.burnRange),
       );
       var sheetOpen = true;
       unawaited(
@@ -1537,6 +1543,7 @@ class _BrowserShellState extends ConsumerState<BrowserShell>
         ref,
         effectiveScope,
         onProgress: (p) => progress.value = p,
+        range: burnSettings.burnRange,
       );
       if (!mounted) return;
       if (burned) {
@@ -1637,7 +1644,9 @@ class _BrowserShellState extends ConsumerState<BrowserShell>
           style: OxideTypography.screenHeader,
         ),
         content: Text(
-          '{0} · {1}\nStored in the encrypted vault after you confirm with your fingerprint or face.'
+          (ref.read(settingsProvider).passwordProvider == 'Bitwarden'
+                  ? '{0} · {1}\nSaved to your Bitwarden server after you enter your master password. Nothing is stored in Oxide.'
+                  : '{0} · {1}\nStored in the encrypted vault after you confirm with your fingerprint or face.')
               .trf([
                 _displaySiteKey(req.site),
                 req.username.isEmpty ? '(no user name)'.tr : req.username,
@@ -1657,6 +1666,92 @@ class _BrowserShellState extends ConsumerState<BrowserShell>
       ),
     );
     if (ok != true || !mounted) return;
+    final settings = ref.read(settingsProvider);
+    if (settings.passwordProvider == 'Bitwarden') {
+      final masterCtrl = TextEditingController();
+      final codeCtrl = TextEditingController();
+      try {
+        var needs2fa = false;
+        int? provider2fa;
+        while (true) {
+          final go = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              backgroundColor: OxideColors.surfaceElevated,
+              title: Text(
+                'Save to Bitwarden'.tr,
+                style: OxideTypography.screenHeader,
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: masterCtrl,
+                    obscureText: true,
+                    autofocus: !needs2fa,
+                    decoration: InputDecoration(
+                      labelText: 'Master password'.tr,
+                    ),
+                  ),
+                  if (needs2fa) ...[
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: codeCtrl,
+                      keyboardType: TextInputType.number,
+                      autofocus: true,
+                      decoration: InputDecoration(
+                        labelText: 'Two-step code'.tr,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: Text('Cancel'.tr),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: Text('Save'.tr),
+                ),
+              ],
+            ),
+          );
+          if (go != true || !mounted) return;
+          int? nextProvider;
+          final err = await BitwardenClient.saveLogin(
+            server: settings.bitwardenServer,
+            email: settings.bitwardenEmail,
+            masterPassword: masterCtrl.text,
+            site: req.site,
+            username: req.username,
+            password: req.password,
+            twoFactorCode: codeCtrl.text.isEmpty ? null : codeCtrl.text,
+            twoFactorProvider: provider2fa,
+            onTwoFactor: (p) => nextProvider = p,
+          );
+          if (!mounted) return;
+          if (err == 'needs_2fa') {
+            needs2fa = true;
+            provider2fa = nextProvider;
+            continue;
+          }
+          OxideToast.show(
+            context,
+            err == null
+                ? 'Login saved for {0}.'.trf([_displaySiteKey(req.site)])
+                : err.tr,
+          );
+          return;
+        }
+      } finally {
+        masterCtrl.clear();
+        codeCtrl.clear();
+        masterCtrl.dispose();
+        codeCtrl.dispose();
+      }
+    }
     final err = await VaultStore.instance.saveLogin(
       site: req.site,
       username: req.username,

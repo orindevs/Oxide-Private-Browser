@@ -25,6 +25,9 @@ import '../widgets/oxide_icon.dart';
 import '../widgets/add_site_dialog.dart';
 import '../widgets/drm_settings.dart';
 import '../services/data_store.dart';
+import '../services/local_store_crypto.dart';
+import '../services/profiles.dart';
+import '../services/favicon_store.dart';
 import '../services/clear_range.dart';
 import '../services/platform_service.dart';
 import '../services/filter_lists.dart';
@@ -33,11 +36,13 @@ import '../services/tracker_report.dart';
 import '../state/webview_provider.dart';
 import '../state/site_shield_provider.dart';
 import '../widgets/shield_widgets.dart';
+import 'burn_settings_screen.dart';
 import 'container_sheets.dart';
 import 'customise_screen.dart';
 import 'p2_screens.dart';
 import 'translation_settings_screen.dart';
 import '../services/site_policy.dart';
+import '../services/bitwarden_client.dart';
 import '../services/vault_store.dart';
 import '../services/tor_bridges.dart';
 import '../services/location_privacy.dart';
@@ -182,7 +187,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
     final showBurn = _matches(
       'Burn Session on Exit',
-      'Automatically wipe cache cookies storage',
+      'Burn flame fire centre button settings history range 24 hours 7 14 21 days everything automatically wipe cache cookies storage exit',
     );
     final showSiteSettings = _matches(
       'Site settings',
@@ -318,7 +323,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         iconName: 'burn_flame',
                         iconColor: OxideColors.statusBurn,
                         title: 'Burn Session on Exit',
-                        subtitle: 'Automatically wipe cache & cookies',
+                        subtitle: 'History range and wipe on exit',
                         value: s.burnOnExit,
                         onChanged: (v) => notifier.setBurnOnExit(v),
                         onTap: () => _showBurnInfo(),
@@ -728,7 +733,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   void _showBurnInfo() {
-    _push(const _BurnOnExitSettings());
+    _push(const BurnSettingsScreen());
   }
 }
 
@@ -737,6 +742,115 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 // ---------------------------------------------------------------------------
 
 // Data & Transfer: import/backup/restore grouped so Settings root stays compact.
+/// Phase-1 encrypted local store status. A fixed badge, not a
+/// switch: history, bookmarks and settings are encrypted under a
+/// hardware Keystore key automatically, and the row reports the real
+/// native key level plus whether this profile's documents have
+/// finished migrating — never a claim the device did not back.
+class LocalEncryptionRow extends StatelessWidget {
+  const LocalEncryptionRow();
+
+  Future<({LocalCryptoStatus status, bool migrated})> _load() async {
+    final status = await LocalStoreCrypto.status();
+    var migrated = true;
+    for (final base in LocalStoreCrypto.protectedBaseKeys) {
+      final key = Profiles.keyFor(base, profileId: Profiles.cachedActiveId);
+      final state = await LocalStoreCrypto.storedState(key);
+      if (state == 'legacy' || state == 'damaged') migrated = false;
+    }
+    return (status: status, migrated: migrated);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<({LocalCryptoStatus status, bool migrated})>(
+      future: _load(),
+      builder: (context, snap) {
+        final data = snap.data;
+        final subtitle = data == null
+            ? 'Checking on-device encryption…'
+            : !data.migrated && data.status.available
+            ? 'Encrypting history, bookmarks and settings on this '
+                  'phone. Anything not migrated yet stays as it was '
+                  'and is retried on the next launch.'
+            : data.status.summary;
+        final active = data != null && data.status.available && data.migrated;
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: OxideIcon(
+                  'lock',
+                  size: 20,
+                  color: OxideColors.textSecondary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'On-device encryption'.tr,
+                      style: OxideTypography.settingTitle,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(subtitle.tr, style: OxideTypography.settingSubtitle),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: active
+                            ? OxideColors.statusSuccessBg
+                            : OxideColors.surfaceElevated,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          OxideIcon(
+                            active ? 'shield_check' : 'lock',
+                            size: 14,
+                            color: active
+                                ? OxideColors.statusSuccess
+                                : OxideColors.textSecondary,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            (active
+                                    ? 'Secure storage active'
+                                    : data == null
+                                    ? 'Checking…'
+                                    : 'Migration pending')
+                                .tr,
+                            style: TextStyle(
+                              color: active
+                                  ? OxideColors.statusSuccess
+                                  : OxideColors.textSecondary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _DataTransferSettings extends ConsumerWidget {
   const _DataTransferSettings();
   @override
@@ -747,6 +861,8 @@ class _DataTransferSettings extends ConsumerWidget {
       children: [
         CardBlock(
           children: [
+            const LocalEncryptionRow(),
+            const DividerLine(),
             ActionRow(
               title: 'Import from another browser',
               subtitle: 'Bookmarks, history and passwords from Brave, Chrome or Firefox',
@@ -2095,6 +2211,148 @@ class _PasswordsSettingsState extends ConsumerState<_PasswordsSettings>
     }
   }
 
+
+  void _showBitwardenCustomServer(
+    BuildContext context,
+    SettingsNotifier n,
+    SettingsState s,
+  ) {
+    final ctrl = TextEditingController(
+      text: s.bitwardenServer.startsWith('https://vault.bitwarden')
+          ? 'https://'
+          : s.bitwardenServer,
+    );
+    String? error;
+    final route = showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          backgroundColor: OxideColors.surfaceElevated,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: OxideColors.borderSubtle),
+          ),
+          title: Text(
+            'Vaultwarden server'.tr,
+            style: OxideTypography.screenHeader,
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Your self-hosted Vaultwarden address. Logins are fetched from it on tap; nothing is stored in Oxide.'
+                    .tr,
+                style: TextStyle(
+                  color: OxideColors.textSecondary,
+                  fontSize: 12,
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: ctrl,
+                keyboardType: TextInputType.url,
+                autocorrect: false,
+                style: TextStyle(color: OxideColors.textPrimary),
+                decoration: dialogDeco('https://vault.example.org'),
+              ),
+              if (error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    error!.tr,
+                    style: const TextStyle(
+                      color: OxideColors.statusBurn,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(
+                'Cancel'.tr,
+                style: TextStyle(color: OxideColors.textSecondary),
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                if (!BitwardenClient.isValidServer(ctrl.text)) {
+                  setD(
+                    () => error =
+                        'Enter an https address, for example https://vault.example.org',
+                  );
+                  return;
+                }
+                n.setBitwardenServer(ctrl.text);
+                Navigator.pop(ctx);
+              },
+              child: Text(
+                'Use this server'.tr,
+                style: TextStyle(
+                  color: OxideColors.accentPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    disposeWhenDone(route, [ctrl]);
+  }
+
+  void _showBitwardenEmail(
+    BuildContext context,
+    SettingsNotifier n,
+    SettingsState s,
+  ) {
+    final ctrl = TextEditingController(text: s.bitwardenEmail);
+    final route = showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: OxideColors.surfaceElevated,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: OxideColors.borderSubtle),
+        ),
+        title: Text('Account email'.tr, style: OxideTypography.screenHeader),
+        content: TextField(
+          controller: ctrl,
+          keyboardType: TextInputType.emailAddress,
+          autocorrect: false,
+          style: TextStyle(color: OxideColors.textPrimary),
+          decoration: dialogDeco('you@example.org'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(
+              'Cancel'.tr,
+              style: TextStyle(color: OxideColors.textSecondary),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              n.setBitwardenEmail(ctrl.text);
+              Navigator.pop(ctx);
+            },
+            child: Text(
+              'Save'.tr,
+              style: TextStyle(
+                color: OxideColors.accentPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    disposeWhenDone(route, [ctrl]);
+  }
+
   Future<void> _openAutofillChooser() async {
     final res = await PlatformService.instance.openAutofillPicker();
     if (!mounted) return;
@@ -2121,6 +2379,90 @@ class _PasswordsSettingsState extends ConsumerState<_PasswordsSettings>
     return SubScreen(
       title: 'Passwords & Autofill',
       children: [
+        const GroupLabel('Password provider'),
+        CardBlock(
+          children: [
+            for (final (name, desc, icon) in [
+              (
+                'Oxide vault',
+                'Logins stay on this phone, locked with biometrics. Works offline.',
+                'lock',
+              ),
+              (
+                'Bitwarden',
+                'Bitwarden cloud or your Vaultwarden server. Fetched on tap, nothing stored in Oxide.',
+                'key',
+              ),
+              (
+                'External autofill',
+                'Another app fills logins. Oxide stores and fills nothing.',
+                'external_link',
+              ),
+            ]) ...[
+              ActionRow(
+                title: name,
+                subtitle: desc,
+                iconName: icon,
+                trailing: s.passwordProvider == name
+                    ? OxideIcon(
+                        'check',
+                        size: 20,
+                        color: OxideColors.accentPrimary,
+                      )
+                    : const SizedBox(width: 20),
+                onTap: () => n.setPasswordProvider(name),
+              ),
+              if (name != 'External autofill') const DividerLine(),
+            ],
+          ],
+        ),
+        if (s.passwordProvider == 'Bitwarden') ...[
+          const GroupLabel('Bitwarden / Vaultwarden'),
+          CardBlock(
+            children: [
+              ActionRow(
+                title: 'Server',
+                subtitle: s.bitwardenServer,
+                iconName: 'globe',
+                onTap: () => pickOption(
+                  context,
+                  'Server',
+                  const [
+                    'https://vault.bitwarden.com',
+                    'https://vault.bitwarden.eu',
+                    'Custom (Vaultwarden)',
+                  ],
+                  s.bitwardenServer,
+                  (v) {
+                    if (v == 'Custom (Vaultwarden)') {
+                      _showBitwardenCustomServer(context, n, s);
+                    } else {
+                      n.setBitwardenServer(v);
+                    }
+                  },
+                ),
+              ),
+              const DividerLine(),
+              ActionRow(
+                title: 'Account email',
+                subtitle: s.bitwardenEmail.isEmpty
+                    ? 'Not set. Tap to add the email you sign in with.'
+                    : s.bitwardenEmail,
+                iconName: 'mail',
+                onTap: () => _showBitwardenEmail(context, n, s),
+              ),
+              const DividerLine(),
+              ActionRow(
+                title: 'How it works',
+                subtitle:
+                    'Tap Fetch login on a site, enter your master password (and 2FA code if asked), pick the login. It fills once and is wiped. The master password is never stored.',
+                iconName: 'shield_check',
+                onTap: () {},
+              ),
+            ],
+          ),
+        ],
+        const GroupLabel('Saving'),
         CardBlock(
           children: [
             ActionRow(
@@ -4603,6 +4945,13 @@ class _PrivacySecuritySettings extends ConsumerWidget {
             ),
             const DividerLine(),
             ToggleRow(
+              title: 'Disk Cache for Standard Tabs',
+              subtitle: 'Private and Tor tabs never use disk cache. Turning this off keeps standard tabs in memory only and clears the saved cache.',
+              value: s.standardDiskCache,
+              onChanged: n.setStandardDiskCache,
+            ),
+            const DividerLine(),
+            ToggleRow(
               title: 'Auto-Clear Data on Exit',
               subtitle: 'Wipes web data and open tabs when Oxide closes. This is the same setting as Burn on Exit.',
               value: s.burnOnExit,
@@ -5034,6 +5383,13 @@ void _showClearDataDialog(BuildContext context) {
                     'siteData': clearCookies,
                   });
                   if (res['ok'] != true) failed.add('browsing data'.tr);
+                }
+                if (clearCache && !history) {
+                  // Site icons are cached images too. Clearing history
+                  // already clears them; clearing only the cache must too.
+                  if (!await FaviconStore.clear()) {
+                    failed.add('cache'.tr);
+                  }
                 }
                 if (clearPermissions) {
                   // Site permission overrides are stored in settings; the native policy follows the push.
@@ -5666,112 +6022,6 @@ class _ContainerSettings extends ConsumerWidget {
           ],
         ),
       ],
-    );
-  }
-}
-
-class _BurnOnExitSettings extends ConsumerWidget {
-  const _BurnOnExitSettings();
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(settingsProvider);
-    final n = ref.read(settingsProvider.notifier);
-    return SubScreen(
-      title: 'Burn Session on Exit',
-      children: [
-        CardBlock(
-          children: [
-            ToggleRow(
-              title: 'Automatically wipe cache & cookies',
-              subtitle: 'Runs when you close Oxide or remove it from Recents',
-              value: s.burnOnExit,
-              onChanged: (v) => n.setBurnOnExit(v),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: OxideGlass.cardDecoration(context, radius: 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  OxideIcon('info', color: OxideColors.accentPrimary, size: 18),
-                  SizedBox(width: 8),
-                  Text(
-                    'What gets wiped'.tr,
-                    style: TextStyle(
-                      fontFamily: OxideTypography.ui,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: OxideColors.textPrimary,
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 10),
-              _Bullet('Data sites saved on this phone'),
-              _Bullet('Cookies from all sites'),
-              _Bullet('Temporary page files'),
-              _Bullet('Saved website sign-ins'),
-              _Bullet('All open tabs'),
-              SizedBox(height: 10),
-              Text(
-                'This runs when you close Oxide or remove it from Recents.'.tr,
-                style: TextStyle(
-                  fontFamily: OxideTypography.ui,
-                  fontSize: 12,
-                  height: 1.5,
-                  color: OxideColors.textMuted,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Bullet extends StatelessWidget {
-  final String text;
-  const _Bullet(this.text);
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: EdgeInsets.only(top: 6),
-            child: SizedBox(
-              width: 5,
-              height: 5,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: OxideColors.accentPrimary,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                fontFamily: OxideTypography.ui,
-                fontSize: 13,
-                height: 1.45,
-                color: OxideColors.textSecondary,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -6849,6 +7099,11 @@ bool _isUblockShieldIndexEntry(_IndexEntry e) =>
 List<_IndexEntry> _settingsIndex() => [
   _IndexEntry(
     'Data & Transfer',
+    'On-device encryption',
+    () => const _DataTransferSettings(),
+  ),
+  _IndexEntry(
+    'Data & Transfer',
     'Import from another browser',
     () => const _DataTransferSettings(),
   ),
@@ -7298,6 +7553,11 @@ List<_IndexEntry> _settingsIndex() => [
   ),
   _IndexEntry(
     'Privacy & Security',
+    'Disk Cache for Standard Tabs',
+    () => const _PrivacySecuritySettings(),
+  ),
+  _IndexEntry(
+    'Privacy & Security',
     'Auto-Clear Data on Exit',
     () => const _PrivacySecuritySettings(),
   ),
@@ -7351,10 +7611,12 @@ List<_IndexEntry> _settingsIndex() => [
     'Identity Self-Test',
     () => const _IdentityShieldSettings(),
   ),
+  _IndexEntry('Burn', 'Centre button', () => const BurnSettingsScreen()),
+  _IndexEntry('Burn', 'History to burn', () => const BurnSettingsScreen()),
   _IndexEntry(
-    'Burn Session on Exit',
+    'Burn',
     'Automatically wipe cache & cookies',
-    () => const _BurnOnExitSettings(),
+    () => const BurnSettingsScreen(),
   ),
   _IndexEntry('Site settings', 'Location', () => const _SiteSettings()),
   _IndexEntry('Site settings', 'Camera', () => const _SiteSettings()),

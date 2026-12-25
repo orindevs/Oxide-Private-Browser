@@ -345,6 +345,7 @@ class MainActivity : FlutterFragmentActivity() {
         DownloadEngine.sweepStaging(applicationContext) // No partial downloads from an earlier run
         BurnManager.onFinished = { result -> platformChannel?.invokeMethod("burnFinished", result) }
         GeckoPrint.cleanStale(applicationContext) // Remove print files left by an earlier run
+        PdfViewerBridge.wipeStaleTemp(applicationContext) // Remove PDF viewer copies left by an earlier run
         // Restore pending external intents saved before recreation/process death. The launching
         // intent is captured only once: after that, the saved queue (possibly already consumed)
         // is the truth, so a handled link is never reopened and an unhandled one is never lost.
@@ -1717,6 +1718,95 @@ class MainActivity : FlutterFragmentActivity() {
                 result.success(mapOf("ok" to (reason == "ok"), "reason" to reason))
             }
 
+            // Phase-1 encrypted local store (history/bookmarks/settings):
+            // AES-256-GCM under a hardware Keystore key that never leaves
+            // native code. Crypto runs off the main thread; replies carry
+            // only the opaque envelope / plaintext Dart already held, and
+            // failure reasons are stable codes, never payloads.
+            "localCryptoStatus" -> Thread {
+                val out = runCatching { LocalStoreCrypto.status() }
+                    .getOrElse { mapOf("ok" to false, "available" to false, "reason" to "keystore_unavailable") }
+                main.post { result.success(out) }
+            }.start()
+            "localCryptoEncrypt" -> {
+                val keyName = call.argument<String>("key")
+                val text = call.argument<String>("text")
+                if (keyName == null || text == null) {
+                    result.success(mapOf("ok" to false, "reason" to "bad_args"))
+                } else {
+                    Thread {
+                        val out = runCatching {
+                            mapOf("ok" to true, "text" to LocalStoreCrypto.encrypt(keyName, text))
+                        }.getOrElse { mapOf("ok" to false, "reason" to "encrypt_failed") }
+                        main.post { result.success(out) }
+                    }.start()
+                }
+            }
+            "localCryptoDecrypt" -> {
+                val keyName = call.argument<String>("key")
+                val text = call.argument<String>("text")
+                if (keyName == null || text == null) {
+                    result.success(mapOf("ok" to false, "reason" to "bad_args"))
+                } else {
+                    Thread {
+                        val out = runCatching {
+                            mapOf("ok" to true, "text" to LocalStoreCrypto.decrypt(keyName, text))
+                        }.getOrElse { mapOf("ok" to false, "reason" to "decrypt_failed") }
+                        main.post { result.success(out) }
+                    }.start()
+                }
+            }
+
+            // Bitwarden fetch-on-tap crypto: in-memory only, nothing
+            // persisted. Failure reasons are stable codes.
+            "bitwardenLoginHash", "bitwardenUnlock", "bitwardenDecryptField", "bitwardenEncryptField" -> {
+                val method = call.method
+                Thread {
+                    val out = runCatching {
+                        when (method) {
+                            "bitwardenLoginHash" -> mapOf(
+                                "ok" to true,
+                                "loginHash" to BitwardenCrypto.loginHashOnly(
+                                    call.argument<String>("email") ?: "",
+                                    call.argument<String>("password") ?: "",
+                                    call.argument<Int>("iterations") ?: 600000,
+                                ),
+                            )
+                            "bitwardenUnlock" -> {
+                                val r = BitwardenCrypto.unlock(
+                                    call.argument<String>("email") ?: "",
+                                    call.argument<String>("password") ?: "",
+                                    call.argument<Int>("iterations") ?: 600000,
+                                    call.argument<String>("protectedKey") ?: "",
+                                )
+                                mapOf("ok" to true) + r
+                            }
+                            "bitwardenDecryptField" -> mapOf(
+                                "ok" to true,
+                                "text" to BitwardenCrypto.decryptEncString(
+                                    call.argument<String>("encString") ?: "",
+                                    android.util.Base64.decode(
+                                        call.argument<String>("userKey") ?: "",
+                                        android.util.Base64.DEFAULT,
+                                    ),
+                                ),
+                            )
+                            else -> mapOf(
+                                "ok" to true,
+                                "text" to BitwardenCrypto.encryptEncString(
+                                    call.argument<String>("plainText") ?: "",
+                                    android.util.Base64.decode(
+                                        call.argument<String>("userKey") ?: "",
+                                        android.util.Base64.DEFAULT,
+                                    ),
+                                ),
+                            )
+                        }
+                    }.getOrElse { mapOf("ok" to false, "reason" to "crypto_failed") }
+                    main.post { result.success(out) }
+                }.start()
+            }
+
             "vaultReset" -> {
                 val ok = runCatching { VaultBridge.reset(applicationContext) }.getOrDefault(false)
                 result.success(mapOf("ok" to ok, "reason" to if (ok) "" else "reset_failed"))
@@ -2270,6 +2360,13 @@ class MainActivity : FlutterFragmentActivity() {
             OxideNativeFlags.httpsMode = it
         }
         call.argument<Boolean>("stripTrackingParams")?.let { OxideNativeFlags.stripTracking = it }
+        // Disk Cache for Standard Tabs: persisted (read back when the Gecko
+        // runtime is created) and applied live; turning it off clears the
+        // saved disk cache. Private/Tor never use it either way.
+        call.argument<Boolean>("standardDiskCache")?.let { on ->
+            editor.putBoolean("standard_disk_cache", on)
+            GeckoEngine.setStandardDiskCache(on)
+        }
         call.argument<Boolean>("cnameCloaking")?.let { OxideNativeFlags.cnameCloaking = it }
         call.argument<Boolean>("encryptedDns")?.let { OxideNativeFlags.encryptedDns = it }
         call.argument<Boolean>("strictDns")?.let { OxideNativeFlags.strictDns = it }

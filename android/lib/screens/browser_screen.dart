@@ -7,6 +7,7 @@ import '../services/app_language.dart';
 import '../models/batch_b_models.dart';
 
 import '../widgets/close_all_tabs.dart';
+import '../services/bitwarden_client.dart';
 import '../services/data_store.dart';
 import '../services/auto_shred.dart';
 import '../services/platform_service.dart';
@@ -1575,6 +1576,18 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
     if (tab.isPrivate || tab.kind != TabKind.standard) return;
     final site = LoginCapture.siteOf(tab.url);
     if (site == null) return;
+    final provider = ref.read(settingsProvider).passwordProvider;
+    if (provider == 'External autofill') {
+      OxideToast.show(
+        context,
+        'Tap the login field and pick your autofill app.'.tr,
+      );
+      return;
+    }
+    if (provider == 'Bitwarden') {
+      await _fillFromBitwarden(tab, site);
+      return;
+    }
     final store = VaultStore.instance;
     final err = await store.ensureUnlocked();
     if (!mounted) return;
@@ -1614,6 +1627,198 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
       return;
     }
     await _showLoginPickerSheet(tab.id, site, matches);
+  }
+
+
+  /// Bitwarden/Vaultwarden fetch-on-tap: master password (and 2FA /
+  /// optional API key) are asked per fetch, used in memory, and never
+  /// stored. Only logins matching this site are decrypted.
+  Future<void> _fillFromBitwarden(TabModel tab, String site) async {
+    final settings = ref.read(settingsProvider);
+    if (settings.bitwardenEmail.isEmpty) {
+      OxideToast.show(
+        context,
+        'Add your Bitwarden account email in Settings first.'.tr,
+      );
+      return;
+    }
+    final masterCtrl = TextEditingController();
+    final apiCtrl = TextEditingController();
+    final codeCtrl = TextEditingController();
+    var needs2fa = false;
+    int? provider2fa;
+    try {
+      while (true) {
+        final go = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            backgroundColor: OxideColors.surfaceElevated,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: OxideColors.borderSubtle),
+            ),
+            title: Text(
+              'Fetch login'.tr,
+              style: OxideTypography.screenHeader,
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'From {0} for {1}. Nothing is stored in Oxide.'
+                        .trf([settings.bitwardenServer, displaySiteKey(site)]),
+                    style: TextStyle(
+                      color: OxideColors.textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: masterCtrl,
+                    obscureText: true,
+                    autofocus: !needs2fa,
+                    style: TextStyle(color: OxideColors.textPrimary),
+                    decoration: InputDecoration(
+                      labelText: 'Master password'.tr,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: apiCtrl,
+                    obscureText: true,
+                    style: TextStyle(color: OxideColors.textPrimary),
+                    decoration: InputDecoration(
+                      labelText: 'API key (optional, clientId:secret)'.tr,
+                    ),
+                  ),
+                  if (needs2fa) ...[
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: codeCtrl,
+                      keyboardType: TextInputType.number,
+                      autofocus: true,
+                      style: TextStyle(color: OxideColors.textPrimary),
+                      decoration: InputDecoration(
+                        labelText: 'Two-step code'.tr,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(
+                  'Cancel'.tr,
+                  style: TextStyle(color: OxideColors.textSecondary),
+                ),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(
+                  'Fetch'.tr,
+                  style: TextStyle(
+                    color: OxideColors.accentPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+        if (go != true || !mounted) return;
+        if (!_tabStillOnSite(tab.id, site)) {
+          OxideToast.show(context, 'Page changed. Login not filled.'.tr);
+          return;
+        }
+        OxideToast.show(context, 'Fetching login…'.tr);
+        final result = await BitwardenClient.fetchForSite(
+          server: settings.bitwardenServer,
+          email: settings.bitwardenEmail,
+          masterPassword: masterCtrl.text,
+          site: site,
+          apiKey: apiCtrl.text.isEmpty ? null : apiCtrl.text,
+          twoFactorCode: codeCtrl.text.isEmpty ? null : codeCtrl.text,
+          twoFactorProvider: provider2fa,
+        );
+        if (!mounted) return;
+        if (result.error == 'needs_2fa') {
+          needs2fa = true;
+          provider2fa = result.twoFactorProvider;
+          continue;
+        }
+        if (result.error != null) {
+          OxideToast.show(context, result.error!.tr);
+          return;
+        }
+        if (result.logins.isEmpty) {
+          OxideToast.show(
+            context,
+            'No saved logins for ${displaySiteKey(site)}.'.tr,
+          );
+          return;
+        }
+        BitwardenLogin? chosen = result.logins.length == 1
+            ? result.logins.first
+            : await showModalBottomSheet<BitwardenLogin>(
+                context: context,
+                backgroundColor: OxideColors.surfaceElevated,
+                builder: (ctx) => SafeArea(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Center(
+                        child: OxideSheetDragHandle(
+                          onDismiss: () => Navigator.of(ctx).pop(),
+                        ),
+                      ),
+                      for (final login in result.logins)
+                        ListTile(
+                          leading: OxideIcon(
+                            'key',
+                            size: 20,
+                            color: OxideColors.accentPrimary,
+                          ),
+                          title: Text(
+                            login.username.isEmpty
+                                ? login.name
+                                : login.username,
+                          ),
+                          subtitle: Text('${login.name} · ••••••••'),
+                          onTap: () => Navigator.pop(ctx, login),
+                        ),
+                      const SizedBox(height: 12),
+                    ],
+                  ),
+                ),
+              );
+        if (chosen == null || !mounted) return;
+        if (!_tabStillOnSite(tab.id, site)) {
+          OxideToast.show(context, 'Page changed. Login not filled.'.tr);
+          return;
+        }
+        _pendingFillSite[tab.id] = site;
+        await ref
+            .read(webViewManagerProvider)
+            .fillLogin(
+              tab.id,
+              chosen.username,
+              chosen.password,
+              expectedOrigin: site,
+            );
+        return;
+      }
+    } finally {
+      masterCtrl.clear();
+      apiCtrl.clear();
+      codeCtrl.clear();
+      masterCtrl.dispose();
+      apiCtrl.dispose();
+      codeCtrl.dispose();
+    }
   }
 
   Future<void> _fillProfileFromVault(TabModel tab, {required bool card}) async {
@@ -1835,12 +2040,74 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
     if (tab.isPrivate || tab.isOnion || _readerMode || _fullscreen) {
       return const SizedBox.shrink();
     }
-    final vault = VaultStore.instance;
-    if (!vault.isUnlocked) return const SizedBox.shrink();
     final site = LoginCapture.siteOf(tab.url);
     if (site == null || _dismissedAutofillSite == site) {
       return const SizedBox.shrink();
     }
+    final provider = ref.watch(settingsProvider).passwordProvider;
+    if (provider == 'External autofill') return const SizedBox.shrink();
+    if (provider == 'Bitwarden') {
+      return Positioned(
+        left: 16,
+        right: 16,
+        bottom: bottomOffset,
+        child: Material(
+          color: OxideColors.surfaceElevated.withValues(alpha: 0.96),
+          elevation: 6,
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: OxideColors.borderSubtle),
+            ),
+            child: Row(
+              children: [
+                OxideIcon('key', size: 18, color: OxideColors.accentPrimary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Bitwarden · ${displaySiteKey(site)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: OxideTypography.ui,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: OxideColors.textPrimary,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => unawaited(_fillPasswordFromVault(tab)),
+                  child: Text(
+                    'Fetch login'.tr,
+                    style: TextStyle(
+                      color: OxideColors.accentPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                InkWell(
+                  onTap: () => setState(() => _dismissedAutofillSite = site),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: OxideIcon(
+                      'close',
+                      size: 16,
+                      color: OxideColors.textMuted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    final vault = VaultStore.instance;
+    if (!vault.isUnlocked) return const SizedBox.shrink();
     final matches = LoginCapture.matches(vault.entries, site);
     if (matches.isEmpty && vault.cards.isEmpty && vault.addresses.isEmpty) {
       return const SizedBox.shrink();
@@ -1963,6 +2230,8 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
               .toList();
         }(),
         onToggleShields: _setShieldsForSite,
+        // Shield footer Burn: confirms in the popover, then the shell Burn.
+        onBurn: widget.onBurn,
         // Keep the applied-zoom cache in sync with popover zoom changes.
         onZoomApplied: (pct) => _appliedZoomPct = pct,
         onNewTorCircuit: () => ref.read(torProvider.notifier).newCircuit(),
@@ -3215,6 +3484,10 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
                               .createTab(kind: TabKind.onion),
                           onTabs: widget.onOpenTabGrid,
                           onBurn: widget.onBurn,
+                          centerAction: tab.isPrivate || tab.isOnion
+                              ? DockCenterAction.burn
+                              : settings.dockCenterAction,
+                          onSettings: widget.onOpenSettings,
                         ),
                       ),
                     ),

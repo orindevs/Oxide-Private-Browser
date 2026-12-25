@@ -77,6 +77,13 @@ class PrivacyPolicyScreen extends StatelessWidget {
                 'filter lists, and — if you save them — passwords and '
                 'cards in the local encrypted vault, protected by your '
                 'device biometrics.',
+            'Your history, bookmarks and settings are encrypted on '
+                'the device with a key held in Android secure storage '
+                '(StrongBox where the phone has one). Saved passwords '
+                'and cards use a separate biometric-locked vault key. '
+                'This protects the stored data if the phone storage is '
+                'extracted; it does not hide data from someone using '
+                'the unlocked phone.',
             'Private and Tor browsing data is kept separate and is not '
                 'recorded in your normal browsing history. This local '
                 'data is not sent to Orin Developers. Clear it in '

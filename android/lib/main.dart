@@ -27,6 +27,7 @@ import 'widgets/debug_hud.dart';
 import 'widgets/oxide_layout.dart';
 import 'widgets/error_recovery_panel.dart';
 import 'widgets/permission_prompt.dart';
+import 'services/data_store.dart';
 import 'services/favicon_store.dart';
 import 'services/profiles.dart';
 import 'services/gecko_engine.dart';
@@ -55,6 +56,13 @@ void main() {
     // Site icons for speed dials and history. Non-critical, so it starts after the first frame.
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => unawaited(FaviconStore.load()),
+    );
+    // Phase-1 encrypted local store: migrate legacy plaintext
+    // history/bookmarks to Keystore envelopes. Runs after the first
+    // frame, under DataStore's per-key locks, and never blocks or
+    // fails start-up; settings migrate inside their own load.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => unawaited(DataStore.migrateProtectedStores()),
     );
     // A widget that fails to build shows a readable recovery panel, not the default red box.
     // BOOT_DEBUG: the panel sits under a dark-red header with the error text (not black).

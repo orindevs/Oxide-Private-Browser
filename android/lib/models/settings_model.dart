@@ -163,6 +163,42 @@ String searchHostOf(String template) =>
 
 enum ShieldLevel { aggressive, standard, disabled }
 
+/// What the centre dock button does in standard tabs. Burn is default;
+/// Settings replaces it with a gear that opens Settings, so an accidental
+/// tap cannot wipe data. Private/Tor always keep Burn. Local only.
+enum DockCenterAction { burn, settings }
+
+/// How much standard-mode history a Burn removes. [everything] is the
+/// original behaviour and the default. A shorter range keeps older
+/// history and recently-closed tabs; cookies, cache, site data,
+/// archived tabs and logs cannot be aged (Gecko clears them whole), so
+/// they are always fully cleared and the Settings/confirm copy says so.
+/// Private and Tor Burns ignore the range: their session data is always
+/// wiped whole. Local only: never synced or backed up.
+enum BurnRange { last24Hours, last7Days, last14Days, last21Days, everything }
+
+extension BurnRangeInfo on BurnRange {
+  /// Settings picker / confirm label (English source, translated at use).
+  String get label => switch (this) {
+    BurnRange.last24Hours => 'Last 24 hours',
+    BurnRange.last7Days => 'Last 7 days',
+    BurnRange.last14Days => 'Last 14 days',
+    BurnRange.last21Days => 'Last 21 days',
+    BurnRange.everything => 'Everything',
+  };
+
+  bool get isEverything => this == BurnRange.everything;
+
+  /// Earliest history time this range removes, or null for no limit.
+  DateTime? since(DateTime now) => switch (this) {
+    BurnRange.last24Hours => now.subtract(const Duration(hours: 24)),
+    BurnRange.last7Days => now.subtract(const Duration(days: 7)),
+    BurnRange.last14Days => now.subtract(const Duration(days: 14)),
+    BurnRange.last21Days => now.subtract(const Duration(days: 21)),
+    BurnRange.everything => null,
+  };
+}
+
 enum CookieBlocking { blockThirdParty, blockAll, crossSiteTrackers }
 
 enum HttpsMode { strict, balanced, off }
@@ -578,6 +614,20 @@ class SettingsState {
   /// Save prompt for logins typed on web pages: 'Ask', 'Always save' or 'Never'.
   final String passwordSaveMode;
 
+  /// Where logins come from: 'Oxide vault' (local, biometric),
+  /// 'Bitwarden' (Bitwarden cloud or self-hosted Vaultwarden,
+  /// fetch-on-tap, nothing stored), or 'External autofill' (another
+  /// app fills; Oxide stores and fills nothing).
+  final String passwordProvider;
+
+  /// Bitwarden server base URL (cloud US/EU or a Vaultwarden
+  /// self-host). Local only: never synced or backed up.
+  final String bitwardenServer;
+
+  /// Bitwarden account email. Local only; the master password and
+  /// any API key are never stored anywhere.
+  final String bitwardenEmail;
+
   /// Sites where Oxide never offers to save a login. Exact host names, lower case.
   final List<String> neverSaveSites;
 
@@ -589,6 +639,12 @@ class SettingsState {
 
   /// Block Local Network Access. Web pages cannot reach devices on the home network. Off by default.
   final bool blockLocalNetworkAccess;
+
+  /// Disk cache for standard tabs. On by default (normal browser speed).
+  /// Private and Tor tabs never use the disk cache either way; turning
+  /// this off keeps standard tabs in memory only and clears the saved
+  /// disk cache.
+  final bool standardDiskCache;
 
   /// Auto-Shred Sites. Sites whose cookies and site storage are cleared when their last standard tab closes. Empty by default.
   final List<String> autoShredDomains;
@@ -686,6 +742,10 @@ class SettingsState {
 
   // Burn
   final bool burnOnExit;
+
+  /// Standard-mode history a Burn removes. Default everything.
+  final BurnRange burnRange;
+  final DockCenterAction dockCenterAction;
 
   // Site defaults
   final String siteLocation;
@@ -823,11 +883,15 @@ class SettingsState {
     this.blockAppDeepLinkHijacking = true,
     this.cleanShareQr = true,
     this.passwordSaveMode = 'Ask',
+    this.passwordProvider = 'Oxide vault',
+    this.bitwardenServer = 'https://vault.bitwarden.com',
+    this.bitwardenEmail = '',
     this.neverSaveSites = const [],
     this.autoSignIn = false,
     this.lockPrivateTabs = false,
     this.blockLocalNetworkAccess =
         true, // on by default: pages must not probe the home network
+    this.standardDiskCache = true,
     this.autoShredDomains = const [],
     this.shieldLevel = ShieldLevel.aggressive,
     this.filterEasyList = true,
@@ -886,6 +950,8 @@ class SettingsState {
     this.fpMediaDevices = false,
     this.fpSpeechVoices = false,
     this.burnOnExit = false,
+    this.burnRange = BurnRange.everything,
+    this.dockCenterAction = DockCenterAction.burn,
     this.siteLocation = 'Blocked',
     this.siteCamera = 'Ask first',
     this.siteMic = 'Ask first',
@@ -990,10 +1056,14 @@ class SettingsState {
     bool? blockAppDeepLinkHijacking,
     bool? cleanShareQr,
     String? passwordSaveMode,
+    String? passwordProvider,
+    String? bitwardenServer,
+    String? bitwardenEmail,
     List<String>? neverSaveSites,
     bool? autoSignIn,
     bool? lockPrivateTabs,
     bool? blockLocalNetworkAccess,
+    bool? standardDiskCache,
     List<String>? autoShredDomains,
     ShieldLevel? shieldLevel,
     bool? filterEasyList,
@@ -1045,6 +1115,8 @@ class SettingsState {
     bool? fpMediaDevices,
     bool? fpSpeechVoices,
     bool? burnOnExit,
+    BurnRange? burnRange,
+    DockCenterAction? dockCenterAction,
     String? siteLocation,
     String? siteCamera,
     String? siteMic,
@@ -1159,11 +1231,15 @@ class SettingsState {
           blockAppDeepLinkHijacking ?? this.blockAppDeepLinkHijacking,
       cleanShareQr: cleanShareQr ?? this.cleanShareQr,
       passwordSaveMode: passwordSaveMode ?? this.passwordSaveMode,
+      passwordProvider: passwordProvider ?? this.passwordProvider,
+      bitwardenServer: bitwardenServer ?? this.bitwardenServer,
+      bitwardenEmail: bitwardenEmail ?? this.bitwardenEmail,
       neverSaveSites: neverSaveSites ?? this.neverSaveSites,
       autoSignIn: autoSignIn ?? this.autoSignIn,
       lockPrivateTabs: lockPrivateTabs ?? this.lockPrivateTabs,
       blockLocalNetworkAccess:
           blockLocalNetworkAccess ?? this.blockLocalNetworkAccess,
+      standardDiskCache: standardDiskCache ?? this.standardDiskCache,
       autoShredDomains: autoShredDomains ?? this.autoShredDomains,
       shieldLevel: shieldLevel ?? this.shieldLevel,
       filterEasyList: filterEasyList ?? this.filterEasyList,
@@ -1220,6 +1296,8 @@ class SettingsState {
       fpMediaDevices: fpMediaDevices ?? this.fpMediaDevices,
       fpSpeechVoices: fpSpeechVoices ?? this.fpSpeechVoices,
       burnOnExit: burnOnExit ?? this.burnOnExit,
+      burnRange: burnRange ?? this.burnRange,
+      dockCenterAction: dockCenterAction ?? this.dockCenterAction,
       siteLocation: siteLocation ?? this.siteLocation,
       siteCamera: siteCamera ?? this.siteCamera,
       siteMic: siteMic ?? this.siteMic,

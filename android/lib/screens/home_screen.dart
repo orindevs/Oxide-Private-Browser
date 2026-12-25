@@ -20,6 +20,7 @@ import '../theme/oxide_colors.dart';
 import '../theme/oxide_typography.dart';
 import '../theme/tor_home_palette.dart';
 import '../services/customise_layout.dart';
+import '../services/local_store_crypto.dart';
 import '../widgets/overflow_menu_sheet.dart';
 import '../widgets/motion_transitions.dart';
 import '../services/home_customization.dart';
@@ -489,7 +490,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Future<void> _loadPrivateDials() async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString('private_speed_dials_v1');
+    final raw = await LocalStoreCrypto.readPlain(
+      prefs,
+      'private_speed_dials_v1',
+    );
     if (raw == null) return;
     try {
       final list = (jsonDecode(raw) as List)
@@ -507,7 +511,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Future<void> _savePrivateDials() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
+    await LocalStoreCrypto.writePlain(
+      prefs,
       'private_speed_dials_v1',
       jsonEncode([
         for (final d in _privateDials) {'title': d.title, 'url': d.url},
@@ -1887,11 +1892,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const OxideIcon(
-                'burn_flame',
-                size: 16,
-                color: OxideColors.privateInk,
-              ),
+              OxideIcon('burn_flame', size: 16, color: OxideColors.privateInk),
               const SizedBox(width: 6),
               Text(
                 'Burn Private'.tr,
@@ -2320,7 +2321,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: _bottomIconButton(
             label: 'Burn'.tr,
             onTap: () => EmberWipe.playFromKey(_fireKey, widget.onBurn),
-            child: const OxideIcon(
+            child: OxideIcon(
               'burn_flame',
               size: 20,
               color: OxideColors.privateInk,
@@ -2765,20 +2766,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             KeyedSubtree(
               key: _fireKey,
-              child: _bottomIconButton(
-                label: 'Burn'.tr,
-                onTap: () => EmberWipe.playFromKey(_fireKey, widget.onBurn),
-                child: onion
-                    ? const OxideIcon(
-                        'burn_flame',
-                        size: 20,
-                        color: TorHomePalette.accentSoft,
-                      )
-                    : OxideIcon(
-                        'burn_flame',
-                        size: 20,
-                        color: OxideColors.accentPrimary,
-                      ),
+              child: Builder(
+                builder: (context) {
+                  final useSettings =
+                      !onion &&
+                      ref.watch(
+                            settingsProvider.select((s) => s.dockCenterAction),
+                          ) ==
+                          DockCenterAction.settings;
+                  return _bottomIconButton(
+                    label: useSettings ? 'Settings'.tr : 'Burn'.tr,
+                    onTap: useSettings
+                        ? widget.onOpenSettings
+                        : () => EmberWipe.playFromKey(_fireKey, widget.onBurn),
+                    child: OxideIcon(
+                      useSettings ? 'settings' : 'burn_flame',
+                      size: 20,
+                      color: onion
+                          ? TorHomePalette.accentSoft
+                          : OxideColors.accentPrimary,
+                    ),
+                  );
+                },
               ),
             ),
             KeyedSubtree(
