@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import '../services/app_language.dart';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -23,18 +25,51 @@ class ReaderBlock {
   final String text;
 }
 
+/// A version of the article the site itself declares in the loaded
+/// page (AMP / print / feed <link> tags). Never a guessed URL.
+class ReaderAlternate {
+  const ReaderAlternate(this.kind, this.url);
+  final String kind; // amp | print | feed
+  final String url;
+  String get label => switch (kind) {
+    'amp' => 'AMP',
+    'print' => 'Print',
+    _ => 'RSS',
+  };
+}
+
+/// A legal access route the page itself offers: a gift/friend link
+/// already in the URL, or a library/institution sign-in link.
+class ReaderAccessHint {
+  const ReaderAccessHint(this.kind, this.url);
+  final String kind; // gift | library
+  final String url;
+}
+
 class ReaderArticle {
   const ReaderArticle({
     required this.title,
     required this.byline,
     required this.host,
     required this.blocks,
+    this.gated = false,
+    this.alternates = const [],
+    this.access = const [],
   });
+
+  final List<ReaderAlternate> alternates;
+  final List<ReaderAccessHint> access;
 
   final String title;
   final String byline;
   final String host;
   final List<ReaderBlock> blocks;
+
+  /// The page showed a subscribe/sign-in gate. Reader only ever shows
+  /// text the page loaded, so a site that held the rest back
+  /// server-side leaves a partial article; the view says so instead
+  /// of presenting a teaser as the full story.
+  final bool gated;
 
   /// Article test for the address-bar Reader icon: several paragraphs and real length,
   /// so a menu or a short landing page does not count.
@@ -83,6 +118,15 @@ class ReaderArticle {
       'title': cap(title, 500),
       'byline': cap(byline, 500),
       'host': cap(host, 255),
+      if (gated) 'gated': true,
+      if (alternates.isNotEmpty)
+        'alternates': [
+          for (final a in alternates) {'k': a.kind, 'u': cap(a.url, 2000)},
+        ],
+      if (access.isNotEmpty)
+        'access': [
+          for (final a in access) {'k': a.kind, 'u': cap(a.url, 2000)},
+        ],
     };
     // Fixed overhead: head JSON plus the ,"blocks": wrapper.
     var used = jsonEncode(head).length + 16;
@@ -139,16 +183,128 @@ class ReaderArticle {
         );
       }
       if (blocks.isEmpty) return null;
+      List<ReaderAlternate> alternates() {
+        final raw = decoded['alternates'];
+        if (raw is! List) return const [];
+        return [
+          for (final a in raw)
+            if (a is Map &&
+                const {'amp', 'print', 'feed'}.contains('${a['k']}') &&
+                _isHttpUrl('${a['u'] ?? ''}'))
+              ReaderAlternate('${a['k']}', '${a['u']}'),
+        ];
+      }
+
+      List<ReaderAccessHint> access() {
+        final raw = decoded['access'];
+        if (raw is! List) return const [];
+        return [
+          for (final a in raw)
+            if (a is Map && const {'gift', 'library'}.contains('${a['k']}'))
+              ReaderAccessHint(
+                '${a['k']}',
+                _isHttpUrl('${a['u'] ?? ''}') ? '${a['u']}' : '',
+              ),
+        ];
+      }
+
       return ReaderArticle(
         title: '${decoded['title'] ?? ''}'.trim(),
         byline: '${decoded['byline'] ?? ''}'.trim(),
         host: '${decoded['host'] ?? ''}'.trim(),
         blocks: blocks,
+        gated: decoded['gated'] == true,
+        alternates: alternates(),
+        access: access(),
       );
     } catch (_) {
       return null;
     }
   }
+}
+
+bool _isHttpUrl(String url) {
+  final uri = Uri.tryParse(url);
+  return uri != null &&
+      (uri.scheme == 'https' || uri.scheme == 'http') &&
+      uri.host.isNotEmpty;
+}
+
+/// Short gate call-to-action copy ("Create an account to continue
+/// reading", "Subscribe…"). Mirrors CTA_RE in the reader scripts.
+final RegExp readerCtaPattern = RegExp(
+  r'^(subscribe|sign in|log in|create (a |an |your )?account|'
+  r'already (a subscriber|subscribed|have an account|a paid subscriber)|'
+  r'to continue reading|continue reading (with|by)|'
+  r'keep reading (with|by)|start (your )?(free )?trial|'
+  r'this article is for subscribers|member-only( story)?|members only|'
+  r'read the full (story|article)|join [^ ]+ to read|'
+  r'sign up to (read|continue)|this story is for members|'
+  r'become a member|get unlimited access|'
+  r'you have reached your (free )?article limit)',
+  caseSensitive: false,
+);
+
+/// Blocks for the readText fallback (reader port unavailable): the
+/// raw page text includes any overlay copy, so short gate CTAs are
+/// dropped the same way extraction drops them, and [gated] reports
+/// whether one was present. Loaded text only; nothing is fetched.
+final RegExp _readerGatePhrase = RegExp(
+  r'(log in to continue|create (a |an |your )?account to (read|continue)|'
+  r'keep reading with a .*trial|subscribe to continue reading|'
+  r'member-only story|read the full (story|article)|'
+  r'join [^ ]+ to read this story|this story is free to read)',
+  caseSensitive: false,
+);
+final RegExp _readerSkipLink = RegExp(
+  r'^skip to (main content|navigation|content|site index)',
+  caseSensitive: false,
+);
+
+({List<ReaderBlock> blocks, bool gated}) readerFallbackBlocks(String text) {
+  final blocks = <ReaderBlock>[];
+  var gated = false;
+  for (final part in text.split(RegExp(r'\n{2,}'))) {
+    final t = part.replaceAll(RegExp(r'\s+'), ' ').trim();
+    // Recommended-stories rail below the article (Medium "More from
+    // <publication>"): everything after it is other stories. Checked
+    // before the length filter: the marker itself is short.
+    if (blocks.length >= 3 &&
+        RegExp(
+          r'^(more from |recommended from |more stories\b)',
+          caseSensitive: false,
+        ).hasMatch(t)) {
+      break;
+    }
+    // Short gate markers ("Member-only story", "Read the full
+    // story") still flag the article as gated.
+    if (_readerGatePhrase.hasMatch(t)) gated = true;
+    if (t.length < 25) continue;
+    // Gate CTA at the start of a block, including merged footer
+    // blocks ("Start trial Already a paid subscriber? Sign in
+    // © ... Privacy · Terms ...", Substack, seen live).
+    if (readerCtaPattern.hasMatch(t) && (t.length < 200 || t.contains('©'))) {
+      gated = true;
+      continue;
+    }
+    // innerText merges site chrome into one block of many short
+    // lines (Guardian/NYT/Substack header+footer nav, seen live in
+    // the emulator 25 Dec 2026). Article prose is long lines; a
+    // many-short-lines block is navigation, not the article.
+    final lines = part
+        .split('\n')
+        .map((l) => l.trim())
+        .where((l) => l.isNotEmpty)
+        .toList();
+    final shortLines = lines.where((l) => l.length < 40).length;
+    if (_readerSkipLink.hasMatch(t) ||
+        (lines.length >= 8 && shortLines >= lines.length * 0.7)) {
+      continue;
+    }
+    blocks.add(ReaderBlock('p', t));
+    if (blocks.length >= 400) break;
+  }
+  return (blocks: blocks, gated: gated);
 }
 
 /// Reader column width cap: matters on foldables/tablets and in
@@ -321,7 +477,18 @@ class ReaderView extends StatefulWidget {
     required this.onBackToPage,
     this.scrollController,
     this.backLabel = 'Back to page',
+    this.onOpenUrl,
+    this.onClearSiteData,
   });
+
+  /// Opens a site-declared alternate / library link in the tab.
+  /// Null on offline copies (nothing to navigate).
+  final ValueChanged<String>? onOpenUrl;
+
+  /// Clears this site's cookies + site data and reloads (fresh free
+  /// preview where the site allows one). Null in Private/Tor and on
+  /// offline copies; the caller confirms before clearing.
+  final VoidCallback? onClearSiteData;
 
   final ReaderArticle? article;
   final bool loading;
@@ -469,7 +636,7 @@ class _ReaderViewState extends State<ReaderView> {
           onPressed: onTap,
           icon: OxideIcon(icon, size: 16, color: c.accent),
           label: Text(
-            label,
+            label.tr,
             style: TextStyle(
               color: c.accent,
               fontFamily: OxideTypography.ui,
@@ -575,7 +742,7 @@ class _ReaderViewState extends State<ReaderView> {
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
           children: [
             Text(
-              'Listen voice',
+              'Listen voice'.tr,
               style: TextStyle(
                 fontFamily: OxideTypography.ui,
                 fontSize: 16,
@@ -585,8 +752,9 @@ class _ReaderViewState extends State<ReaderView> {
             ),
             const SizedBox(height: 4),
             Text(
-              'Voices come from your phone\'s voice service. '
-              'Online voices may send text to that service\'s cloud.',
+              ('Voices come from your phone\'s voice service. '
+                      'Online voices may send text to that service\'s cloud.')
+                  .tr,
               style: TextStyle(
                 fontFamily: OxideTypography.ui,
                 fontSize: 12,
@@ -598,7 +766,7 @@ class _ReaderViewState extends State<ReaderView> {
               dense: true,
               contentPadding: EdgeInsets.zero,
               title: Text(
-                'Default voice',
+                'Default voice'.tr,
                 style: TextStyle(
                   fontFamily: OxideTypography.ui,
                   fontSize: 14,
@@ -625,7 +793,7 @@ class _ReaderViewState extends State<ReaderView> {
                   ),
                 ),
                 subtitle: Text(
-                  v.network ? '${v.locale} · network voice' : v.locale,
+                  v.network ? '{0} · network voice'.trf([v.locale]) : v.locale,
                   style: TextStyle(
                     fontFamily: OxideTypography.ui,
                     fontSize: 12,
@@ -710,6 +878,10 @@ class _ReaderViewState extends State<ReaderView> {
                             color: c.muted,
                           ),
                         ),
+                        if (art.gated) ...[
+                          const SizedBox(height: 12),
+                          _gatedCard(c, art),
+                        ],
                         const SizedBox(height: 10),
                         _ttsControls(c),
                         const SizedBox(height: 12),
@@ -737,6 +909,109 @@ class _ReaderViewState extends State<ReaderView> {
                 ),
               ],
             ),
+    );
+  }
+
+  /// Gated-article card: honest note plus the legal routes the site
+  /// itself offers — its AMP/print/feed version, a gift/friend link
+  /// already in the URL, library sign-in, or clearing site data for
+  /// a fresh free preview. Nothing here fetches an unlocked copy.
+  Widget _gatedCard(_ThemeColors c, ReaderArticle art) {
+    final gift = art.access.any((a) => a.kind == 'gift');
+    final library = art.access
+        .where((a) => a.kind == 'library' && a.url.isNotEmpty)
+        .firstOrNull;
+    Widget action(String icon, String label, VoidCallback onTap) =>
+        OutlinedButton.icon(
+          onPressed: onTap,
+          icon: OxideIcon(icon, size: 15, color: c.accent),
+          label: Text(
+            label,
+            style: TextStyle(
+              fontFamily: OxideTypography.ui,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: c.accent,
+            ),
+          ),
+          style: OutlinedButton.styleFrom(
+            side: BorderSide(color: c.accent.withValues(alpha: 0.55)),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            minimumSize: const Size(0, 40),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(999),
+            ),
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: c.muted.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: c.muted.withValues(alpha: 0.30)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'This page showed a subscribe or sign-in prompt. '
+                    'Reader Mode shows only the article text the '
+                    'page loaded; anything the site held back '
+                    'will not be here.'
+                .tr,
+            style: TextStyle(
+              fontFamily: OxideTypography.ui,
+              fontSize: 12.5,
+              height: 1.45,
+              color: c.muted,
+            ),
+          ),
+          if (gift) ...[
+            const SizedBox(height: 8),
+            Text(
+              'This looks like a gift link. The full article should '
+                      'open on the page itself.'
+                  .tr,
+              style: TextStyle(
+                fontFamily: OxideTypography.ui,
+                fontSize: 12.5,
+                height: 1.45,
+                color: c.text,
+              ),
+            ),
+          ],
+          if ((widget.onOpenUrl != null &&
+                  (art.alternates.isNotEmpty || library != null)) ||
+              widget.onClearSiteData != null) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (widget.onOpenUrl != null)
+                  for (final alt in art.alternates)
+                    action(
+                      alt.kind == 'print' ? 'print' : 'external_link',
+                      alt.label,
+                      () => widget.onOpenUrl!(alt.url),
+                    ),
+                if (widget.onOpenUrl != null && library != null)
+                  action(
+                    'reader',
+                    'Library sign-in'.tr,
+                    () => widget.onOpenUrl!(library.url),
+                  ),
+                if (widget.onClearSiteData != null)
+                  action(
+                    'trash',
+                    'Clear site data'.tr,
+                    widget.onClearSiteData!,
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -831,7 +1106,7 @@ class _ReaderViewState extends State<ReaderView> {
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
-              'READER MODE',
+              'READER MODE'.tr,
               style: TextStyle(
                 fontFamily: OxideTypography.ui,
                 fontSize: 10,
@@ -888,7 +1163,7 @@ class _ReaderViewState extends State<ReaderView> {
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
           children: [
             Text(
-              'Article Outline',
+              'Article Outline'.tr,
               style: TextStyle(
                 fontFamily: OxideTypography.ui,
                 fontSize: 16,
@@ -1080,7 +1355,7 @@ class _ReaderViewState extends State<ReaderView> {
       return Padding(
         padding: const EdgeInsets.only(right: 8),
         child: ChoiceChip(
-          label: Text(label),
+          label: Text(label.tr),
           selected: active,
           onSelected: (_) =>
               widget.onPrefsChanged(widget.prefs.copyWith(theme: t)),
@@ -1098,7 +1373,7 @@ class _ReaderViewState extends State<ReaderView> {
                   widget.prefs.copyWith(fontSize: widget.prefs.fontSize - 2),
                 ),
           child: Text(
-            'A-',
+            'A-'.tr,
             style: TextStyle(
               color: c.text,
               fontFamily: OxideTypography.ui,
@@ -1122,7 +1397,7 @@ class _ReaderViewState extends State<ReaderView> {
                   widget.prefs.copyWith(fontSize: widget.prefs.fontSize + 2),
                 ),
           child: Text(
-            'A+',
+            'A+'.tr,
             style: TextStyle(
               color: c.text,
               fontFamily: OxideTypography.ui,
@@ -1149,14 +1424,14 @@ class _ReaderViewState extends State<ReaderView> {
         ),
         const SizedBox(width: 8),
         ChoiceChip(
-          label: const Text('Dyslexia spacing'),
+          label: Text('Dyslexia spacing'.tr),
           selected: widget.prefs.dyslexiaFriendly,
           onSelected: (v) =>
               widget.onPrefsChanged(widget.prefs.copyWith(dyslexiaFriendly: v)),
         ),
         const SizedBox(width: 8),
         ChoiceChip(
-          label: const Text('Reading ruler'),
+          label: Text('Reading ruler'.tr),
           selected: widget.prefs.readingRuler,
           onSelected: (v) =>
               widget.onPrefsChanged(widget.prefs.copyWith(readingRuler: v)),
@@ -1172,7 +1447,7 @@ class _ReaderViewState extends State<ReaderView> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'No article found on this page',
+            'No article found on this page'.tr,
             textAlign: TextAlign.center,
             style: TextStyle(
               color: c.text,
@@ -1183,7 +1458,8 @@ class _ReaderViewState extends State<ReaderView> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Reader Mode works on articles. Try it on a news story or a blog post.',
+            'Reader Mode works on articles. Try it on a news story or a blog post.'
+                .tr,
             textAlign: TextAlign.center,
             style: TextStyle(
               color: c.muted,
@@ -1247,13 +1523,13 @@ class _OfflineReaderScreenState extends State<OfflineReaderScreen> {
             Row(
               children: [
                 IconButton(
-                  tooltip: 'Back to Reading List',
+                  tooltip: 'Back to Reading List'.tr,
                   onPressed: () => Navigator.of(context).maybePop(),
                   icon: OxideIcon('back', color: c.text),
                 ),
                 Expanded(
                   child: Text(
-                    'Saved offline',
+                    'Saved offline'.tr,
                     style: TextStyle(
                       fontFamily: OxideTypography.ui,
                       fontSize: 13,
@@ -1264,7 +1540,7 @@ class _OfflineReaderScreenState extends State<OfflineReaderScreen> {
                 ),
                 if (widget.onOpenOriginal != null)
                   IconButton(
-                    tooltip: 'Open original page',
+                    tooltip: 'Open original page'.tr,
                     onPressed: widget.onOpenOriginal,
                     icon: OxideIcon('external_link', size: 20, color: c.text),
                   ),

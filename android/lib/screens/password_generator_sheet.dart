@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../services/app_language.dart';
 
 import '../services/clipboard_wiper.dart';
 import '../services/password_generator.dart';
 import '../services/pwned_passwords.dart';
+import '../state/tor_provider.dart';
 import '../theme/oxide_colors.dart';
 import '../theme/oxide_typography.dart';
 import '../widgets/oxide_icon.dart';
@@ -36,6 +40,27 @@ class _PasswordGeneratorSheetState extends State<_PasswordGeneratorSheet> {
   bool _checking = false;
 
   Future<void> _checkPwned() async {
+    // The breach check connects directly, outside Tor: refuse while
+    // Tor is in any phase but off, or the direct request would reveal
+    // the real IP (same rule as the vault health check). Fails closed
+    // if the Tor state cannot be read.
+    var torBlocks = true;
+    try {
+      torBlocks =
+          ProviderScope.containerOf(
+            context,
+            listen: false,
+          ).read(torProvider).phase !=
+          TorPhase.off;
+    } catch (_) {}
+    if (torBlocks) {
+      setState(() {
+        _checking = false;
+        _pwnedResult = 'Tor is on, so the breach check was not run. It would reveal your real IP. Turn Tor off to check.'
+            .tr;
+      });
+      return;
+    }
     setState(() {
       _checking = true;
       _pwnedResult = null;
@@ -47,13 +72,17 @@ class _PasswordGeneratorSheetState extends State<_PasswordGeneratorSheet> {
         _checking = false;
         _pwnedResult = count == 0
             ? 'Not found in known breaches. Only a short scrambled code was sent, never the password.'
-            : 'Seen $count times in breaches — generate another.';
+                  .tr
+            : count == 1
+            ? 'Seen 1 time in breaches — generate another.'.tr
+            : 'Seen {0} times in breaches — generate another.'.trf([count]);
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _checking = false;
-        _pwnedResult = 'Could not check right now. Nothing was sent except a short scrambled code.';
+        _pwnedResult = 'Could not check right now. Nothing was sent except a short scrambled code.'
+            .tr;
       });
     }
   }
@@ -101,12 +130,12 @@ class _PasswordGeneratorSheetState extends State<_PasswordGeneratorSheet> {
               children: [
                 Expanded(
                   child: Text(
-                    'Password generator',
+                    'Password generator'.tr,
                     style: OxideTypography.screenHeader,
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Close',
+                  tooltip: 'Close'.tr,
                   onPressed: () => Navigator.of(context).pop(),
                   icon: OxideIcon(
                     'close',
@@ -133,7 +162,7 @@ class _PasswordGeneratorSheetState extends State<_PasswordGeneratorSheet> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Generate another',
+                    tooltip: 'Generate another'.tr,
                     onPressed: _regenerate,
                     icon: OxideIcon(
                       'refresh',
@@ -148,13 +177,15 @@ class _PasswordGeneratorSheetState extends State<_PasswordGeneratorSheet> {
             FilledButton.icon(
               onPressed: _copy,
               icon: OxideIcon('copy', color: OxideColors.bgCanvas, size: 18),
-              label: Text(_copied ? 'Copy again' : 'Copy password'),
+              label: Text(_copied ? 'Copy again'.tr : 'Copy password'.tr),
             ),
             const SizedBox(height: 6),
             Text(
               _copied
                   ? 'Copied. The clipboard is cleared after 30 seconds, unless you copy something else first.'
-                  : 'Copied passwords are removed from the clipboard after 30 seconds.',
+                        .tr
+                  : 'Copied passwords are removed from the clipboard after 30 seconds.'
+                        .tr,
               style: OxideTypography.settingSubtitle,
             ),
             const SizedBox(height: 8),
@@ -167,8 +198,8 @@ class _PasswordGeneratorSheetState extends State<_PasswordGeneratorSheet> {
               ),
               label: Text(
                 _checking
-                    ? 'Checking…'
-                    : 'Check against breaches (Have I Been Pwned)',
+                    ? 'Checking…'.tr
+                    : 'Check against breaches (Have I Been Pwned)'.tr,
               ),
             ),
             if (_pwnedResult != null) ...[
@@ -184,7 +215,7 @@ class _PasswordGeneratorSheetState extends State<_PasswordGeneratorSheet> {
                     children: [
                       Expanded(
                         child: Text(
-                          'Length',
+                          'Length'.tr,
                           style: OxideTypography.settingTitle,
                         ),
                       ),

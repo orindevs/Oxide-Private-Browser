@@ -3,6 +3,8 @@
 // Settings are behind the ⚙️ button (download_settings_screen.dart).
 import 'dart:async';
 
+import '../services/app_language.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,13 +27,14 @@ import 'download_settings_screen.dart';
 import 'pdf_viewer_screen.dart';
 import '../theme/oxide_route.dart';
 
-enum _Filter { all, active, images, videos, documents, apks }
+enum _Filter { all, active, images, videos, audio, documents, apks }
 
 const _filterLabels = {
   _Filter.all: 'All',
   _Filter.active: 'Active',
   _Filter.images: 'Images',
   _Filter.videos: 'Videos',
+  _Filter.audio: 'Audio',
   _Filter.documents: 'Documents',
   _Filter.apks: 'APKs',
 };
@@ -49,9 +52,15 @@ const _activeStatuses = {
   'quarantined',
 };
 
+bool _isOnionSource(String url) {
+  final host = Uri.tryParse(url)?.host.toLowerCase() ?? '';
+  return host == 'onion' || host.endsWith('.onion');
+}
+
 DownloadKind? _kindOfFilter(_Filter f) => switch (f) {
   _Filter.images => DownloadKind.image,
   _Filter.videos => DownloadKind.video,
+  _Filter.audio => DownloadKind.audio,
   _Filter.documents => DownloadKind.document,
   _Filter.apks => DownloadKind.apk,
   _ => null,
@@ -171,6 +180,14 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
         .whereType<DownloadItem>()
         .where((e) => !_isDeleted(e.savedUri))
         .toList();
+    // Entries stored before the Tor-source rule still carry the
+    // address on disk; fromJson scrubbed them in memory, so write
+    // the scrubbed library back once instead of leaving it stored.
+    final needsScrub = raw.any(
+      (e) =>
+          (e['viaTor'] == true || _isOnionSource('${e['url'] ?? ''}')) &&
+          '${e['url'] ?? ''}'.isNotEmpty,
+    );
     if (!mounted) return;
     setState(() {
       // A finished job may have been copied in while the library was loading. Keep one entry per saved URI.
@@ -180,6 +197,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
         ..sort((a, b) => b.completedAtMs.compareTo(a.completedAtMs));
       _libraryLoaded = true;
     });
+    if (needsScrub) await _saveLibrary();
   });
 
   Future<bool> _saveLibrary() =>
@@ -267,7 +285,9 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
           DownloadItem(
             fileName: j['fileName'] as String? ?? 'download',
             savedUri: uri,
-            url: j['url'] as String? ?? '',
+            // Never copy a Tor job's source address into the
+            // persisted library (see DownloadItem.toJson).
+            url: j['viaTor'] == true ? '' : (j['url'] as String? ?? ''),
             viaTor: j['viaTor'] == true,
             sizeBytes: total > 0 ? total : downloaded,
             completedAtMs: now.millisecondsSinceEpoch,
@@ -490,6 +510,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     DownloadItem item, {
     required bool share,
     bool forceExternal = false,
+    bool play = false,
   }) async {
     // PDFs open in Oxide's inline viewer; Share and the menu's
     // "Open in Another App" still hand the file to another app.
@@ -506,13 +527,64 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
       uri: item.savedUri,
       fileName: item.fileName,
       share: share,
+      play: play,
     );
     if (!mounted || res['ok'] == true) return;
     OxideToast.show(context, switch (res['reason']) {
-      'no_app' => 'No app on this phone can open this file.',
+      'no_app' =>
+        play
+            ? 'No media player on this phone can play this file.'
+            : 'No app on this phone can open this file.',
       'not_found' => 'This file is no longer there.',
-      _ => 'Could not open this file.',
+      _ => play ? 'Could not play this file.' : 'Could not open this file.',
     });
+  }
+
+  Future<void> _rename(DownloadItem item) async {
+    final ext = downloadExtension(item.fileName);
+    final typed = await showDialog<String>(
+      context: context,
+      builder: (ctx) => _RenameDialog(
+        baseName: downloadBaseName(item.fileName),
+        extension: ext,
+      ),
+    );
+    if (typed == null || !mounted) return;
+    final newName = renamedDownloadName(item.fileName, typed);
+    if (newName == null) {
+      OxideToast.show(context, 'Give the file a name first.');
+      return;
+    }
+    if (newName == item.fileName) return;
+    final res = await PlatformService.instance.downloadRename(
+      uri: item.savedUri,
+      newName: newName,
+    );
+    if (!mounted) return;
+    if (res['ok'] != true) {
+      OxideToast.show(context, switch (res['reason']) {
+        'exists' => 'A file with that name is already there.',
+        'not_found' => 'This file is no longer there.',
+        _ => 'Could not rename this file.',
+      });
+      return;
+    }
+    final savedName = res['fileName'] as String? ?? newName;
+    final savedUri = res['uri'] as String? ?? item.savedUri;
+    await _serialized(() async {
+      _library = [
+        for (final e in _library)
+          if (e.savedUri == item.savedUri)
+            e.copyWith(fileName: savedName, savedUri: savedUri)
+          else
+            e,
+      ];
+      await _saveLibrary();
+    });
+    _thumbs.remove(item.savedUri);
+    if (!mounted) return;
+    setState(() {});
+    OxideToast.show(context, 'Renamed to $savedName');
   }
 
   Future<void> _copySource(DownloadItem item) async {
@@ -525,6 +597,16 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
   }
 
   Future<void> _vtCheck(DownloadItem item) async {
+    // The lookup connects directly: never while Tor is active, even
+    // for a file that was not itself downloaded through Tor.
+    if (ref.read(torProvider).phase != TorPhase.off) {
+      OxideToast.show(
+        context,
+        'Tor is on, so the VirusTotal check was not run. It would reveal your real IP.'
+            .tr,
+      );
+      return;
+    }
     final s = ref.read(settingsProvider);
     if (!vtShouldCheck(
       enabled: s.virusTotalEnabled,
@@ -549,15 +631,34 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
           side: BorderSide(color: OxideColors.borderSubtle),
         ),
         title: Text(
-          'VirusTotal check: ${item.fileName}',
+          'VirusTotal check: {0}'.trf([item.fileName]),
           style: OxideTypography.screenHeader,
         ),
-        content: Text(result.message, style: OxideTypography.settingSubtitle),
+        content: Text(switch (result.verdict) {
+          VtVerdict.malicious =>
+            'VirusTotal: {0} engines flag this file as malicious. '
+                    'Do not open it.'
+                .trf([result.malicious]),
+          VtVerdict.suspicious =>
+            'VirusTotal: {0} engine(s) find this file suspicious. '
+                    'Be careful.'
+                .trf([result.suspicious]),
+          VtVerdict.clean =>
+            ('VirusTotal: no engine flags this file. That is not a '
+                    'guarantee it is safe.')
+                .tr,
+          VtVerdict.unknown =>
+            ('VirusTotal does not know this file yet. It has not been '
+                    'checked by anyone — be careful.')
+                .tr,
+          VtVerdict.error =>
+            'VirusTotal check failed. The file was not verified.'.tr,
+        }, style: OxideTypography.settingSubtitle),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: Text(
-              'OK',
+              'OK'.tr,
               style: TextStyle(
                 color: OxideColors.accentPrimary,
                 fontWeight: FontWeight.w600,
@@ -588,20 +689,23 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: OxideColors.surfaceElevated,
-        title: Text('Delete this file?', style: OxideTypography.screenHeader),
+        title: Text(
+          'Delete this file?'.tr,
+          style: OxideTypography.screenHeader,
+        ),
         content: Text(
-          '${item.fileName} will be removed from this phone.',
+          '{0} will be removed from this phone.'.trf([item.fileName]),
           style: OxideTypography.settingSubtitle,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'.tr),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(
-              'Delete',
+              'Delete'.tr,
               style: TextStyle(color: OxideColors.statusBurn),
             ),
           ),
@@ -697,7 +801,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                       children: [
                         // Same back affordance as every sibling pushed screen.
                         IconButton(
-                          tooltip: 'Back',
+                          tooltip: 'Back'.tr,
                           onPressed: () => Navigator.of(context).maybePop(),
                           icon: OxideIcon(
                             'back',
@@ -708,7 +812,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
-                            'Downloads',
+                            'Downloads'.tr,
                             style: OxideTypography.screenHeader,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -722,7 +826,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                             color: OxideColors.accentPrimary,
                           ),
                           label: Text(
-                            'Paste URL',
+                            'Paste URL'.tr,
                             style: TextStyle(
                               color: OxideColors.accentPrimary,
                               fontFamily: OxideTypography.ui,
@@ -730,7 +834,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                           ),
                         ),
                         IconButton(
-                          tooltip: 'Download settings',
+                          tooltip: 'Download settings'.tr,
                           onPressed: _openSettings,
                           icon: OxideIcon(
                             'settings',
@@ -742,7 +846,12 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                    padding: const EdgeInsets.fromLTRB(
+                      kOxidePageGutter,
+                      kOxideRowGap,
+                      kOxidePageGutter,
+                      4,
+                    ),
                     child: _StorageHeader(
                       storage: _storage,
                       location: custom ? 'Custom folder' : 'Downloads/Oxide',
@@ -799,7 +908,12 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                             onPaste: _pasteUrl,
                           )
                         : ListView(
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+                            padding: const EdgeInsets.fromLTRB(
+                              kOxidePageGutter,
+                              4,
+                              kOxidePageGutter,
+                              32,
+                            ),
                             children: [
                               if (queue.total > 1 &&
                                   (_filter == _Filter.all ||
@@ -842,8 +956,8 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     final pausedIds = idsWhere({'paused'});
     return Container(
       key: const ValueKey('download-queue-card'),
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: kOxideCardGap),
+      padding: const EdgeInsets.all(kOxideCardPadding),
       decoration: BoxDecoration(
         color: OxideColors.surfaceCard,
         borderRadius: BorderRadius.circular(14),
@@ -896,14 +1010,14 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
             Row(
               children: [
                 if (runningIds.isNotEmpty)
-                  _pill('Pause all', () async {
+                  _pill('Pause all'.tr, () async {
                     for (final id in runningIds) {
                       await PlatformService.instance.downloadPause(id);
                     }
                     await _refresh();
                   }),
                 if (pausedIds.isNotEmpty)
-                  _pill('Resume all', () async {
+                  _pill('Resume all'.tr, () async {
                     for (final id in pausedIds) {
                       await PlatformService.instance.downloadResume(id);
                     }
@@ -951,8 +1065,14 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
       );
     } else if ((status == 'waiting_wifi' || status == 'waiting_connection')) {
       final pos = downloadQueuePosition(_jobs, id);
+      // Offline: say plainly it resumes by itself, and show real
+      // progress instead of "Unknown size" when total is not known yet.
+      final waiting = status == 'waiting_connection'
+          ? 'Waiting for connection · resumes automatically'
+          : 'Waiting for Wi-Fi · resumes on Wi-Fi';
       line =
-          '${status == 'waiting_connection' ? 'Waiting for connection' : 'Waiting for Wi-Fi'}${pos != null ? ' · Queued #$pos' : ''} · ${formatBytes(total)}';
+          '$waiting${pos != null && pos > 1 ? ' · Queued #$pos' : ''}'
+          '${downloaded > 0 ? ' · ${_progressText(downloaded, total)}' : (total > 0 ? ' · ${formatBytes(total)}' : '')}';
     } else if (status == 'pending') {
       final pos = downloadQueuePosition(_jobs, id);
       line = pos != null && pos > 1 ? 'Queued #$pos' : 'Starting…';
@@ -982,14 +1102,15 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
           : (total > 0 ? (downloaded / total).clamp(0.0, 1.0) : null),
       showProgress: !failed && !quarantined,
       actions: [
-        if (heldForConsent) _pill('Save Anyway', () => _quarantineRelease(id)),
         if (heldForConsent)
-          _pill('Delete File', () => _quarantineDiscard(j), danger: true),
+          _pill('Save Anyway'.tr, () => _quarantineRelease(id)),
+        if (heldForConsent)
+          _pill('Delete File'.tr, () => _quarantineDiscard(j), danger: true),
         // No Retry for a VirusTotal-blocked file: it would only fetch the
         // same malicious bytes again.
         if (failed && j['error'] != 'virustotal_malicious')
           _pill(
-            'Retry',
+            'Retry'.tr,
             () => _retry(
               url: j['url'] as String? ?? '',
               fileName: name,
@@ -997,19 +1118,19 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               jobId: id,
             ),
           ),
-        if (failed) _pill('Remove', () => _remove(id), danger: true),
+        if (failed) _pill('Remove'.tr, () => _remove(id), danger: true),
         if (!failed && status == 'running' && j['resumable'] == true)
           _pill(
-            'Pause',
+            'Pause'.tr,
             () => _control(() => PlatformService.instance.downloadPause(id)),
           ),
         if (status == 'paused')
           _pill(
-            'Resume',
+            'Resume'.tr,
             () => _control(() => PlatformService.instance.downloadResume(id)),
           ),
         if (!failed && !heldForConsent)
-          _pill('Cancel', () => _remove(id), danger: true),
+          _pill('Cancel'.tr, () => _remove(id), danger: true),
       ],
     );
   }
@@ -1020,21 +1141,23 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
       key: ValueKey('interrupted-${e.url}-${e.fileName}'),
       leading: _KindBox(kind: downloadKindFor(e.fileName), danger: true),
       title: e.fileName,
-      subtitle: 'Interrupted. Retry to download it again.',
+      subtitle: 'Interrupted. Retry to download it again.'.tr,
       tag: e.viaTor ? 'via Tor' : null,
       actions: [
         _pill(
-          'Retry',
+          'Retry'.tr,
           () => _retry(url: e.url, fileName: e.fileName, viaTor: e.viaTor),
         ),
-        _pill('Remove', () => _forgetInterrupted(e), danger: true),
+        _pill('Remove'.tr, () => _forgetInterrupted(e), danger: true),
       ],
     );
   }
 
   Widget _completedCard(DownloadItem item) {
     final kind = item.kind;
-    final domain = item.url.isEmpty
+    final domain = item.viaTor
+        ? 'Tor download'
+        : item.url.isEmpty
         ? 'Unknown source'
         : downloadDomainFor(item.url);
     final size = item.sizeBytes >= 0
@@ -1043,14 +1166,14 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     return _Card(
       key: ValueKey('done-${item.savedUri}'),
       onTap: () => _open(item, share: false),
-      leading: kind == DownloadKind.image
+      leading: kind == DownloadKind.image || kind == DownloadKind.video
           ? _Thumb(future: _thumbFor(item.savedUri), kind: kind)
           : _KindBox(kind: kind),
       title: item.fileName,
       subtitle: '$size · $domain',
       tag: item.viaTor ? 'via Tor' : null,
       trailing: PopupMenuButton<String>(
-        tooltip: 'More',
+        tooltip: 'More'.tr,
         color: OxideColors.surfaceElevated,
         icon: OxideIcon(
           'more_vert',
@@ -1063,6 +1186,10 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               _open(item, share: false);
             case 'open_external':
               _open(item, share: false, forceExternal: true);
+            case 'play':
+              _open(item, share: false, forceExternal: true, play: true);
+            case 'rename':
+              _rename(item);
             case 'share':
               _open(item, share: true);
             case 'copy':
@@ -1077,10 +1204,12 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
         },
         itemBuilder: (_) => [
           _menuItem('open', 'Open', 'external_link'),
+          if (item.isMedia) _menuItem('play', 'Play in Media Player', 'play'),
           if (isPdfFileName(item.fileName))
             _menuItem('open_external', 'Open in Another App', 'external_link'),
+          _menuItem('rename', 'Rename', 'edit'),
           _menuItem('share', 'Share', 'share'),
-          _menuItem('copy', 'Copy Source URL', 'link'),
+          if (item.url.isNotEmpty) _menuItem('copy', 'Copy Source URL', 'link'),
           _menuItem('checksum', 'SHA-256 Checksum', 'hash'),
           if (vtShouldCheck(
             enabled: ref.read(settingsProvider).virusTotalEnabled,
@@ -1108,7 +1237,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
           OxideIcon(icon, size: 20, color: color),
           const SizedBox(width: 12),
           Text(
-            label,
+            label.tr,
             style: TextStyle(color: color, fontFamily: OxideTypography.ui),
           ),
         ],
@@ -1117,28 +1246,27 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
   }
 
   Widget _pill(String label, VoidCallback onTap, {bool danger = false}) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(999),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: OxideColors.surfaceElevated,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: danger ? OxideColors.statusBurn : OxideColors.borderSubtle,
-            ),
+    return InkWell(
+      borderRadius: BorderRadius.circular(999),
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 36),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: OxideColors.surfaceElevated,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: danger ? OxideColors.statusBurn : OxideColors.borderSubtle,
           ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              fontFamily: OxideTypography.ui,
-              color: danger ? OxideColors.statusBurn : OxideColors.textPrimary,
-            ),
+        ),
+        child: Text(
+          label.tr,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            fontFamily: OxideTypography.ui,
+            color: danger ? OxideColors.statusBurn : OxideColors.textPrimary,
           ),
         ),
       ),
@@ -1203,7 +1331,7 @@ class _StorageHeader extends StatelessWidget {
         ? 0.0
         : ((s.total - s.free) / s.total).clamp(0.0, 1.0);
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(kOxideCardPadding),
       decoration: BoxDecoration(
         color: OxideColors.surfaceCard,
         borderRadius: BorderRadius.circular(14),
@@ -1291,7 +1419,7 @@ class _Card extends StatelessWidget {
   final Widget? trailing;
   final VoidCallback? onTap;
 
-  const _Card({
+  _Card({
     super.key,
     required this.leading,
     required this.title,
@@ -1307,8 +1435,8 @@ class _Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: kOxideCardGap),
+      padding: const EdgeInsets.all(kOxideCardPadding),
       decoration: BoxDecoration(
         color: OxideColors.surfaceCard,
         borderRadius: BorderRadius.circular(14),
@@ -1329,7 +1457,7 @@ class _Card extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        title,
+                        title.tr,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -1344,7 +1472,7 @@ class _Card extends StatelessWidget {
                         children: [
                           Flexible(
                             child: Text(
-                              subtitle,
+                              subtitle.tr,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -1397,7 +1525,11 @@ class _Card extends StatelessWidget {
             ],
             if (actions.isNotEmpty) ...[
               const SizedBox(height: 10),
-              Row(children: actions),
+              Wrap(
+                spacing: kOxideRowGap,
+                runSpacing: kOxideRowGap,
+                children: actions,
+              ),
             ],
           ],
         ),
@@ -1459,6 +1591,63 @@ class _Thumb extends StatelessWidget {
   }
 }
 
+/// Rename dialog: edits the base name only; the extension stays so the
+/// file keeps opening in the same apps. Owns its controller.
+class _RenameDialog extends StatefulWidget {
+  final String baseName;
+  final String extension;
+  const _RenameDialog({required this.baseName, required this.extension});
+  @override
+  State<_RenameDialog> createState() => _RenameDialogState();
+}
+
+class _RenameDialogState extends State<_RenameDialog> {
+  late final TextEditingController _ctl = TextEditingController(
+    text: widget.baseName,
+  );
+  @override
+  void dispose() {
+    _ctl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: OxideColors.surfaceElevated,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      title: Text('Rename file'.tr, style: OxideTypography.screenHeader),
+      content: TextField(
+        controller: _ctl,
+        autofocus: true,
+        autocorrect: false,
+        textInputAction: TextInputAction.done,
+        decoration: InputDecoration(
+          labelText: 'File name'.tr,
+          suffixText: widget.extension.isEmpty ? null : '.${widget.extension}',
+        ),
+        onSubmitted: (v) => Navigator.pop(context, v),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text('Cancel'.tr),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, _ctl.text),
+          child: Text(
+            'Rename'.tr,
+            style: TextStyle(
+              color: OxideColors.accentPrimary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Asks for a link. The dialog owns its controller, so the text field never outlives it.
 class _PasteDialog extends StatefulWidget {
   const _PasteDialog();
@@ -1481,7 +1670,7 @@ class _PasteDialogState extends State<_PasteDialog> {
     return AlertDialog(
       backgroundColor: OxideColors.surfaceElevated,
       title: Text(
-        'Paste Link to Download',
+        'Paste Link to Download'.tr,
         style: OxideTypography.screenHeader,
       ),
       content: TextField(
@@ -1495,11 +1684,11 @@ class _PasteDialogState extends State<_PasteDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text('Cancel'.tr),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context, _ctl.text.trim()),
-          child: const Text('Download'),
+          child: Text('Download'.tr),
         ),
       ],
     );
@@ -1544,7 +1733,7 @@ class _ChecksumDialogState extends State<_ChecksumDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: OxideColors.surfaceElevated,
-      title: Text('SHA-256 Checksum', style: OxideTypography.screenHeader),
+      title: Text('SHA-256 Checksum'.tr, style: OxideTypography.screenHeader),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1557,14 +1746,14 @@ class _ChecksumDialogState extends State<_ChecksumDialog> {
             TextField(
               controller: _expected,
               autocorrect: false,
-              decoration: const InputDecoration(
-                labelText: 'Compare with a published SHA-256 (optional)',
+              decoration: InputDecoration(
+                labelText: 'Compare with a published SHA-256 (optional)'.tr,
               ),
               onSubmitted: (_) => _check(),
             ),
             if (_result != null) ...[
               const SizedBox(height: 8),
-              Text(_result!, style: OxideTypography.settingSubtitle),
+              Text(_result!.tr, style: OxideTypography.settingSubtitle),
             ],
           ],
         ),
@@ -1575,12 +1764,12 @@ class _ChecksumDialogState extends State<_ChecksumDialog> {
             await Clipboard.setData(ClipboardData(text: widget.hash));
             if (context.mounted) OxideToast.show(context, 'Checksum copied.');
           },
-          child: const Text('Copy'),
+          child: Text('Copy'.tr),
         ),
-        TextButton(onPressed: _check, child: const Text('Compare')),
+        TextButton(onPressed: _check, child: Text('Compare'.tr)),
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Close'),
+          child: Text('Close'.tr),
         ),
       ],
     );

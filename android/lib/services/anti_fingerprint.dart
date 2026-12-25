@@ -128,12 +128,25 @@ class AntiFingerprintConfig {
 
   /// Native fingerprinting-protection targets for the engine, or null
   /// to leave the engine default. Maximum uses every target except
-  /// the locale one, so the chosen language still wins. Native
-  /// protection also covers background workers.
-  String? get nativeFppOverrides {
-    if (!enabled) return '';
-    if (preset == 'maximum') return '+AllTargets,-JSLocale';
-    return null;
+  /// the locale one, so the chosen language still wins.
+  ///
+  /// Below maximum, the targets matching the page-world mocks that a
+  /// Dedicated Worker could otherwise read straight past are enabled
+  /// whenever those mocks are on: JSDateTimeUTC for the timezone mock
+  /// (and whenever Tor is connected, so onion/Tor workers report UTC
+  /// like the page script makes the page do) and
+  /// NavigatorHWConcurrency for the hardware mock. Page scripts do
+  /// not run in worker realms; native targets do. Language needs no
+  /// target: [nativeLocales] sets the engine locale workers inherit,
+  /// and JSLocale would override the user's chosen language.
+  String? nativeFppOverrides({bool torConnected = false}) {
+    if (!enabled && !torConnected) return '';
+    if (enabled && preset == 'maximum') return '+AllTargets,-JSLocale';
+    final targets = <String>[
+      if (torConnected || (enabled && timezone)) '+JSDateTimeUTC',
+      if (enabled && hardware) '+NavigatorHWConcurrency',
+    ];
+    return targets.isEmpty ? null : targets.join(',');
   }
 
   /// Onion tabs always show UTC time.
@@ -160,8 +173,8 @@ class AntiFingerprintConfig {
   static String get _header =>
       '''
 (function(){
-  if (window['${pageGuardName('af')}']) return;
-  Object.defineProperty(window, '${pageGuardName('af')}', {value: true});
+  if (window[${pageGuardJs('af')}]) return;
+  Object.defineProperty(window, ${pageGuardJs('af')}, {value: true});
   function safe(f){ try { f(); } catch (e) {} }
   var seed = (Math.random() * 2147483647) | 0;
   function rnd(){ seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
@@ -717,7 +730,7 @@ $memoryLine''';
   /// UTC timezone for every tab while Tor is connected (GeckoView, user decision). Its own guard, so it
   /// still runs when the main script already ran without the timezone setting.
   static String torTimezoneScript() =>
-      "(function(){ if (window['${pageGuardName('tz')}']) return; Object.defineProperty(window, '${pageGuardName('tz')}', {value: true}); "
+      "(function(){ if (window[${pageGuardJs('tz')}]) return; Object.defineProperty(window, ${pageGuardJs('tz')}, {value: true}); "
       "function safe(f){ try { f(); } catch (e) {} }\n$_timezone\n})();";
 
   /// Timezone-only payload for onion tabs when the master toggle is off.
@@ -738,8 +751,8 @@ $memoryLine''';
   static String get scrollGateScript =>
       '''
 (function(){
-  if (window['${pageGuardName('sg')}']) return;
-  Object.defineProperty(window, '${pageGuardName('sg')}', {value: true});
+  if (window[${pageGuardJs('sg')}]) return;
+  Object.defineProperty(window, ${pageGuardJs('sg')}, {value: true});
   function innerScrolled(el){
     while (el && el !== document.documentElement && el !== document.body) {
       if (el.scrollTop > 0) return true;
@@ -776,8 +789,8 @@ $memoryLine''';
         : '';
     return '''
 (function(){
-  if (window['${pageGuardName('rtc')}']) return;
-  Object.defineProperty(window, '${pageGuardName('rtc')}', {value: true});$deviceRedaction
+  if (window[${pageGuardJs('rtc')}]) return;
+  Object.defineProperty(window, ${pageGuardJs('rtc')}, {value: true});$deviceRedaction
   var Orig = window.RTCPeerConnection || window.webkitRTCPeerConnection;
   if (!Orig) return;
   function Wrapped(cfg, constraints){

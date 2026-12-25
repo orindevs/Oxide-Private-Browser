@@ -7,6 +7,8 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import '../services/app_language.dart';
+
 import 'package:flutter/material.dart';
 
 import '../services/platform_service.dart';
@@ -216,7 +218,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
         backgroundColor: OxideColors.surfaceElevated,
         shape: oxideDialogShape,
         title: Text(
-          'Go to page (1–$_pageCount)',
+          'Go to page (1–{0})'.trf([_pageCount]),
           style: OxideTypography.screenHeader,
         ),
         content: TextField(
@@ -279,7 +281,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
         backgroundColor: OxideColors.bgCanvas,
         foregroundColor: OxideColors.textPrimary,
         leading: IconButton(
-          tooltip: 'Back',
+          tooltip: 'Back'.tr,
           icon: OxideIcon('back', size: 22, color: OxideColors.textPrimary),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
@@ -302,17 +304,17 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
         actions: [
           if (_pageCount > 1)
             IconButton(
-              tooltip: 'Go to page',
+              tooltip: 'Go to page'.tr,
               icon: OxideIcon('list', size: 22, color: OxideColors.textPrimary),
               onPressed: _jumpToPage,
             ),
           IconButton(
-            tooltip: 'Share',
+            tooltip: 'Share'.tr,
             icon: OxideIcon('share', size: 22, color: OxideColors.textPrimary),
             onPressed: () => _openExternal(share: true),
           ),
           IconButton(
-            tooltip: 'Open in another app',
+            tooltip: 'Open in another app'.tr,
             icon: OxideIcon(
               'external_link',
               size: 22,
@@ -349,7 +351,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
               const SizedBox(height: 20),
               FilledButton(
                 onPressed: () => _openExternal(share: false),
-                child: const Text('Open in another app'),
+                child: Text('Open in another app'.tr),
               ),
             ],
           ),
@@ -471,7 +473,7 @@ class _PdfZoomPageState extends State<_PdfZoomPage> {
         backgroundColor: OxideColors.bgCanvas,
         foregroundColor: OxideColors.textPrimary,
         leading: IconButton(
-          tooltip: 'Back',
+          tooltip: 'Back'.tr,
           icon: OxideIcon('back', size: 22, color: OxideColors.textPrimary),
           onPressed: () => Navigator.of(context).maybePop(),
         ),

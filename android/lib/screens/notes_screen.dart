@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../services/app_language.dart';
+
 import '../services/notes_store.dart';
 import '../theme/oxide_colors.dart';
 import '../theme/oxide_typography.dart';
@@ -216,7 +218,7 @@ class _NotesScreenState extends State<NotesScreen> {
               ),
             ),
             IconButton(
-              tooltip: 'Delete note',
+              tooltip: 'Delete note'.tr,
               onPressed: () => _delete(note),
               icon: OxideIcon('trash', size: 18, color: OxideColors.textMuted),
             ),
@@ -238,10 +240,11 @@ class _NotesScreenState extends State<NotesScreen> {
         if (!n.pinned) n,
     ];
     return SubScreen(
-      title: 'Notes',
+      title: 'Notes'.tr,
       subtitle:
-          'Local only, in this profile. Clippings come from '
-          'standard tabs only.',
+          ('Local only, in this profile. Clippings come from '
+                  'standard tabs only.')
+              .tr,
       children: [
         TextField(
           controller: _search,
@@ -266,8 +269,8 @@ class _NotesScreenState extends State<NotesScreen> {
         CardBlock(
           children: [
             ActionRow(
-              title: 'New note',
-              subtitle: 'Stored only on this device',
+              title: 'New note'.tr,
+              subtitle: 'Stored only on this device'.tr,
               iconName: 'plus',
               iconColor: OxideColors.accentPrimary,
               onTap: () => _edit(null),
@@ -276,9 +279,9 @@ class _NotesScreenState extends State<NotesScreen> {
         ),
         if (!_loaded) ...[
           const SizedBox(height: 12),
-          const CardBlock(
+          CardBlock(
             children: [
-              OxideLoadingState(compact: true, label: 'Loading notes…'),
+              OxideLoadingState(compact: true, label: 'Loading notes…'.tr),
             ],
           ),
         ] else if (_loadFailed) ...[
@@ -287,8 +290,8 @@ class _NotesScreenState extends State<NotesScreen> {
             children: [
               OxideErrorState(
                 compact: true,
-                title: 'Could not load notes',
-                message: 'Your notes are still on this device. Try again.',
+                title: 'Could not load notes'.tr,
+                message: 'Your notes are still on this device. Try again.'.tr,
                 onRetry: _reload,
               ),
             ],
@@ -412,7 +415,7 @@ class _NoteEditorState extends State<_NoteEditor> {
                   ),
                 ),
                 Text(
-                  note == null ? 'New note' : 'Edit note',
+                  note == null ? 'New note'.tr : 'Edit note'.tr,
                   style: OxideTypography.screenHeader.copyWith(fontSize: 18),
                 ),
                 const SizedBox(height: 14),
@@ -463,7 +466,7 @@ class _NoteEditorState extends State<_NoteEditor> {
                             widget.onOpenSource!(sourceUrl);
                           },
                           child: Text(
-                            'Open source',
+                            'Open source'.tr,
                             style: TextStyle(
                               color: OxideColors.accentPrimary,
                               fontWeight: FontWeight.w600,
@@ -475,8 +478,8 @@ class _NoteEditorState extends State<_NoteEditor> {
                 ],
                 const SizedBox(height: 6),
                 ToggleRow(
-                  title: 'Pinned',
-                  subtitle: 'Pinned notes stay at the top',
+                  title: 'Pinned'.tr,
+                  subtitle: 'Pinned notes stay at the top'.tr,
                   value: _pinned,
                   onChanged: (v) => setState(() => _pinned = v),
                 ),

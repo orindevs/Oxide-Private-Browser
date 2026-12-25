@@ -9,9 +9,11 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/batch_b_models.dart';
 import '../models/settings_model.dart';
 import '../models/tab_model.dart';
 import '../services/burn_delay.dart';
+import '../services/app_language.dart';
 import '../services/ublock_state.dart';
 import '../services/opensearch_discovery.dart';
 import '../state/settings_provider.dart';
@@ -19,6 +21,7 @@ import '../state/tor_provider.dart';
 import '../theme/oxide_colors.dart';
 import '../theme/oxide_typography.dart';
 import '../widgets/oxide_icon.dart';
+import '../widgets/add_site_dialog.dart';
 import '../services/data_store.dart';
 import '../services/clear_range.dart';
 import '../services/platform_service.dart';
@@ -81,7 +84,7 @@ void _appliesOnReload(BuildContext context, WidgetRef ref, String message) {
   if (tabs.isEmpty) return;
   OxideToast.show(
     context,
-    '$message Applies on reload.',
+    '{0} Applies on reload.'.trf([message.tr]),
     actionLabel: 'Reload tabs',
     onAction: () {
       final manager = ref.read(webViewManagerProvider);
@@ -136,7 +139,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (_query.isEmpty) return true;
     final q = _query.toLowerCase();
     return text.toLowerCase().contains(q) ||
-        (extra?.toLowerCase().contains(q) ?? false);
+        text.tr.toLowerCase().contains(q) ||
+        (extra?.toLowerCase().contains(q) ?? false) ||
+        (extra?.tr.toLowerCase().contains(q) ?? false);
   }
 
   @override
@@ -147,7 +152,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     // can never disagree with the tiles actually shown (keywords included).
     final showSearchEngine = _matches(
       'Search engine',
-      'DuckDuckGo Brave Startpage Qwant Mojeek Ecosia Google Kagi SearXNG Wikipedia suggestions bangs',
+      'DuckDuckGo Startpage Qwant Mojeek Ecosia Google Kagi SearXNG Wikipedia suggestions bangs',
     );
     final showPasswords = _matches(
       'Passwords & Autofill',
@@ -203,7 +208,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
     final showAbout = _matches(
       'About Oxide Browser',
-      'Version 1.2.0 build 12 privacy policy open-source private licenses uBlock Origin attribution Google Sans font SIL Open Font License default browser set as default',
+      'Version 1.2.7 build 19 privacy policy open-source private licenses uBlock Origin attribution Google Sans font SIL Open Font License default browser set as default update updates automatic update notifications check for updates google play',
     );
     final anyTileVisible = [
       showSearchEngine,
@@ -239,7 +244,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     children: [
                       if (_query.isEmpty) _buildSyncCard(),
                       if (_query.isEmpty) const SizedBox(height: 18),
-
                       _sectionHeader('BASICS'),
                       _settingsTile(
                         iconName: 'search',
@@ -269,7 +273,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         onTap: () => _push(const TabsNavSettings()),
                         visible: showTabs,
                       ),
-
                       const SizedBox(height: 10),
                       _sectionHeader(
                         'PRIVACY & PROTECTION',
@@ -303,7 +306,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           _appliesOnReload(
                             context,
                             ref,
-                            'Identity Shield ${v ? 'on' : 'off'}.',
+                            'Identity Shield {0}.'.trf([(v ? 'on' : 'off').tr]),
                           );
                         },
                         onTap: () => _push(const _IdentityShieldSettings()),
@@ -326,7 +329,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         onTap: () => _push(const _SiteSettings()),
                         visible: showSiteSettings,
                       ),
-
                       const SizedBox(height: 10),
                       _sectionHeader('ADVANCED'),
                       _settingsTile(
@@ -365,7 +367,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         onTap: () => _push(const _AccessibilitySettings()),
                         visible: showAccessibility,
                       ),
-
                       const SizedBox(height: 10),
                       _sectionHeader('ABOUT'),
                       _settingsTile(
@@ -375,13 +376,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           height: 20,
                         ),
                         title: 'About Oxide Browser',
-                        subtitle: 'Version 1.2.0 • Open-source & private',
+                        subtitle: 'Version 1.2.7 • Open-source & private',
                         onTap: () => _push(const _AboutSettings()),
                         visible: showAbout,
                       ),
-
                       if (_query.isNotEmpty) ..._indexResults(),
-
                       if (_query.isNotEmpty &&
                           !anyTileVisible &&
                           _indexMatches().isEmpty)
@@ -418,7 +417,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           (e) =>
               (_ublockActivated || !_isUblockShieldIndexEntry(e)) &&
               (e.title.toLowerCase().contains(q) ||
-                  e.section.toLowerCase().contains(q)),
+                  e.title.tr.toLowerCase().contains(q) ||
+                  e.section.toLowerCase().contains(q) ||
+                  e.section.tr.toLowerCase().contains(q)),
         )
         .toList();
   }
@@ -465,12 +466,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         child: Row(
           children: [
             IconButton(
-              tooltip: 'Back',
+              tooltip: 'Back'.tr,
               onPressed: () => Navigator.of(context).maybePop(),
               icon: OxideIcon('back', color: OxideColors.textPrimary, size: 22),
             ),
             const SizedBox(width: 4),
-            Text('Settings', style: OxideTypography.screenHeader),
+            Text('Settings'.tr, style: OxideTypography.screenHeader),
           ],
         ),
       ),
@@ -489,7 +490,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           color: OxideColors.textPrimary,
         ),
         decoration: InputDecoration(
-          hintText: 'Search settings',
+          hintText: 'Search settings'.tr,
           hintStyle: TextStyle(color: OxideColors.textMuted),
           prefixIcon: Padding(
             padding: EdgeInsets.all(12),
@@ -555,7 +556,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Oxide Sync',
+                  'Oxide Sync'.tr,
                   style: TextStyle(
                     fontFamily: OxideTypography.ui,
                     fontSize: 15,
@@ -565,7 +566,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 SizedBox(height: 3),
                 Text(
-                  'Set up anonymous encrypted sync',
+                  'Set up anonymous encrypted sync'.tr,
                   style: OxideTypography.settingSubtitle,
                 ),
               ],
@@ -574,7 +575,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           TextButton(
             onPressed: () => _push(_SyncSettings()),
             child: Text(
-              'Set up',
+              'Set up'.tr,
               style: TextStyle(
                 color: OxideColors.accentPrimary,
                 fontWeight: FontWeight.w600,
@@ -604,7 +605,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              title,
+              title.tr,
               style: OxideTypography.sectionHeader.copyWith(color: color),
             ),
           ),
@@ -651,9 +652,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: OxideTypography.settingTitle),
+                    Text(title.tr, style: OxideTypography.settingTitle),
                     SizedBox(height: 3),
-                    Text(subtitle, style: OxideTypography.settingSubtitle),
+                    Text(subtitle.tr, style: OxideTypography.settingSubtitle),
                   ],
                 ),
               ),
@@ -704,9 +705,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: OxideTypography.settingTitle),
+                    Text(title.tr, style: OxideTypography.settingTitle),
                     const SizedBox(height: 3),
-                    Text(subtitle, style: OxideTypography.settingSubtitle),
+                    Text(subtitle.tr, style: OxideTypography.settingSubtitle),
                   ],
                 ),
               ),
@@ -788,11 +789,17 @@ class _DataTransferSettings extends ConsumerWidget {
                 OxidePageRoute(
                   builder: (_) => RssScreen(
                     onOpen: (u) {
-                      final tabs = ref.read(browserProvider).tabs;
-                      if (tabs.isNotEmpty)
-                        ref
-                            .read(browserProvider.notifier)
-                            .navigateTab(tabs.first.id, u);
+                      // Library links open in their own standard tab
+                      // (Tor tab for onion links), never by replacing
+                      // whatever tab happens to be first.
+                      ref
+                          .read(browserProvider.notifier)
+                          .createTab(
+                            kind: isOnionAddress(u)
+                                ? TabKind.onion
+                                : TabKind.standard,
+                            url: u,
+                          );
                       Navigator.of(context).popUntil((r) => r.isFirst);
                     },
                   ),
@@ -821,11 +828,17 @@ class _DataTransferSettings extends ConsumerWidget {
                 OxidePageRoute(
                   builder: (_) => MediaPlaylistScreen(
                     onOpen: (u) {
-                      final tabs = ref.read(browserProvider).tabs;
-                      if (tabs.isNotEmpty)
-                        ref
-                            .read(browserProvider.notifier)
-                            .navigateTab(tabs.first.id, u);
+                      // Library links open in their own standard tab
+                      // (Tor tab for onion links), never by replacing
+                      // whatever tab happens to be first.
+                      ref
+                          .read(browserProvider.notifier)
+                          .createTab(
+                            kind: isOnionAddress(u)
+                                ? TabKind.onion
+                                : TabKind.standard,
+                            url: u,
+                          );
                       Navigator.of(context).popUntil((r) => r.isFirst);
                     },
                   ),
@@ -1057,13 +1070,12 @@ class _SyncSettingsState extends ConsumerState<_SyncSettings> {
           side: BorderSide(color: OxideColors.borderSubtle),
         ),
         title: Text(
-          'Replace current sync chain?',
+          'Replace current sync chain?'.tr,
           style: OxideTypography.screenHeader,
         ),
         content: Text(
-          'This device already belongs to a sync chain. $action replaces it: the other devices on the '
-          'current chain will no longer sync with this one, and the current chain cannot be recovered '
-          'unless you have its 24 words written down.',
+          'This device already belongs to a sync chain. {0} replaces it: the other devices on the current chain will no longer sync with this one, and the current chain cannot be recovered unless you have its 24 words written down.'
+              .trf([action.tr]),
           style: TextStyle(
             color: OxideColors.textSecondary,
             fontSize: 13,
@@ -1075,14 +1087,14 @@ class _SyncSettingsState extends ConsumerState<_SyncSettings> {
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(
-              'Cancel',
+              'Cancel'.tr,
               style: TextStyle(color: OxideColors.textSecondary),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(
-              'Replace chain',
+              'Replace chain'.tr,
               style: TextStyle(
                 color: OxideColors.statusBurn,
                 fontWeight: FontWeight.w600,
@@ -1117,14 +1129,15 @@ class _SyncSettingsState extends ConsumerState<_SyncSettings> {
             borderRadius: BorderRadius.circular(16),
             side: BorderSide(color: OxideColors.borderSubtle),
           ),
-          title: Text('New Sync Chain', style: OxideTypography.screenHeader),
+          title: Text('New Sync Chain'.tr, style: OxideTypography.screenHeader),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Your 24-word recovery phrase. Write it down. It is the only way to restore this chain.',
+                  'Your 24-word recovery phrase. Write it down. It is the only way to restore this chain.'
+                      .tr,
                   style: TextStyle(
                     color: OxideColors.textSecondary,
                     fontSize: 13,
@@ -1177,7 +1190,8 @@ class _SyncSettingsState extends ConsumerState<_SyncSettings> {
                 const SizedBox(height: 8),
                 Center(
                   child: Text(
-                    'Scan on another Oxide device. Anyone with this code can join the chain.',
+                    'Scan on another Oxide device. Anyone with this code can join the chain.'
+                        .tr,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: OxideColors.textMuted,
@@ -1193,7 +1207,7 @@ class _SyncSettingsState extends ConsumerState<_SyncSettings> {
             TextButton(
               onPressed: () => Navigator.pop(context),
               child: Text(
-                'Done',
+                'Done'.tr,
                 style: TextStyle(
                   color: OxideColors.accentPrimary,
                   fontWeight: FontWeight.w600,
@@ -1407,10 +1421,11 @@ class _SyncSettingsState extends ConsumerState<_SyncSettings> {
             ),
           ],
         ),
-        const Padding(
+        Padding(
           padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
           child: Text(
-            'Passwords and extensions never sync. Container names and colours sync with Settings; container site rules stay on this device.',
+            'Passwords and extensions never sync. Container names and colours sync with Settings; container site rules stay on this device.'
+                .tr,
             style: TextStyle(fontSize: 12, height: 1.4),
           ),
         ),
@@ -1436,7 +1451,12 @@ class _SyncSettingsState extends ConsumerState<_SyncSettings> {
                     if (url.isEmpty) return;
                     ref
                         .read(browserProvider.notifier)
-                        .createTab(kind: TabKind.standard, url: url);
+                        .createTab(
+                          kind: isOnionAddress(url)
+                              ? TabKind.onion
+                              : TabKind.standard,
+                          url: url,
+                        );
                     Navigator.of(context).popUntil((r) => r.isFirst);
                   },
                 ),
@@ -1550,6 +1570,7 @@ class _SearchEngineSettingsState extends ConsumerState<_SearchEngineSettings> {
             ],
           ],
         ),
+        const SizedBox(height: 10),
         CardBlock(
           children: [
             ActionRow(
@@ -1685,14 +1706,18 @@ class _SearchEngineSettingsState extends ConsumerState<_SearchEngineSettings> {
             borderRadius: BorderRadius.circular(16),
             side: BorderSide(color: OxideColors.borderSubtle),
           ),
-          title: Text('SearXNG instance', style: OxideTypography.screenHeader),
+          title: Text(
+            'SearXNG instance'.tr,
+            style: OxideTypography.screenHeader,
+          ),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Every SearXNG search goes to this instance, and its operator can read it. Use your own self-hosted address, or pick a public one.',
+                  'Every SearXNG search goes to this instance, and its operator can read it. Use your own self-hosted address, or pick a public one.'
+                      .tr,
                   style: TextStyle(
                     color: OxideColors.textSecondary,
                     fontSize: 12,
@@ -1708,7 +1733,7 @@ class _SearchEngineSettingsState extends ConsumerState<_SearchEngineSettings> {
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
-                      error!,
+                      error!.tr,
                       style: const TextStyle(
                         color: OxideColors.statusBurn,
                         fontSize: 12,
@@ -1717,7 +1742,7 @@ class _SearchEngineSettingsState extends ConsumerState<_SearchEngineSettings> {
                   ),
                 const SizedBox(height: 12),
                 Text(
-                  'Public instances',
+                  'Public instances'.tr,
                   style: TextStyle(
                     color: OxideColors.textSecondary,
                     fontSize: 12,
@@ -1749,14 +1774,14 @@ class _SearchEngineSettingsState extends ConsumerState<_SearchEngineSettings> {
                 OxideToast.show(context, 'SearXNG is back to priv.au.');
               },
               child: Text(
-                'Reset',
+                'Reset'.tr,
                 style: TextStyle(color: OxideColors.textSecondary),
               ),
             ),
             TextButton(
               onPressed: () => Navigator.pop(ctx),
               child: Text(
-                'Cancel',
+                'Cancel'.tr,
                 style: TextStyle(color: OxideColors.textSecondary),
               ),
             ),
@@ -1773,11 +1798,11 @@ class _SearchEngineSettingsState extends ConsumerState<_SearchEngineSettings> {
                 Navigator.pop(ctx);
                 OxideToast.show(
                   context,
-                  'SearXNG now uses ${searchHostOf(template)}.',
+                  'SearXNG now uses {0}.'.trf([searchHostOf(template)]),
                 );
               },
               child: Text(
-                'Use this instance',
+                'Use this instance'.tr,
                 style: TextStyle(
                   color: OxideColors.accentPrimary,
                   fontWeight: FontWeight.w600,
@@ -1826,8 +1851,8 @@ class _SearchEngineSettingsState extends ConsumerState<_SearchEngineSettings> {
             if (found == null) {
               setD(() {
                 busyHost = null;
-                error =
-                    '${site.host} does not offer a search engine this app can use.';
+                error = '{0} does not offer a search engine this app can use.'
+                    .trf([site.host]);
               });
               return;
             }
@@ -1835,7 +1860,8 @@ class _SearchEngineSettingsState extends ConsumerState<_SearchEngineSettings> {
             Navigator.of(ctx).pop();
             OxideToast.show(
               context,
-              '${found.name} saved as your custom search engine. Choose it above to use it.',
+              '{0} saved as your custom search engine. Choose it above to use it.'
+                  .trf([found.name]),
             );
           }
 
@@ -1846,7 +1872,7 @@ class _SearchEngineSettingsState extends ConsumerState<_SearchEngineSettings> {
               side: BorderSide(color: OxideColors.borderSubtle),
             ),
             title: Text(
-              'Custom search engine',
+              'Custom search engine'.tr,
               style: OxideTypography.screenHeader,
             ),
             content: SingleChildScrollView(
@@ -1871,7 +1897,7 @@ class _SearchEngineSettingsState extends ConsumerState<_SearchEngineSettings> {
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(
-                        error!,
+                        error!.tr,
                         style: TextStyle(
                           color: OxideColors.statusBurn,
                           fontSize: 12,
@@ -1880,7 +1906,7 @@ class _SearchEngineSettingsState extends ConsumerState<_SearchEngineSettings> {
                     ),
                   const SizedBox(height: 16),
                   Text(
-                    'Found on sites you visited',
+                    'Found on sites you visited'.tr,
                     style: TextStyle(
                       color: OxideColors.textSecondary,
                       fontSize: 12,
@@ -1891,9 +1917,11 @@ class _SearchEngineSettingsState extends ConsumerState<_SearchEngineSettings> {
                   Text(
                     torOn
                         ? 'Tor is on. Turn it off to add a search engine from a site.'
+                              .tr
                         : s.hasCustomSearch
-                        ? 'Adding one replaces "${s.customSearchName}".'
-                        : 'Sites that offer a search engine appear here. One tap adds it.',
+                        ? 'Adding one replaces "{0}".'.trf([s.customSearchName])
+                        : 'Sites that offer a search engine appear here. One tap adds it.'
+                              .tr,
                     style: TextStyle(
                       color: OxideColors.textMuted,
                       fontSize: 12,
@@ -1906,7 +1934,8 @@ class _SearchEngineSettingsState extends ConsumerState<_SearchEngineSettings> {
                         return Padding(
                           padding: const EdgeInsets.only(top: 6),
                           child: Text(
-                            'None yet. Open a site that offers a search engine, then come back here.',
+                            'None yet. Open a site that offers a search engine, then come back here.'
+                                .tr,
                             style: TextStyle(
                               color: OxideColors.textMuted,
                               fontSize: 12,
@@ -1935,10 +1964,10 @@ class _SearchEngineSettingsState extends ConsumerState<_SearchEngineSettings> {
                                       : () => addFromSite(site),
                                   child: Text(
                                     busyHost == site.host
-                                        ? 'Adding…'
+                                        ? 'Adding…'.tr
                                         : (s.hasCustomSearch
-                                              ? 'Replace'
-                                              : 'Add'),
+                                              ? 'Replace'.tr
+                                              : 'Add'.tr),
                                     style: TextStyle(
                                       color: OxideColors.accentPrimary,
                                       fontWeight: FontWeight.w600,
@@ -1965,14 +1994,14 @@ class _SearchEngineSettingsState extends ConsumerState<_SearchEngineSettings> {
                     Navigator.pop(ctx);
                   },
                   child: Text(
-                    'Remove',
+                    'Remove'.tr,
                     style: TextStyle(color: OxideColors.statusBurn),
                   ),
                 ),
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
                 child: Text(
-                  'Cancel',
+                  'Cancel'.tr,
                   style: TextStyle(color: OxideColors.textSecondary),
                 ),
               ),
@@ -1991,7 +2020,7 @@ class _SearchEngineSettingsState extends ConsumerState<_SearchEngineSettings> {
                   );
                 },
                 child: Text(
-                  'Save',
+                  'Save'.tr,
                   style: TextStyle(
                     color: OxideColors.accentPrimary,
                     fontWeight: FontWeight.w600,
@@ -2296,9 +2325,9 @@ class _KeystoreBadgeRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: OxideTypography.settingTitle),
+                Text(title.tr, style: OxideTypography.settingTitle),
                 const SizedBox(height: 3),
-                Text(subtitle, style: OxideTypography.settingSubtitle),
+                Text(subtitle.tr, style: OxideTypography.settingSubtitle),
                 const SizedBox(height: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -2309,7 +2338,7 @@ class _KeystoreBadgeRow extends StatelessWidget {
                     color: OxideColors.statusSuccessBg,
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       OxideIcon(
@@ -2319,7 +2348,7 @@ class _KeystoreBadgeRow extends StatelessWidget {
                       ),
                       SizedBox(width: 6),
                       Text(
-                        'Secure storage active',
+                        'Secure storage active'.tr,
                         style: TextStyle(
                           color: OxideColors.statusSuccess,
                           fontSize: 12,
@@ -2354,6 +2383,18 @@ class _AppearanceSettings extends ConsumerWidget {
       children: [
         // Live mini-browser at the top. It follows Theme Mode, Accent and Address Bar.
         const AppearancePreviewCard(),
+        const GroupLabel('Language'),
+        CardBlock(
+          children: [
+            ActionRow(
+              iconName: 'globe',
+              title: 'App language',
+              subtitle: s.appLanguage.nativeName,
+              onTap: () =>
+                  _pickLanguage(context, s.appLanguage, n.setAppLanguage),
+            ),
+          ],
+        ),
         const GroupLabel('Theme mode'),
         ThemeModeSegments(value: s.themeMode, onChanged: n.setThemeMode),
         AccentSectionLabel(name: accentLabel(s.accentColor)),
@@ -2397,11 +2438,12 @@ class _AppearanceSettings extends ConsumerWidget {
                 onTap: () => _pickWallpaper(context),
               ),
               const DividerLine(),
-              ActionRow(
+              ToggleRow(
                 iconName: 'clock',
                 title: 'Clock & greeting on Home',
                 subtitle: wp.showClock ? 'Shown' : 'Hidden',
-                onTap: () => HomeWallpaper.setShowClock(!wp.showClock),
+                value: wp.showClock,
+                onChanged: HomeWallpaper.setShowClock,
               ),
               if (wp.path != null) ...[
                 const DividerLine(),
@@ -2538,6 +2580,55 @@ class _AppearanceSettings extends ConsumerWidget {
           ],
         ),
       ],
+    );
+  }
+
+  static void _pickLanguage(
+    BuildContext context,
+    AppLanguage current,
+    ValueChanged<AppLanguage> onChanged,
+  ) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: OxideColors.surfaceElevated,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('App language'.tr, style: OxideTypography.screenHeader),
+                const SizedBox(height: 10),
+                for (final lang in AppLanguage.values)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    selected: lang == current,
+                    title: Text(
+                      lang.nativeName,
+                      style: OxideTypography.settingTitle,
+                    ),
+                    trailing: lang == current
+                        ? OxideIcon(
+                            'check',
+                            color: OxideColors.accentPrimary,
+                            size: 20,
+                          )
+                        : null,
+                    onTap: () {
+                      onChanged(lang);
+                      Navigator.of(sheetContext).pop();
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -2786,7 +2877,7 @@ class _RecommendedBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
-        'Recommended',
+        'Recommended'.tr,
         style: TextStyle(
           fontFamily: OxideTypography.ui,
           fontSize: 10,
@@ -2813,7 +2904,7 @@ class _TrackerReportScreenState extends State<_TrackerReportScreen> {
     padding: const EdgeInsets.symmetric(vertical: 6),
     child: Row(
       children: [
-        Expanded(child: Text(label, style: OxideTypography.settingTitle)),
+        Expanded(child: Text(label.tr, style: OxideTypography.settingTitle)),
         Text(value, style: OxideTypography.settingTitle),
       ],
     ),
@@ -2916,7 +3007,8 @@ class _TrackerReportScreenState extends State<_TrackerReportScreen> {
                       Padding(
                         padding: const EdgeInsets.all(14),
                         child: Text(
-                          'No domain names yet. Domain names are kept only while no private or onion tab is open.',
+                          'No domain names yet. Domain names are kept only while no private or onion tab is open.'
+                              .tr,
                           style: OxideTypography.settingSubtitle,
                         ),
                       )
@@ -2935,7 +3027,8 @@ class _TrackerReportScreenState extends State<_TrackerReportScreen> {
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  'This report is stored on this phone only. Nothing is sent anywhere.',
+                  'This report is stored on this phone only. Nothing is sent anywhere.'
+                      .tr,
                   style: OxideTypography.settingSubtitle,
                 ),
                 const SizedBox(height: 14),
@@ -2951,7 +3044,7 @@ class _TrackerReportScreenState extends State<_TrackerReportScreen> {
                       );
                     }
                   },
-                  child: const Text('Clear report'),
+                  child: Text('Clear report'.tr),
                 ),
               ],
             );
@@ -3172,7 +3265,12 @@ class _ShieldsSettingsState extends ConsumerState<_ShieldsSettings> {
                     ActionRow(
                       title: 'uBlock Origin',
                       subtitle: ublockStateLine(state),
-                      onTap: () {},
+                      iconName: 'extensions',
+                      onTap: () => Navigator.of(context).push(
+                        OxidePageRoute(
+                          builder: (_) => const ExtensionsScreen(),
+                        ),
+                      ),
                     ),
                     const DividerLine(),
                     ToggleRow(
@@ -3461,7 +3559,7 @@ class _ShieldsSettingsState extends ConsumerState<_ShieldsSettings> {
                 _appliesOnReload(
                   context,
                   ref,
-                  'Identity Shield ${v ? 'on' : 'off'}.',
+                  'Identity Shield {0}.'.trf([(v ? 'on' : 'off').tr]),
                 );
               },
             ),
@@ -3480,7 +3578,9 @@ class _ShieldsSettingsState extends ConsumerState<_ShieldsSettings> {
                         _appliesOnReload(
                           context,
                           ref,
-                          'Identity Shield ${identityPresetLabel(v)}.',
+                          'Identity Shield {0}.'.trf([
+                            identityPresetLabel(v).tr,
+                          ]),
                         );
                       },
                     ),
@@ -3693,7 +3793,7 @@ class _MockLocationSettingsState extends ConsumerState<_MockLocationSettings> {
                   suffixIcon: _cityQuery.isEmpty
                       ? null
                       : IconButton(
-                          tooltip: 'Clear city search',
+                          tooltip: 'Clear city search'.tr,
                           onPressed: () {
                             _citySearch.clear();
                             setState(() => _cityQuery = '');
@@ -3718,10 +3818,11 @@ class _MockLocationSettingsState extends ConsumerState<_MockLocationSettings> {
             ),
             if (orderedCities.isEmpty) ...[
               const DividerLine(),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(16, 14, 16, 14),
                 child: Text(
-                  'No bundled city matches that search. Try a country, or use Custom coordinates.',
+                  'No bundled city matches that search. Try a country, or use Custom coordinates.'
+                      .tr,
                 ),
               ),
             ],
@@ -3827,7 +3928,8 @@ class _MockLocationSettingsState extends ConsumerState<_MockLocationSettings> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           child: Text(
-            "Pages get this position from their own scripts. The phone's GPS is not used, and Developer Options are not changed. Apps on the phone that read location are not affected.",
+            "Pages get this position from their own scripts. The phone's GPS is not used, and Developer Options are not changed. Apps on the phone that read location are not affected."
+                .tr,
             style: OxideTypography.settingSubtitle,
           ),
         ),
@@ -3884,7 +3986,7 @@ class _SiteExceptionsScreenState extends ConsumerState<_SiteExceptionsScreen> {
                   Padding(
                     padding: const EdgeInsets.all(14),
                     child: Text(
-                      'No exceptions. Shields are on for every site.',
+                      'No exceptions. Shields are on for every site.'.tr,
                       style: OxideTypography.settingSubtitle,
                     ),
                   ),
@@ -3905,7 +4007,7 @@ class _SiteExceptionsScreenState extends ConsumerState<_SiteExceptionsScreen> {
                         trailing: TextButton(
                           onPressed: () => _reset({hosts[i]}),
                           child: Text(
-                            'Reset',
+                            'Reset'.tr,
                             style: TextStyle(
                               color: OxideColors.accentPrimary,
                               fontWeight: FontWeight.w600,
@@ -3922,7 +4024,7 @@ class _SiteExceptionsScreenState extends ConsumerState<_SiteExceptionsScreen> {
                   child: TextButton(
                     onPressed: () => _reset(hosts.toSet()),
                     child: Text(
-                      'Reset all sites',
+                      'Reset all sites'.tr,
                       style: TextStyle(
                         color: OxideColors.accentPrimary,
                         fontWeight: FontWeight.w600,
@@ -4068,7 +4170,7 @@ class _CustomRulesScreenState extends ConsumerState<_CustomRulesScreen> {
             style: FilledButton.styleFrom(
               backgroundColor: OxideColors.accentPrimary,
             ),
-            child: const Text('Save rules'),
+            child: Text('Save rules'.tr),
           ),
         ),
       ],
@@ -4190,6 +4292,21 @@ class _PrivacySecuritySettings extends ConsumerWidget {
                   );
                 }
               },
+            ),
+          ],
+        ),
+        const GroupLabel('Domain lookup'),
+        CardBlock(
+          children: [
+            ToggleRow(
+              title: 'Domain registration lookup (RDAP)',
+              subtitle:
+                  'Off by default. When on, tapping Look up in the site '
+                  'sheet sends only the domain name to rdap.org and the '
+                  'registry to show who registered it. Never runs in '
+                  'Private or Tor tabs.',
+              value: s.rdapWhoisEnabled,
+              onChanged: n.setRdapWhoisEnabled,
             ),
           ],
         ),
@@ -4449,7 +4566,8 @@ class _PrivacySecuritySettings extends ConsumerWidget {
           default:
             OxideToast.show(
               context,
-              '${picked.split(' ').first} is not available in this build. Use custom bridge lines instead.',
+              '{0} is not available in this build. Use custom bridge lines instead.'
+                  .trf([picked.split(' ').first]),
             );
         }
       },
@@ -4463,6 +4581,14 @@ class _PrivacySecuritySettings extends ConsumerWidget {
   ) {
     final ctrl = TextEditingController(text: s.torBridgeLines);
     List<String> errors = const [];
+    // BridgeLines errors arrive as English composites ('Line 3: ...');
+    // translate the known problem texts and re-wrap with the line number.
+    String translateBridgeError(String e) {
+      final m = RegExp(r'^Line (\d+): (.*)$', dotAll: true).firstMatch(e);
+      if (m == null) return e.tr;
+      return 'Line {0}: {1}'.trf([m.group(1), m.group(2)!.tr]);
+    }
+
     final route = showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -4473,7 +4599,7 @@ class _PrivacySecuritySettings extends ConsumerWidget {
             side: BorderSide(color: OxideColors.borderSubtle),
           ),
           title: Text(
-            'Custom bridge lines',
+            'Custom bridge lines'.tr,
             style: OxideTypography.screenHeader,
           ),
           content: Column(
@@ -4481,7 +4607,8 @@ class _PrivacySecuritySettings extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'One plain bridge per line, for example 192.0.2.10:443 FINGERPRINT. Bridges are applied before Tor connects. obfs4 and Snowflake are not available in this build.',
+                'One plain bridge per line, for example 192.0.2.10:443 FINGERPRINT. Bridges are applied before Tor connects. obfs4 and Snowflake are not available in this build.'
+                    .tr,
                 style: TextStyle(
                   color: OxideColors.textSecondary,
                   fontSize: 12,
@@ -4503,7 +4630,7 @@ class _PrivacySecuritySettings extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
-                    e,
+                    translateBridgeError(e),
                     style: TextStyle(
                       color: OxideColors.statusBurn,
                       fontSize: 12,
@@ -4516,7 +4643,7 @@ class _PrivacySecuritySettings extends ConsumerWidget {
             TextButton(
               onPressed: () => Navigator.pop(ctx),
               child: Text(
-                'Cancel',
+                'Cancel'.tr,
                 style: TextStyle(color: OxideColors.textSecondary),
               ),
             ),
@@ -4544,7 +4671,7 @@ class _PrivacySecuritySettings extends ConsumerWidget {
                 );
               },
               child: Text(
-                'Save',
+                'Save'.tr,
                 style: TextStyle(
                   color: OxideColors.accentPrimary,
                   fontWeight: FontWeight.w600,
@@ -4598,7 +4725,7 @@ void _showClearDataDialog(BuildContext context) {
                 ),
               ),
               child: Text(
-                r.label,
+                r.label.tr,
                 style: TextStyle(
                   fontFamily: OxideTypography.ui,
                   fontSize: 13,
@@ -4625,7 +4752,7 @@ void _showClearDataDialog(BuildContext context) {
                 ? null
                 : (v) => setState(() => onChanged(v ?? false)),
             title: Text(
-              title,
+              title.tr,
               style: TextStyle(
                 color: off
                     ? OxideColors.textSecondary
@@ -4644,7 +4771,7 @@ void _showClearDataDialog(BuildContext context) {
             side: BorderSide(color: OxideColors.borderSubtle),
           ),
           title: Text(
-            'Clear browsing data',
+            'Clear browsing data'.tr,
             style: OxideTypography.screenHeader,
           ),
           content: SingleChildScrollView(
@@ -4653,7 +4780,7 @@ void _showClearDataDialog(BuildContext context) {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Time range',
+                  'Time range'.tr,
                   style: TextStyle(
                     fontFamily: OxideTypography.ui,
                     fontSize: 12,
@@ -4696,7 +4823,8 @@ void _showClearDataDialog(BuildContext context) {
                   Padding(
                     padding: const EdgeInsets.only(top: 6, left: 4, right: 4),
                     child: Text(
-                      'Cookies, cache, site permissions and saved passwords are only cleared for All time.',
+                      'Cookies, cache, site permissions and saved passwords are only cleared for All time.'
+                          .tr,
                       style: TextStyle(
                         fontFamily: OxideTypography.ui,
                         fontSize: 12,
@@ -4712,7 +4840,7 @@ void _showClearDataDialog(BuildContext context) {
             TextButton(
               onPressed: () => Navigator.pop(context),
               child: Text(
-                'Cancel',
+                'Cancel'.tr,
                 style: TextStyle(color: OxideColors.textSecondary),
               ),
             ),
@@ -4741,14 +4869,15 @@ void _showClearDataDialog(BuildContext context) {
                     failed.add(
                       gate['reason'] == 'biometrics_unavailable'
                           ? 'saved passwords (set up a fingerprint or face lock first)'
-                          : 'saved passwords (not confirmed)',
+                                .tr
+                          : 'saved passwords (not confirmed)'.tr,
                     );
                   }
                 }
                 if (history) {
                   // Only report history cleared when it persisted.
                   if (!await DataStore.clearHistory(since: since)) {
-                    failed.add('history');
+                    failed.add('history'.tr);
                   }
                   container
                       .read(browserProvider.notifier)
@@ -4763,7 +4892,7 @@ void _showClearDataDialog(BuildContext context) {
                     'cache': clearCache,
                     'siteData': clearCookies,
                   });
-                  if (res['ok'] != true) failed.add('browsing data');
+                  if (res['ok'] != true) failed.add('browsing data'.tr);
                 }
                 if (clearPermissions) {
                   // Site permission overrides are stored in settings; the native policy follows the push.
@@ -4773,25 +4902,31 @@ void _showClearDataDialog(BuildContext context) {
                 }
                 if (clearPasswords && passwordsConfirmed) {
                   final vaultErr = await VaultStore.instance.clearAll();
-                  if (vaultErr != null) failed.add('saved passwords');
+                  if (vaultErr != null) failed.add('saved passwords'.tr);
                 }
                 final cleared = <String>[
-                  if (history) 'history',
-                  if (clearCookies) 'cookies & site data',
-                  if (clearCache) 'cache',
-                  if (clearPermissions) 'site permissions',
-                  if (clearPasswords && passwordsConfirmed) 'saved passwords',
+                  if (history) 'history'.tr,
+                  if (clearCookies) 'cookies & site data'.tr,
+                  if (clearCache) 'cache'.tr,
+                  if (clearPermissions) 'site permissions'.tr,
+                  if (clearPasswords && passwordsConfirmed)
+                    'saved passwords'.tr,
                 ];
                 final what = cleared.isEmpty
-                    ? 'nothing selected'
+                    ? 'nothing selected'.tr
                     : cleared.join(', ');
                 final text = failed.isEmpty
-                    ? 'Cleared ($what), ${chosen.label.toLowerCase()}.'
-                    : 'Partial clear, could not clear: ${failed.join(', ')}.';
+                    ? 'Cleared ({0}), {1}.'.trf([
+                        what,
+                        chosen.label.toLowerCase().tr,
+                      ])
+                    : 'Partial clear, could not clear: {0}.'.trf([
+                        failed.join(', '),
+                      ]);
                 if (pageContext.mounted) OxideToast.show(pageContext, text);
               },
-              child: const Text(
-                'Clear data',
+              child: Text(
+                'Clear data'.tr,
                 style: TextStyle(
                   color: OxideColors.statusBurn,
                   fontWeight: FontWeight.w600,
@@ -4839,7 +4974,7 @@ class _IdentityShieldSettings extends ConsumerWidget {
       value: value,
       onChanged: (v) {
         set(v);
-        _appliesOnReload(context, ref, '$title changed.');
+        _appliesOnReload(context, ref, '{0} changed.'.trf([title.tr]));
       },
     );
 
@@ -4860,7 +4995,7 @@ class _IdentityShieldSettings extends ConsumerWidget {
                 _appliesOnReload(
                   context,
                   ref,
-                  'Identity Shield ${v ? 'on' : 'off'}.',
+                  'Identity Shield {0}.'.trf([(v ? 'on' : 'off').tr]),
                 );
               },
             ),
@@ -4878,7 +5013,7 @@ class _IdentityShieldSettings extends ConsumerWidget {
                       _appliesOnReload(
                         context,
                         ref,
-                        'Identity Shield ${identityPresetLabel(v)}.',
+                        'Identity Shield {0}.'.trf([identityPresetLabel(v).tr]),
                       );
                     },
                   ),
@@ -4921,8 +5056,11 @@ class _IdentityShieldSettings extends ConsumerWidget {
                   title: 'Phone model',
                   options: kIdentityDevices,
                   labelOf: (d) => d.label,
-                  subtitleOf: (d) =>
-                      'Android ${d.androidVersion} · ${d.screenWidth} × ${d.screenHeight}',
+                  subtitleOf: (d) => 'Android {0} · {1} × {2}'.trf([
+                    d.androidVersion,
+                    d.screenWidth,
+                    d.screenHeight,
+                  ]),
                   selected: device,
                 );
                 if (picked != null && context.mounted) {
@@ -5171,7 +5309,7 @@ Future<T?> _pickIdentityOption<T>(
               horizontal: 20,
               vertical: 24,
             ),
-            title: Text(title),
+            title: Text(title.tr),
             content: SizedBox(
               width: double.maxFinite,
               height: (screenHeight - keyboard - 230).clamp(200.0, 520.0),
@@ -5180,9 +5318,15 @@ Future<T?> _pickIdentityOption<T>(
                   TextField(
                     controller: search,
                     autofocus: false,
-                    decoration: const InputDecoration(
-                      hintText: 'Search',
-                      prefixIcon: Icon(Icons.search),
+                    decoration: dialogDeco('Search').copyWith(
+                      prefixIcon: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: OxideIcon(
+                          'search',
+                          size: 18,
+                          color: OxideColors.textSecondary,
+                        ),
+                      ),
                     ),
                     onChanged: (v) =>
                         setState(() => query = v.trim().toLowerCase()),
@@ -5190,16 +5334,20 @@ Future<T?> _pickIdentityOption<T>(
                   const SizedBox(height: 8),
                   Expanded(
                     child: filtered.isEmpty
-                        ? const Center(child: Text('Nothing matches.'))
+                        ? Center(child: Text('Nothing matches.'.tr))
                         : ListView.builder(
                             itemCount: filtered.length,
                             itemBuilder: (context, i) {
                               final option = filtered[i];
                               return ListTile(
-                                title: Text(labelOf(option)),
-                                subtitle: Text(subtitleOf(option)),
+                                title: Text(labelOf(option).tr),
+                                subtitle: Text(subtitleOf(option).tr),
                                 trailing: option == selected
-                                    ? const Icon(Icons.check)
+                                    ? OxideIcon(
+                                        'check',
+                                        size: 18,
+                                        color: OxideColors.accentPrimary,
+                                      )
                                     : null,
                                 onTap: () =>
                                     Navigator.of(dialogContext).pop(option),
@@ -5213,7 +5361,7 @@ Future<T?> _pickIdentityOption<T>(
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('Cancel'),
+                child: Text('Cancel'.tr),
               ),
             ],
           );
@@ -5247,7 +5395,7 @@ Future<void> _showCustomScreenDialog(
       final keyboard = MediaQuery.viewInsetsOf(dialogContext).bottom;
       return AlertDialog(
         insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-        title: const Text('Custom screen'),
+        title: Text('Custom screen'.tr),
         content: SizedBox(
           width: double.maxFinite,
           child: SingleChildScrollView(
@@ -5257,29 +5405,32 @@ Future<void> _showCustomScreenDialog(
               children: [
                 if (keyboard == 0)
                   Text(
-                    'Leave a field empty to use the ${device.label} screen '
-                    '(${device.screenWidth} × ${device.screenHeight}, '
-                    '${device.devicePixelRatio}×). Pages still lay out '
-                    'for your real phone; only the reported size changes.',
+                    'Leave a field empty to use the {0} screen ({1} × {2}, {3}×). Pages still lay out for your real phone; only the reported size changes.'
+                        .trf([
+                          device.label,
+                          device.screenWidth,
+                          device.screenHeight,
+                          device.devicePixelRatio,
+                        ]),
                     style: OxideTypography.settingSubtitle,
                   ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: width,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Width'),
+                  decoration: dialogDeco('Width'),
                 ),
                 TextField(
                   controller: height,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Height'),
+                  decoration: dialogDeco('Height'),
                 ),
                 TextField(
                   controller: dpr,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  decoration: const InputDecoration(labelText: 'Pixel ratio'),
+                  decoration: dialogDeco('Pixel ratio'),
                 ),
               ],
             ),
@@ -5292,11 +5443,11 @@ Future<void> _showCustomScreenDialog(
               Navigator.of(dialogContext).pop();
               _appliesOnReload(context, ref, 'Screen size changed.');
             },
-            child: const Text('Use phone screen'),
+            child: Text('Use phone screen'.tr),
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
+            child: Text('Cancel'.tr),
           ),
           FilledButton(
             onPressed: () {
@@ -5308,7 +5459,7 @@ Future<void> _showCustomScreenDialog(
               Navigator.of(dialogContext).pop();
               _appliesOnReload(context, ref, 'Screen size changed.');
             },
-            child: const Text('Save'),
+            child: Text('Save'.tr),
           ),
         ],
       );
@@ -5409,7 +5560,7 @@ class _BurnOnExitSettings extends ConsumerWidget {
                   OxideIcon('info', color: OxideColors.accentPrimary, size: 18),
                   SizedBox(width: 8),
                   Text(
-                    'What gets wiped',
+                    'What gets wiped'.tr,
                     style: TextStyle(
                       fontFamily: OxideTypography.ui,
                       fontSize: 14,
@@ -5427,7 +5578,7 @@ class _BurnOnExitSettings extends ConsumerWidget {
               _Bullet('All open tabs'),
               SizedBox(height: 10),
               Text(
-                'This runs when you close Oxide or remove it from Recents.',
+                'This runs when you close Oxide or remove it from Recents.'.tr,
                 style: TextStyle(
                   fontFamily: OxideTypography.ui,
                   fontSize: 12,
@@ -5725,7 +5876,7 @@ void _addCustomFilterList(BuildContext context, WidgetRef ref) {
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(color: OxideColors.borderSubtle),
         ),
-        title: Text('Add filter list', style: OxideTypography.screenHeader),
+        title: Text('Add filter list'.tr, style: OxideTypography.screenHeader),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -5740,7 +5891,7 @@ void _addCustomFilterList(BuildContext context, WidgetRef ref) {
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  error!,
+                  error!.tr,
                   style: TextStyle(color: OxideColors.statusBurn, fontSize: 12),
                 ),
               ),
@@ -5750,7 +5901,7 @@ void _addCustomFilterList(BuildContext context, WidgetRef ref) {
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: Text(
-              'Cancel',
+              'Cancel'.tr,
               style: TextStyle(color: OxideColors.textSecondary),
             ),
           ),
@@ -5771,7 +5922,7 @@ void _addCustomFilterList(BuildContext context, WidgetRef ref) {
               Navigator.pop(ctx);
             },
             child: Text(
-              'Add',
+              'Add'.tr,
               style: TextStyle(
                 color: OxideColors.accentPrimary,
                 fontWeight: FontWeight.w600,
@@ -5801,9 +5952,13 @@ Future<void> _removeCustomFilterList(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: OxideColors.borderSubtle),
       ),
-      title: Text('Remove filter list?', style: OxideTypography.screenHeader),
+      title: Text(
+        'Remove filter list?'.tr,
+        style: OxideTypography.screenHeader,
+      ),
       content: Text(
-        '$url\n\nIts rules stop applying. You can add it again later, then tap Force Update to download it.',
+        '{0}\n\nIts rules stop applying. You can add it again later, then tap Force Update to download it.'
+            .trf([url]),
         style: TextStyle(
           color: OxideColors.textSecondary,
           fontSize: 13,
@@ -5815,14 +5970,14 @@ Future<void> _removeCustomFilterList(
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
           child: Text(
-            'Cancel',
+            'Cancel'.tr,
             style: TextStyle(color: OxideColors.textSecondary),
           ),
         ),
         TextButton(
           onPressed: () => Navigator.pop(ctx, true),
           child: Text(
-            'Remove',
+            'Remove'.tr,
             style: TextStyle(
               color: OxideColors.statusBurn,
               fontWeight: FontWeight.w600,
@@ -5891,77 +6046,14 @@ class _AllSitesSettings extends ConsumerStatefulWidget {
 }
 
 class _AllSitesSettingsState extends ConsumerState<_AllSitesSettings> {
-  void _addSite() {
-    final ctrl = TextEditingController();
-    String? error;
-    final route = showDialog<void>(
+  Future<void> _addSite() async {
+    final host = await showDialog<String>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          backgroundColor: OxideColors.surfaceElevated,
-          title: Text('Add site', style: OxideTypography.screenHeader),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: ctrl,
-                autofocus: true,
-                style: TextStyle(color: OxideColors.textPrimary),
-                decoration: dialogDeco('example.com'),
-              ),
-              if (error != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    error!,
-                    style: TextStyle(
-                      color: OxideColors.statusBurn,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(
-                'Cancel',
-                style: TextStyle(color: OxideColors.textSecondary),
-              ),
-            ),
-            TextButton(
-              onPressed: () {
-                final host = ctrl.text
-                    .trim()
-                    .toLowerCase()
-                    .replaceFirst(RegExp(r'^https?://'), '')
-                    .split('/')
-                    .first;
-                if (!RegExp(r'^[a-z0-9-]+(\.[a-z0-9-]+)+$').hasMatch(host)) {
-                  setD(() => error = 'Enter a host such as example.com');
-                  return;
-                }
-                Navigator.pop(ctx);
-                Navigator.of(context).push(
-                  OxidePageRoute(
-                    builder: (_) => _SiteOverrideEditor(host: host),
-                  ),
-                );
-              },
-              child: Text(
-                'Next',
-                style: TextStyle(
-                  color: OxideColors.accentPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => const AddSiteDialog(),
     );
-    disposeWhenDone(route, [ctrl]);
+    if (host == null || !mounted) return;
+    Navigator.of(context)
+        .push(OxidePageRoute(builder: (_) => _SiteOverrideEditor(host: host)));
   }
 
   @override
@@ -5998,7 +6090,7 @@ class _AllSitesSettingsState extends ConsumerState<_AllSitesSettings> {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
             child: Text(
-              'No overrides yet. Every site uses the global Site settings.',
+              'No overrides yet. Every site uses the global Site settings.'.tr,
               style: TextStyle(color: OxideColors.textSecondary, fontSize: 12),
             ),
           ),
@@ -6232,6 +6324,7 @@ class _AboutSettingsState extends ConsumerState<_AboutSettings> {
 
   @override
   Widget build(BuildContext context) {
+    final settings = ref.watch(settingsProvider);
     final tor = ref.watch(torProvider);
     // One word per state, so the row stays on one line.
     final torLabel =
@@ -6257,14 +6350,82 @@ class _AboutSettingsState extends ConsumerState<_AboutSettings> {
                 height: 72,
               ),
               const SizedBox(height: 12),
-              Text('Oxide Browser', style: OxideTypography.brandTitle),
+              Text('Oxide Browser'.tr, style: OxideTypography.brandTitle),
               const SizedBox(height: 8),
-              const _VersionBadge(label: 'v1.2.0 · Build 12'),
+              const _VersionBadge(label: 'v1.2.7 · Build 19'),
             ],
           ),
         ),
         const SizedBox(height: 16),
         const _SetDefaultBrowserButton(),
+        const SizedBox(height: 16),
+        const GroupLabel('Updates'),
+        CardBlock(
+          children: [
+            ToggleRow(
+              title: 'Automatic update notifications',
+              subtitle: 'Checks Google Play about once a day and notifies you when a newer Oxide is ready. Tap the notification to update inside Oxide.',
+              iconName: 'bell',
+              iconColor: OxideColors.accentPrimary,
+              value: settings.updateReminderEnabled,
+              onChanged: (v) => ref
+                  .read(settingsProvider.notifier)
+                  .setUpdateReminderEnabled(v),
+            ),
+            const DividerLine(),
+            ActionRow(
+              title: 'Check for updates',
+              subtitle: 'Checks Google Play now',
+              iconName: 'refresh',
+              iconColor: OxideColors.accentPrimary,
+              onTap: () async {
+                // Real Play check: start the flexible in-app flow when
+                // an update is ready, install when already downloaded,
+                // say so when current. Non-Play installs fall back to
+                // the Play listing.
+                final r = await PlatformService.instance.checkPlayUpdate(
+                  force: true,
+                );
+                if (!context.mounted) return;
+                switch (r['state']) {
+                  case 'available':
+                    final started = await PlatformService.instance
+                        .startPlayUpdate();
+                    if (!context.mounted) return;
+                    if (started['state'] == 'started') {
+                      OxideToast.show(
+                        context,
+                        'Downloading the Oxide update in the background.',
+                      );
+                    } else if (started['state'] == 'downloaded') {
+                      await PlatformService.instance.completePlayUpdate();
+                    } else {
+                      final opened = await PlatformService.instance
+                          .openPlayStoreListing();
+                      if (context.mounted && opened['ok'] != true) {
+                        OxideToast.show(context, 'Could not open Google Play.');
+                      }
+                    }
+                  case 'downloaded':
+                    await PlatformService.instance.completePlayUpdate();
+                  case 'not_available':
+                    OxideToast.show(context, 'Oxide is up to date.');
+                  case 'in_progress':
+                    OxideToast.show(
+                      context,
+                      'Downloading the Oxide update in the background.',
+                    );
+                  default:
+                    final opened = await PlatformService.instance
+                        .openPlayStoreListing();
+                    if (context.mounted && opened['ok'] != true) {
+                      OxideToast.show(context, 'Could not open Google Play.');
+                    }
+                }
+              },
+            ),
+          ],
+        ),
         const SizedBox(height: 16),
         const GroupLabel('Protection'),
         CardBlock(
@@ -6334,7 +6495,7 @@ class _AboutSettingsState extends ConsumerState<_AboutSettings> {
           child: Column(
             children: [
               Text(
-                'Made in Love with Pineapple 🍍',
+                'Made in Love with Pineapple 🍍'.tr,
                 style: TextStyle(
                   fontFamily: OxideTypography.ui,
                   fontSize: 13,
@@ -6343,7 +6504,7 @@ class _AboutSettingsState extends ConsumerState<_AboutSettings> {
               ),
               const SizedBox(height: 4),
               Text(
-                '© 2026 Orin Developers',
+                '© 2026 Orin Developers'.tr,
                 style: TextStyle(
                   fontFamily: OxideTypography.ui,
                   fontSize: 12,
@@ -6441,8 +6602,8 @@ class _SetDefaultBrowserButton extends StatelessWidget {
             );
           }
         },
-        child: const Text(
-          'Set as Default Browser',
+        child: Text(
+          'Set as Default Browser'.tr,
           style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
         ),
       ),
@@ -6518,9 +6679,9 @@ class _AttributionRow extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: OxideTypography.settingTitle),
+            Text(title.tr, style: OxideTypography.settingTitle),
             const SizedBox(height: 3),
-            Text(subtitle, style: OxideTypography.settingSubtitle),
+            Text(subtitle.tr, style: OxideTypography.settingSubtitle),
           ],
         ),
       ),
@@ -6716,7 +6877,7 @@ List<_IndexEntry> _settingsIndex() => [
   ),
   _IndexEntry(
     'Appearance & Themes',
-    'App icon',
+    'App language',
     () => const _AppearanceSettings(),
   ),
   _IndexEntry(
@@ -7129,6 +7290,16 @@ List<_IndexEntry> _settingsIndex() => [
   ),
   _IndexEntry(
     'About Oxide Browser',
+    'Automatic update notifications',
+    () => const _AboutSettings(),
+  ),
+  _IndexEntry(
+    'About Oxide Browser',
+    'Check for updates',
+    () => const _AboutSettings(),
+  ),
+  _IndexEntry(
+    'About Oxide Browser',
     'Check for filter updates',
     () => const _AboutSettings(),
   ),
@@ -7166,17 +7337,18 @@ void _showCustomDnsDialog(
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(color: OxideColors.borderSubtle),
         ),
-        title: Text('Custom DNS address', style: OxideTypography.screenHeader),
+        title: Text(
+          'Custom DNS address'.tr,
+          style: OxideTypography.screenHeader,
+        ),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'The operator of this resolver sees the names you look up. '
-                'Use your NextDNS profile address or a home resolver. '
-                'A home-network address only works on that network. '
-                'This address is never backed up or synced.',
+                'The operator of this resolver sees the names you look up. Use your NextDNS profile address or a home resolver. A home-network address only works on that network. This address is never backed up or synced.'
+                    .tr,
                 style: TextStyle(
                   color: OxideColors.textSecondary,
                   fontSize: 12,
@@ -7194,7 +7366,7 @@ void _showCustomDnsDialog(
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
-                    error!,
+                    error!.tr,
                     style: const TextStyle(
                       color: OxideColors.statusBurn,
                       fontSize: 12,
@@ -7208,7 +7380,7 @@ void _showCustomDnsDialog(
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: Text(
-              'Cancel',
+              'Cancel'.tr,
               style: TextStyle(color: OxideColors.textSecondary),
             ),
           ),
@@ -7226,7 +7398,7 @@ void _showCustomDnsDialog(
               OxideToast.show(context, 'Custom DNS address saved.');
             },
             child: Text(
-              'Use this address',
+              'Use this address'.tr,
               style: TextStyle(
                 color: OxideColors.accentPrimary,
                 fontWeight: FontWeight.w600,

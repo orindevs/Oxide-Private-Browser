@@ -1,12 +1,17 @@
 import 'dart:async';
 
+import '../services/app_language.dart';
+
 import '../widgets/oxide_toast.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../services/clipboard_wiper.dart';
 import '../services/pwned_passwords.dart';
+import '../services/platform_service.dart';
 import '../services/vault_store.dart';
+import '../state/tor_provider.dart';
 import '../theme/oxide_colors.dart';
 import '../theme/oxide_typography.dart';
 import '../widgets/oxide_icon.dart';
@@ -84,9 +89,10 @@ class _VaultScreenState extends State<VaultScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: OxideColors.surfaceElevated,
         shape: oxideDialogShape,
-        title: Text('Reset vault?', style: OxideTypography.screenHeader),
+        title: Text('Reset vault?'.tr, style: OxideTypography.screenHeader),
         content: Text(
-          'This permanently deletes every saved login, card and address on this device. It cannot be undone.',
+          'This permanently deletes every saved login, card and address on this device. It cannot be undone.'
+              .tr,
           style: OxideTypography.settingSubtitle,
         ),
         actions: [
@@ -100,6 +106,19 @@ class _VaultScreenState extends State<VaultScreen> {
       ),
     );
     if (ok != true || !mounted) return;
+    // Same biometric gate as Settings clear-passwords: resetting the
+    // vault deletes every login and the key, so it must prove the
+    // vault biometric first.
+    final gate = await PlatformService.instance.vaultConfirmClear();
+    if (!mounted) return;
+    if (gate['ok'] != true) {
+      _snack(
+        gate['reason'] == 'biometrics_unavailable'
+            ? 'Set up a fingerprint or face lock first, then reset the vault.'
+            : 'Vault was not reset.',
+      );
+      return;
+    }
     final err = await _store.clearAll();
     if (!mounted) return;
     setState(() {
@@ -141,8 +160,31 @@ class _VaultScreenState extends State<VaultScreen> {
   /// and only while the vault is unlocked. Each unique password sends
   /// just the first 5 characters of its SHA-1 hash to Have I Been Pwned;
   /// the match happens on this device. Results stay in memory.
+  /// The breach check connects directly, outside Tor (a plain request
+  /// to Have I Been Pwned), so it is refused while Tor is in any phase
+  /// but off — the direct request would reveal the real IP and tie it
+  /// to this session, like the VirusTotal/extension refusals. Fails
+  /// closed: if the Tor state cannot be read, the check does not run.
+  bool _torBlocksBreachCheck() {
+    try {
+      return ProviderScope.containerOf(
+            context,
+            listen: false,
+          ).read(torProvider).phase !=
+          TorPhase.off;
+    } catch (_) {
+      return true;
+    }
+  }
+
   Future<void> _runHealthCheck() async {
     if (_healthChecking || !_store.isUnlocked) return;
+    if (_torBlocksBreachCheck()) {
+      _snack(
+        'Tor is on, so the breach check was not run. It would reveal your real IP. Turn Tor off to check.',
+      );
+      return;
+    }
     _touch();
     final entries = _store.entries;
     if (entries.isEmpty) {
@@ -156,32 +198,32 @@ class _VaultScreenState extends State<VaultScreen> {
         backgroundColor: OxideColors.surfaceElevated,
         shape: oxideDialogShape,
         title: Text(
-          'Check saved passwords?',
+          'Check saved passwords?'.tr,
           style: OxideTypography.screenHeader,
         ),
         content: Text(
-          'Oxide will ask Have I Been Pwned whether each saved password '
-          'appears in known breaches. Only the first 5 characters of each '
-          "password's SHA-1 hash are sent ($unique "
-          '${unique == 1 ? 'request' : 'requests'} for ${entries.length} '
-          '${entries.length == 1 ? 'login' : 'logins'}); your passwords, '
-          'sites and usernames never leave this device, and the match is '
-          'worked out here. Results are shown only while the vault is '
-          'unlocked and are not saved.',
+          (unique == 1
+                  ? entries.length == 1
+                        ? 'Oxide will ask Have I Been Pwned whether each saved password appears in known breaches. Only the first 5 characters of each password\'s SHA-1 hash are sent ({0} request for {1} login); your passwords, sites and usernames never leave this device, and the match is worked out here. Results are shown only while the vault is unlocked and are not saved.'
+                        : 'Oxide will ask Have I Been Pwned whether each saved password appears in known breaches. Only the first 5 characters of each password\'s SHA-1 hash are sent ({0} request for {1} logins); your passwords, sites and usernames never leave this device, and the match is worked out here. Results are shown only while the vault is unlocked and are not saved.'
+                  : entries.length == 1
+                  ? 'Oxide will ask Have I Been Pwned whether each saved password appears in known breaches. Only the first 5 characters of each password\'s SHA-1 hash are sent ({0} requests for {1} login); your passwords, sites and usernames never leave this device, and the match is worked out here. Results are shown only while the vault is unlocked and are not saved.'
+                  : 'Oxide will ask Have I Been Pwned whether each saved password appears in known breaches. Only the first 5 characters of each password\'s SHA-1 hash are sent ({0} requests for {1} logins); your passwords, sites and usernames never leave this device, and the match is worked out here. Results are shown only while the vault is unlocked and are not saved.')
+              .trf([unique, entries.length]),
           style: OxideTypography.settingSubtitle,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(
-              'Cancel',
+              'Cancel'.tr,
               style: TextStyle(color: OxideColors.textSecondary),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(
-              'Check now',
+              'Check now'.tr,
               style: TextStyle(
                 color: OxideColors.accentPrimary,
                 fontWeight: FontWeight.w600,
@@ -197,6 +239,14 @@ class _VaultScreenState extends State<VaultScreen> {
       _snack('Vault locked. Unlock it to run the check.');
       return;
     }
+    // Tor may have been switched on while the dialog was up: re-check
+    // immediately before the first direct request leaves the phone.
+    if (_torBlocksBreachCheck()) {
+      _snack(
+        'Tor is on, so the breach check was not run. It would reveal your real IP. Turn Tor off to check.',
+      );
+      return;
+    }
     _touch();
     setState(() {
       _healthChecking = true;
@@ -210,7 +260,12 @@ class _VaultScreenState extends State<VaultScreen> {
         for (final e in entries)
           PasswordHealthEntry(id: e.id, password: e.password),
       ],
-      shouldContinue: () => mounted && !_healthCancel && _store.isUnlocked,
+      // Tor coming on mid-check stops further direct requests too.
+      shouldContinue: () =>
+          mounted &&
+          !_healthCancel &&
+          _store.isUnlocked &&
+          !_torBlocksBreachCheck(),
       onProgress: (done, total) {
         if (mounted) {
           setState(() {
@@ -279,7 +334,7 @@ class _VaultScreenState extends State<VaultScreen> {
           backgroundColor: OxideColors.surfaceElevated,
           shape: oxideDialogShape,
           title: Text(
-            existing == null ? 'Add login' : 'Edit login',
+            existing == null ? 'Add login'.tr : 'Edit login'.tr,
             style: OxideTypography.screenHeader,
           ),
           content: Column(
@@ -325,7 +380,7 @@ class _VaultScreenState extends State<VaultScreen> {
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
               child: Text(
-                'Cancel',
+                'Cancel'.tr,
                 style: TextStyle(color: OxideColors.textSecondary),
               ),
             ),
@@ -334,14 +389,14 @@ class _VaultScreenState extends State<VaultScreen> {
                 if (site.text.trim().isEmpty || pass.text.isEmpty) {
                   setLocal(
                     () => error =
-                        'Site and password are required. Nothing was saved.',
+                        'Site and password are required. Nothing was saved.'.tr,
                   );
                   return;
                 }
                 Navigator.pop(ctx, true);
               },
               child: Text(
-                'Save',
+                'Save'.tr,
                 style: TextStyle(
                   color: OxideColors.accentPrimary,
                   fontWeight: FontWeight.w600,
@@ -388,26 +443,29 @@ class _VaultScreenState extends State<VaultScreen> {
           backgroundColor: OxideColors.surfaceElevated,
           shape: oxideDialogShape,
           title: Text(
-            'Login already exists',
+            'Login already exists'.tr,
             style: OxideTypography.screenHeader,
           ),
           content: Text(
-            'A login for ${_displaySite(dup.site)} (${dup.username.isEmpty ? 'no username' : dup.username}) is already saved. '
-            'Replace its password with the one you just entered?',
+            dup.username.isEmpty
+                ? 'A login for {0} (no username) is already saved. Replace its password with the one you just entered?'
+                      .trf([_displaySite(dup.site)])
+                : 'A login for {0} ({1}) is already saved. Replace its password with the one you just entered?'
+                      .trf([_displaySite(dup.site), dup.username]),
             style: OxideTypography.settingSubtitle,
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
               child: Text(
-                'Cancel',
+                'Cancel'.tr,
                 style: TextStyle(color: OxideColors.textSecondary),
               ),
             ),
             TextButton(
               onPressed: () => Navigator.pop(ctx, true),
               child: Text(
-                'Replace',
+                'Replace'.tr,
                 style: TextStyle(
                   color: OxideColors.accentPrimary,
                   fontWeight: FontWeight.w600,
@@ -454,23 +512,28 @@ class _VaultScreenState extends State<VaultScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: OxideColors.surfaceElevated,
         shape: oxideDialogShape,
-        title: Text('Delete login?', style: OxideTypography.screenHeader),
+        title: Text('Delete login?'.tr, style: OxideTypography.screenHeader),
         content: Text(
-          '${_displaySite(e.site)} (${e.username.isEmpty ? 'no username' : e.username}) will be removed.',
+          e.username.isEmpty
+              ? '{0} (no username) will be removed.'.trf([_displaySite(e.site)])
+              : '{0} ({1}) will be removed.'.trf([
+                  _displaySite(e.site),
+                  e.username,
+                ]),
           style: OxideTypography.settingSubtitle,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(
-              'Cancel',
+              'Cancel'.tr,
               style: TextStyle(color: OxideColors.textSecondary),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(
-              'Delete',
+            child: Text(
+              'Delete'.tr,
               style: TextStyle(
                 color: OxideColors.statusBurn,
                 fontWeight: FontWeight.w600,
@@ -602,7 +665,7 @@ class _VaultScreenState extends State<VaultScreen> {
                     ),
                     decoration: InputDecoration(
                       border: InputBorder.none,
-                      hintText: 'Search logins',
+                      hintText: 'Search logins'.tr,
                       hintStyle: TextStyle(
                         color: OxideColors.textMuted,
                         fontFamily: OxideTypography.ui,
@@ -661,7 +724,7 @@ class _VaultScreenState extends State<VaultScreen> {
                     ? TextButton(
                         onPressed: () => setState(() => _healthCancel = true),
                         child: Text(
-                          'Stop',
+                          'Stop'.tr,
                           style: TextStyle(color: OxideColors.statusBurn),
                         ),
                       )
@@ -814,7 +877,7 @@ class _VaultScreenState extends State<VaultScreen> {
           return AlertDialog(
             backgroundColor: OxideColors.surfaceElevated,
             shape: oxideDialogShape,
-            title: Text(title, style: OxideTypography.screenHeader),
+            title: Text(title.tr, style: OxideTypography.screenHeader),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -839,10 +902,10 @@ class _VaultScreenState extends State<VaultScreen> {
                       ),
                     ),
                   if (busy)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(top: 2),
                       child: Text(
-                        'Waiting for biometrics to save…',
+                        'Waiting for biometrics to save…'.tr,
                         style: TextStyle(
                           fontFamily: OxideTypography.ui,
                           fontSize: 13,
@@ -853,7 +916,7 @@ class _VaultScreenState extends State<VaultScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
                       child: Text(
-                        error!,
+                        error!.tr,
                         style: const TextStyle(
                           color: OxideColors.statusBurn,
                           fontSize: 13,
@@ -871,14 +934,14 @@ class _VaultScreenState extends State<VaultScreen> {
                       ? null
                       : () => attempt(onDelete, result: 'deleted'),
                   child: Text(
-                    'Delete',
+                    'Delete'.tr,
                     style: TextStyle(color: OxideColors.statusBurn),
                   ),
                 ),
               TextButton(
                 onPressed: busy ? null : () => Navigator.pop(ctx),
                 child: Text(
-                  'Cancel',
+                  'Cancel'.tr,
                   style: TextStyle(color: OxideColors.textSecondary),
                 ),
               ),

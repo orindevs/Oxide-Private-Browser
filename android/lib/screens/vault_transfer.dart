@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../services/app_language.dart';
+
 import '../services/platform_service.dart';
 import '../services/vault_csv.dart';
 import '../services/vault_store.dart';
@@ -26,7 +28,7 @@ Future<String?> askPassphrase(
         builder: (ctx, setLocal) => AlertDialog(
           backgroundColor: OxideColors.surfaceElevated,
           shape: oxideDialogShape,
-          title: Text(title, style: OxideTypography.screenHeader),
+          title: Text(title.tr, style: OxideTypography.screenHeader),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -39,7 +41,9 @@ Future<String?> askPassphrase(
                   fontFamily: OxideTypography.ui,
                   fontSize: 14,
                 ),
-                decoration: dialogDeco('Passphrase (8 or more characters)'),
+                decoration: dialogDeco(
+                  confirm ? 'Passphrase (12 or more characters)' : 'Passphrase',
+                ),
               ),
               if (confirm) ...[
                 const SizedBox(height: 10),
@@ -69,7 +73,8 @@ Future<String?> askPassphrase(
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
-                    'Keep this passphrase safe. Without it the export cannot be opened, and Oxide cannot recover it.',
+                    'Keep this passphrase safe. Without it the export cannot be opened, and Oxide cannot recover it.'
+                        .tr,
                     style: OxideTypography.settingSubtitle,
                   ),
                 ),
@@ -79,15 +84,17 @@ Future<String?> askPassphrase(
             dialogCancelButton(ctx),
             dialogActionButton('Continue', () {
               final a = first.text;
-              if (a.length < VaultLimits.minPassphrase) {
+              final minLength = confirm
+                  ? VaultLimits.minExportPassphrase
+                  : VaultLimits.minPassphrase;
+              if (a.length < minLength) {
                 setLocal(
-                  () => error =
-                      'Use at least ${VaultLimits.minPassphrase} characters.',
+                  () => error = 'Use at least {0} characters.'.trf([minLength]),
                 );
                 return;
               }
               if (confirm && a != second.text) {
-                setLocal(() => error = 'The two passphrases do not match.');
+                setLocal(() => error = 'The two passphrases do not match.'.tr);
                 return;
               }
               Navigator.pop(ctx, a);
@@ -101,10 +108,12 @@ Future<String?> askPassphrase(
   return route;
 }
 
-/// Shared with the native side (VaultTransfer.MIN_PASSPHRASE).
+/// Native minimum (VaultTransfer.MIN_PASSPHRASE). New exports ask for
+/// more; imports still accept older files made with the old minimum.
 class VaultLimits {
   VaultLimits._();
   static const int minPassphrase = 8;
+  static const int minExportPassphrase = 12;
 }
 
 /// One transfer at a time. Set synchronously, before any await or picker, so a
@@ -182,6 +191,66 @@ Future<void> _exportVault(BuildContext context) async {
   );
 }
 
+/// Shows what an import will add and which saved logins it will
+/// overwrite, and only continues when the user confirms.
+Future<bool> _confirmImport(
+  BuildContext context,
+  List<({String site, String username, String password})> rows,
+) async {
+  final store = VaultStore.instance;
+  final unlockErr = await store.ensureUnlocked();
+  if (!context.mounted) return false;
+  if (unlockErr != null) {
+    OxideToast.show(context, 'Could not open the vault. Nothing was imported.');
+    return false;
+  }
+  String key(String site, String username) =>
+      '${site.trim().toLowerCase()}\n${username.trim().toLowerCase()}';
+  final existing = {for (final e in store.entries) key(e.site, e.username): e};
+  final overwrites = <String>[];
+  var added = 0;
+  for (final r in rows) {
+    if (existing.containsKey(key(r.site, r.username))) {
+      overwrites.add('${r.site} (${r.username})');
+    } else {
+      added++;
+    }
+  }
+  final sure = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: OxideColors.surfaceElevated,
+      title: Text('Import logins?'.tr, style: OxideTypography.screenHeader),
+      content: SingleChildScrollView(
+        child: Text(
+          [
+            'This adds {0} new login(s) and replaces {1} saved login(s).'.trf([
+              added,
+              overwrites.length,
+            ]),
+            if (overwrites.isNotEmpty) ...[
+              'These saved passwords will be replaced:'.tr,
+              ...overwrites,
+            ],
+          ].join('\n\n'),
+          style: OxideTypography.settingSubtitle,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: Text('Cancel'.tr),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text('Import'.tr),
+        ),
+      ],
+    ),
+  );
+  return sure == true;
+}
+
 /// Import an encrypted export. Same site and user name: the saved password is replaced.
 Future<void> importVault(BuildContext context) =>
     _runTransfer(context, _importVault);
@@ -227,6 +296,7 @@ Future<void> _importVault(BuildContext context) async {
     OxideToast.show(context, 'The file does not contain a valid login list.');
     return;
   }
+  if (!await _confirmImport(context, rows) || !context.mounted) return;
   final res = await VaultStore.instance.importRows(rows);
   if (!context.mounted) return;
   if (res.error != null) {
@@ -250,20 +320,23 @@ Future<void> _importCsvLogins(BuildContext context) async {
     context: context,
     builder: (ctx) => AlertDialog(
       backgroundColor: OxideColors.surfaceElevated,
-      title: Text('Import a plain CSV?', style: OxideTypography.screenHeader),
+      title: Text(
+        'Import a plain CSV?'.tr,
+        style: OxideTypography.screenHeader,
+      ),
       content: Text(
-        'A CSV file is not encrypted. Anyone who can open it can read every password in it. '
-        'Import only a file you exported yourself, and delete it afterwards.',
+        'A CSV file is not encrypted. Anyone who can open it can read every password in it. Import only a file you exported yourself, and delete it afterwards.'
+            .tr,
         style: OxideTypography.settingSubtitle,
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Cancel'),
+          child: Text('Cancel'.tr),
         ),
         TextButton(
           onPressed: () => Navigator.pop(ctx, true),
-          child: const Text('Choose file'),
+          child: Text('Choose file'.tr),
         ),
       ],
     ),
@@ -306,6 +379,9 @@ Future<void> _importCsvLogins(BuildContext context) async {
     );
     return;
   }
+  if (!await _confirmImport(context, parsed.rows) || !context.mounted) {
+    return;
+  }
   final res = await VaultStore.instance.importRows(parsed.rows);
   if (!context.mounted) return;
   if (res.error != null) {
@@ -319,19 +395,25 @@ Future<void> _importCsvLogins(BuildContext context) async {
     context: context,
     builder: (ctx) => AlertDialog(
       backgroundColor: OxideColors.surfaceElevated,
-      title: Text('Delete the CSV file', style: OxideTypography.screenHeader),
+      title: Text(
+        'Delete the CSV file'.tr,
+        style: OxideTypography.screenHeader,
+      ),
       content: Text(
-        'Imported ${res.added} new and updated ${res.updated} logins from ${parsed.formatLabel}'
-        '${parsed.skipped > 0 ? '. ${parsed.skipped} rows were not logins and were skipped' : ''}.\n\n'
-        'The CSV file still holds every password in plain text. Open Files, find it (often in Downloads), '
-        'and delete it now. Empty the Trash too if your phone has one.',
+        parsed.skipped > 0
+            ? 'Imported {0} new and updated {1} logins from {2}. {3} rows were not logins and were skipped.\n\nThe CSV file still holds every password in plain text. Open Files, find it (often in Downloads), and delete it now. Empty the Trash too if your phone has one.'
+                  .trf([
+                    res.added,
+                    res.updated,
+                    parsed.formatLabel.tr,
+                    parsed.skipped,
+                  ])
+            : 'Imported {0} new and updated {1} logins from {2}.\n\nThe CSV file still holds every password in plain text. Open Files, find it (often in Downloads), and delete it now. Empty the Trash too if your phone has one.'
+                  .trf([res.added, res.updated, parsed.formatLabel.tr]),
         style: OxideTypography.settingSubtitle,
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: const Text('OK'),
-        ),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text('OK'.tr)),
       ],
     ),
   );

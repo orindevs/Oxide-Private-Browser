@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../services/app_language.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -89,7 +92,7 @@ class _ProfilesScreenState extends ConsumerState<ProfilesScreen> {
             shape: oxideDialogShape,
             backgroundColor: OxideColors.surfaceElevated,
             title: Text(
-              title,
+              title.tr,
               style: OxideTypography.screenHeader.copyWith(fontSize: 18),
             ),
             content: Column(
@@ -114,7 +117,7 @@ class _ProfilesScreenState extends ConsumerState<ProfilesScreen> {
                 if (error != null) ...[
                   const SizedBox(height: 8),
                   Text(
-                    error!,
+                    error!.tr,
                     style: OxideTypography.settingSubtitle.copyWith(
                       color: OxideColors.statusBurn,
                     ),
@@ -184,14 +187,12 @@ class _ProfilesScreenState extends ConsumerState<ProfilesScreen> {
         shape: oxideDialogShape,
         backgroundColor: OxideColors.surfaceElevated,
         title: Text(
-          'Delete ${profile.name}?',
+          'Delete {0}?'.trf([profile.name]),
           style: OxideTypography.screenHeader.copyWith(fontSize: 18),
         ),
         content: Text(
-          'Its tabs, history, bookmarks, notes, reading list, speed '
-          'dials, downloads list, settings and website cookies and '
-          'logins on this device are erased. Downloaded files stay '
-          'on the device. This cannot be undone.',
+          'Its tabs, history, bookmarks, notes, reading list, speed dials, downloads list, settings and website cookies and logins on this device are erased. Downloaded files stay on the device. This cannot be undone.'
+              .tr,
           style: OxideTypography.settingSubtitle,
         ),
         actions: [
@@ -227,9 +228,14 @@ class _ProfilesScreenState extends ConsumerState<ProfilesScreen> {
     await Spaces.deleteForProfile(profile.id);
     // Keep the tab state's Space ownership in step with the store.
     await ref.read(browserProvider.notifier).refreshSpaces();
-    await PlatformService.instance.clearProfileData(profile.id);
+    final cleared = await PlatformService.instance.clearProfileData(profile.id);
     if (!mounted) return;
-    OxideToast.show(context, 'Profile ${profile.name} deleted.');
+    OxideToast.show(
+      context,
+      cleared['ok'] == true
+          ? 'Profile ${profile.name} deleted.'
+          : 'Profile ${profile.name} was removed, but its website data could not be erased. Restart Oxide and try deleting again if it reappears.',
+    );
     if (wasActive) {
       final active = await Profiles.active();
       if (mounted) widget.onSwitched?.call(active);
@@ -294,13 +300,13 @@ class _ProfilesScreenState extends ConsumerState<ProfilesScreen> {
             if (active)
               OxideIcon('check', size: 20, color: OxideColors.accentPrimary),
             IconButton(
-              tooltip: 'Rename profile',
+              tooltip: 'Rename profile'.tr,
               onPressed: () => _rename(profile),
               icon: OxideIcon('edit', size: 18, color: OxideColors.textMuted),
             ),
             if (!profile.isDefault)
               IconButton(
-                tooltip: 'Delete profile',
+                tooltip: 'Delete profile'.tr,
                 onPressed: () => _delete(profile),
                 icon: OxideIcon(
                   'trash',

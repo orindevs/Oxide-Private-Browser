@@ -1,6 +1,9 @@
 // Downloads manager: the settings that used to sit at the top of the Downloads page.
 // Opened from the ⚙️ button on the Downloads screen and from Settings > Downloads.
 import 'package:flutter/material.dart';
+
+import '../services/app_language.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../services/platform_service.dart';
@@ -24,9 +27,8 @@ class DownloadSettingsScreen extends ConsumerWidget {
           children: [
             ActionRow(
               title: 'Download Location',
-              subtitle: custom
-                  ? 'Custom folder (SAF)'
-                  : 'Downloads/Oxide (default)',
+              subtitle:
+                  custom ? 'Custom folder (SAF)' : 'Downloads/Oxide (default)',
               iconName: 'folder',
               onTap: () async {
                 final res = await PlatformService.instance.pickDestination(
@@ -77,8 +79,7 @@ class DownloadSettingsScreen extends ConsumerWidget {
             ToggleRow(
               iconName: 'shield_check',
               title: 'Check Downloads with VirusTotal',
-              subtitle:
-                  'Off by default. Finished downloads are held back '
+              subtitle: 'Off by default. Finished downloads are held back '
                   'and only the file fingerprint (SHA-256) is '
                   'sent to VirusTotal with your own API key — never the '
                   'file itself. Clean files save automatically, malicious '
@@ -103,7 +104,7 @@ class DownloadSettingsScreen extends ConsumerWidget {
                     backgroundColor: OxideColors.surfaceElevated,
                     shape: oxideDialogShape,
                     title: Text(
-                      'VirusTotal API key',
+                      'VirusTotal API key'.tr,
                       style: OxideTypography.screenHeader,
                     ),
                     content: Column(
@@ -111,10 +112,8 @@ class DownloadSettingsScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Only the SHA-256 fingerprint of each download '
-                          'is sent to VirusTotal, with this key — never '
-                          'the file itself. The key is stored on this '
-                          'phone only.',
+                          'Only the SHA-256 fingerprint of each download is sent to VirusTotal, with this key — never the file itself. The key is stored on this phone only.'
+                              .tr,
                           style: OxideTypography.settingSubtitle,
                         ),
                         const SizedBox(height: 12),

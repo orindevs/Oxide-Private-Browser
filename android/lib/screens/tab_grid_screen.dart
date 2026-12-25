@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../services/app_language.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 
@@ -300,7 +302,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                           size: 20,
                         ),
                         title: Text(
-                          'New Tab Group',
+                          'New Tab Group'.tr,
                           style: TextStyle(color: OxideColors.textPrimary),
                         ),
                         onTap: () {
@@ -319,7 +321,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                           size: 20,
                         ),
                         title: Text(
-                          'Select Tabs',
+                          'Select Tabs'.tr,
                           style: TextStyle(color: OxideColors.textPrimary),
                         ),
                         onTap: () {
@@ -334,7 +336,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                           color: OxideColors.textSecondary,
                         ),
                         title: Text(
-                          'New Private Tab',
+                          'New Private Tab'.tr,
                           style: TextStyle(color: OxideColors.textPrimary),
                         ),
                         onTap: () {
@@ -352,7 +354,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                           color: OxideColors.statusOnion,
                         ),
                         title: Text(
-                          'New Onion Tab',
+                          'New Onion Tab'.tr,
                           style: TextStyle(color: OxideColors.textPrimary),
                         ),
                         onTap: () {
@@ -370,7 +372,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                           size: 20,
                         ),
                         title: Text(
-                          'Bookmark all tabs',
+                          'Bookmark all tabs'.tr,
                           style: TextStyle(color: OxideColors.textPrimary),
                         ),
                         onTap: () {
@@ -391,10 +393,11 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                             if (!t.isBookmarked &&
                                 (url.startsWith('http://') ||
                                     url.startsWith('https://'))) {
-                              ref
+                              if (ref
                                   .read(browserProvider.notifier)
-                                  .toggleBookmark(t.id);
-                              count++;
+                                  .toggleBookmark(t.id)) {
+                                count++;
+                              }
                             }
                           }
                           OxideToast.show(
@@ -412,7 +415,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                           size: 20,
                         ),
                         title: Text(
-                          'Archived tabs',
+                          'Archived tabs'.tr,
                           style: TextStyle(color: OxideColors.textPrimary),
                         ),
                         onTap: () {
@@ -427,7 +430,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                           size: 20,
                         ),
                         title: Text(
-                          'Close duplicate tabs',
+                          'Close duplicate tabs'.tr,
                           style: TextStyle(color: OxideColors.textPrimary),
                         ),
                         onTap: () {
@@ -441,8 +444,8 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                           color: OxideColors.statusBurn,
                           size: 20,
                         ),
-                        title: const Text(
-                          'Close all tabs',
+                        title: Text(
+                          'Close all tabs'.tr,
                           style: TextStyle(color: OxideColors.statusBurn),
                         ),
                         onTap: () {
@@ -825,7 +828,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
               children: [
                 Semantics(
                   button: true,
-                  label: 'Archive all inactive tabs',
+                  label: 'Archive all inactive tabs'.tr,
                   child: GestureDetector(
                     key: const ValueKey('archive-all-inactive'),
                     onTap: () => _archiveTabs(inactive),
@@ -835,7 +838,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                         vertical: 8,
                       ),
                       child: Text(
-                        'Archive all',
+                        'Archive all'.tr,
                         style: TextStyle(
                           fontFamily: OxideTypography.ui,
                           fontSize: 13,
@@ -848,14 +851,14 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                 ),
                 Semantics(
                   button: true,
-                  label: 'Close all inactive tabs',
+                  label: 'Close all inactive tabs'.tr,
                   child: GestureDetector(
                     key: const ValueKey('close-all-inactive'),
                     onTap: () => _closeAllInactive(inactive),
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
                       child: Text(
-                        'Close all inactive',
+                        'Close all inactive'.tr,
                         style: TextStyle(
                           fontFamily: OxideTypography.ui,
                           fontSize: 13,
@@ -1014,7 +1017,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(color: OxideColors.borderSubtle),
         ),
-        title: Text('Split view', style: OxideTypography.screenHeader),
+        title: Text('Split view'.tr, style: OxideTypography.screenHeader),
         content: SizedBox(
           width: 520,
           child: Column(
@@ -1022,7 +1025,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Pick a tab for the second pane. Both pages stay live.',
+                'Pick a tab for the second pane. Both pages stay live.'.tr,
                 style: OxideTypography.settingSubtitle,
               ),
               const SizedBox(height: 8),
@@ -1073,7 +1076,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
           TextButton(
             onPressed: () => Navigator.pop(c),
             child: Text(
-              'Close',
+              'Close'.tr,
               style: TextStyle(color: OxideColors.textSecondary),
             ),
           ),
@@ -1122,21 +1125,21 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
               if (splitViewSupported(MediaQuery.sizeOf(context).width)) ...[
                 _headerButton(
                   icon: 'split_view',
-                  label: 'Split view',
+                  label: 'Split view'.tr,
                   onTap: () => _openSplitFromGrid(browser),
                 ),
                 const SizedBox(width: 8),
               ],
               _headerButton(
                 icon: 'search',
-                label: 'Search tabs',
+                label: 'Search tabs'.tr,
                 active: _searching,
                 onTap: _toggleSearch,
               ),
               const SizedBox(width: 8),
               _headerButton(
                 icon: 'more_vert',
-                label: 'Tab menu',
+                label: 'Tab menu'.tr,
                 onTap: _showTabMenu,
               ),
             ],
@@ -1217,7 +1220,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
       children: [
         _modePill(
           mode: TabKind.standard,
-          label: 'Standard',
+          label: 'Standard'.tr,
           count: std,
           active: mode == TabKind.standard,
           color: OxideColors.accentPrimary,
@@ -1225,7 +1228,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
         ),
         _modePill(
           mode: TabKind.privateTab,
-          label: 'Private',
+          label: 'Private'.tr,
           count: priv,
           active: mode == TabKind.privateTab,
           color: OxideColors.textPrimary,
@@ -1233,7 +1236,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
         ),
         _modePill(
           mode: TabKind.onion,
-          label: 'Tor',
+          label: 'Tor'.tr,
           count: tor,
           active: mode == TabKind.onion,
           color: OxideColors.statusOnion,
@@ -1282,7 +1285,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
             if (active) ...[
               const SizedBox(width: 6),
               Text(
-                label,
+                label.tr,
                 style: TextStyle(
                   fontFamily: OxideTypography.ui,
                   fontSize: 13,
@@ -1347,7 +1350,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                 decoration: InputDecoration(
                   isDense: true,
                   border: InputBorder.none,
-                  hintText: 'Search tabs',
+                  hintText: 'Search tabs'.tr,
                   hintStyle: TextStyle(
                     color: OxideColors.textSecondary,
                     fontSize: 14,
@@ -1521,7 +1524,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                   ),
                 ],
               ),
-              if (centreHover) _hoverBadge('Drop to Group'),
+              if (centreHover) _hoverBadge('Drop to Group'.tr),
               if (edgeHover) _edgeBar(_hoverZone == 'before'),
             ],
           ),
@@ -1536,7 +1539,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
           '${_selecting ? 'Select tab' : 'Open tab'}: ${tab.title.isEmpty ? tab.displayHost : tab.title}${isActive ? ', current tab' : ''}',
       customSemanticsActions: tab.kind == TabKind.standard && !_selecting
           ? <CustomSemanticsAction, VoidCallback>{
-              const CustomSemanticsAction(label: 'Move to group'): () =>
+              CustomSemanticsAction(label: 'Move to group'.tr): () =>
                   _showMoveSheet(tab),
             }
           : null,
@@ -1723,7 +1726,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                 ),
               ],
             ),
-            if (hovered) _hoverBadge('Add to Group'),
+            if (hovered) _hoverBadge('Add to Group'.tr),
           ],
         ),
       ),
@@ -1837,7 +1840,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                'New Tab',
+                'New Tab'.tr,
                 style: TextStyle(
                   fontFamily: OxideTypography.ui,
                   fontSize: 11,
@@ -1898,7 +1901,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
           const SizedBox(width: 3),
           Flexible(
             child: Text(
-              'Pinned',
+              'Pinned'.tr,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -1933,7 +1936,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
               ],
             ),
             child: Text(
-              label,
+              label.tr,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
@@ -2254,7 +2257,9 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
           final browser = sheetRef.watch(browserProvider);
           final group = _findGroup(browser.groups, g.id);
           if (group == null) return const SizedBox.shrink();
-          final members = browser.tabs
+          // Only this Space's members: a group may also hold tabs
+          // in another Space, and their titles must not surface here.
+          final members = browser.visibleStandardTabs
               .where((t) => t.groupId == group.id)
               .toList();
           return Container(
@@ -2310,7 +2315,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                       Semantics(
                         button: true,
                         selected: c == group.colorValue,
-                        label: 'Group colour ${_groupColourName(c)}',
+                        label: 'Group colour {0}'.trf([_groupColourName(c).tr]),
                         child: GestureDetector(
                           onTap: () => sheetRef
                               .read(browserProvider.notifier)
@@ -2336,7 +2341,8 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Groups are for standard tabs. Private and Tor tabs never join a group.',
+                  'Groups are for standard tabs. Private and Tor tabs never join a group.'
+                      .tr,
                   style: TextStyle(
                     fontFamily: OxideTypography.ui,
                     fontSize: 12,
@@ -2393,7 +2399,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                       ),
                     ),
                     child: Text(
-                      'Drag a tab here to take it out of the group',
+                      'Drag a tab here to take it out of the group'.tr,
                       style: TextStyle(
                         fontFamily: OxideTypography.ui,
                         fontSize: 12,
@@ -2405,8 +2411,12 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                 for (var i = 0; i < group.saved.length; i++)
                   _sheetRow(
                     icon: 'globe',
-                    label:
-                        'Reopen: ${group.saved[i].title.isEmpty ? (Uri.tryParse(group.saved[i].url)?.host ?? group.saved[i].url) : group.saved[i].title}',
+                    label: 'Reopen: {0}'.trf([
+                      group.saved[i].title.isEmpty
+                          ? (Uri.tryParse(group.saved[i].url)?.host ??
+                                group.saved[i].url)
+                          : group.saved[i].title,
+                    ]),
                     onTap: () {
                       close(() {
                         if (!mounted) return;
@@ -2420,7 +2430,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                 if (members.isNotEmpty)
                   _sheetRow(
                     icon: 'bookmark',
-                    label: 'Bookmark all tabs in group',
+                    label: 'Bookmark all tabs in group'.tr,
                     onTap: () {
                       close(() async {
                         if (!mounted) return;
@@ -2447,7 +2457,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                 if (members.isNotEmpty)
                   _sheetRow(
                     icon: 'close',
-                    label: 'Close all tabs in group',
+                    label: 'Close all tabs in group'.tr,
                     onTap: () {
                       close(() {
                         if (!mounted) return;
@@ -2485,7 +2495,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                   ),
                 _sheetRow(
                   icon: 'trash',
-                  label: 'Delete group',
+                  label: 'Delete group'.tr,
                   color: OxideColors.statusBurn,
                   onTap: () {
                     close(() {
@@ -2616,7 +2626,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                   if (isArchivableUrl(currentTab.first.url))
                     _sheetRow(
                       icon: 'archive',
-                      label: 'Archive tab',
+                      label: 'Archive tab'.tr,
                       onTap: () {
                         Navigator.pop(sheetContext);
                         _archiveTabs([currentTab.first]);
@@ -2626,7 +2636,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
                       child: Text(
-                        'Move to Space',
+                        'Move to Space'.tr,
                         style: OxideTypography.screenHeader,
                       ),
                     ),
@@ -2680,7 +2690,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
                     child: Text(
-                      'Move to group',
+                      'Move to group'.tr,
                       style: OxideTypography.screenHeader,
                     ),
                   ),
@@ -2732,7 +2742,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                   if (browser.groups.length < kMaxTabGroups)
                     _sheetRow(
                       icon: 'plus',
-                      label: 'New group',
+                      label: 'New group'.tr,
                       onTap: () {
                         Navigator.pop(sheetContext);
                         _editGroup(null, moveTabId: tab.id);
@@ -2741,7 +2751,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
                   if (inGroup != null)
                     _sheetRow(
                       icon: 'close',
-                      label: 'Remove from group',
+                      label: 'Remove from group'.tr,
                       onTap: () {
                         Navigator.pop(sheetContext);
                         ref
@@ -2767,7 +2777,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
     final tint = color ?? OxideColors.textSecondary;
     return Semantics(
       button: true,
-      label: label,
+      label: label.tr,
       child: InkWell(
         onTap: onTap,
         child: Padding(
@@ -2778,7 +2788,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
               const SizedBox(width: 14),
               Expanded(
                 child: Text(
-                  label,
+                  label.tr,
                   style: TextStyle(
                     fontFamily: OxideTypography.ui,
                     fontSize: 15,
@@ -2871,7 +2881,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
   }
 
   void _showUndo(String message, VoidCallback onUndo) {
-    OxideToast.show(context, message, actionLabel: 'Undo', onAction: onUndo);
+    OxideToast.show(context, message, actionLabel: 'Undo'.tr, onAction: onUndo);
   }
 
   /// Shows the live preview over [placeholder] when one has been captured.
@@ -3084,7 +3094,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
           '${_selecting ? 'Select tab' : 'Open tab'}: ${tab.title.isEmpty ? tab.displayHost : tab.title}${isActive ? ', current tab' : ''}',
       customSemanticsActions: tab.kind == TabKind.standard && !_selecting
           ? <CustomSemanticsAction, VoidCallback>{
-              const CustomSemanticsAction(label: 'Move to group'): () =>
+              CustomSemanticsAction(label: 'Move to group'.tr): () =>
                   _showMoveSheet(tab),
             }
           : null,
@@ -3155,7 +3165,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
             _dockIcon(
-              label: 'Home',
+              label: 'Home'.tr,
               iconName: 'home',
               onTap: () {
                 goHomeActiveTab(ref);
@@ -3163,7 +3173,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
               },
             ),
             _dockIcon(
-              label: 'Search tabs',
+              label: 'Search tabs'.tr,
               iconName: 'search',
               onTap: () {
                 if (!_searching) _toggleSearch();
@@ -3230,7 +3240,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
             KeyedSubtree(
               key: _fireKey,
               child: _dockIcon(
-                label: 'Burn',
+                label: 'Burn'.tr,
                 iconWidget: OxideIcon('burn_flame', size: 21),
                 onTap: () => EmberWipe.playFromKey(_fireKey, () {
                   widget.onClose();
@@ -3370,8 +3380,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
           !t.isOnion &&
           !t.isBookmarked &&
           t.url.startsWith('http')) {
-        notifier.toggleBookmark(t.id);
-        count++;
+        if (notifier.toggleBookmark(t.id)) count++;
       }
     }
     _endSelection();
@@ -3425,13 +3434,13 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
               TextButton(
                 onPressed: _endSelection,
                 child: Text(
-                  'Cancel',
+                  'Cancel'.tr,
                   style: _barText(OxideColors.textSecondary),
                 ),
               ),
               TextButton(
                 onPressed: _toggleSelectAll,
-                child: Text('All', style: _barText(OxideColors.textPrimary)),
+                child: Text('All'.tr, style: _barText(OxideColors.textPrimary)),
               ),
               const Spacer(),
               TextButton(
@@ -3446,7 +3455,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
               TextButton(
                 onPressed: n == 0 ? null : _bookmarkSelected,
                 child: Text(
-                  'Save',
+                  'Save'.tr,
                   style: _barText(
                     n == 0 ? OxideColors.textMuted : OxideColors.textPrimary,
                   ),
@@ -3455,7 +3464,7 @@ class _TabGridScreenState extends ConsumerState<TabGridScreen> {
               if (ref.watch(browserProvider).tabSwitcherMode ==
                   TabKind.standard)
                 IconButton(
-                  tooltip: 'Archive selected tabs',
+                  tooltip: 'Archive selected tabs'.tr,
                   onPressed: n == 0
                       ? null
                       : () {
@@ -3571,7 +3580,7 @@ class _GroupEditorState extends State<_GroupEditor> {
         side: BorderSide(color: OxideColors.borderSubtle),
       ),
       title: Text(
-        widget.initialName.isEmpty ? 'New group' : 'Edit group',
+        widget.initialName.isEmpty ? 'New group'.tr : 'Edit group'.tr,
         style: OxideTypography.screenHeader,
       ),
       content: Column(
@@ -3587,7 +3596,7 @@ class _GroupEditorState extends State<_GroupEditor> {
               fontFamily: OxideTypography.ui,
             ),
             decoration: InputDecoration(
-              hintText: 'Group name',
+              hintText: 'Group name'.tr,
               counterText: '',
               hintStyle: TextStyle(color: OxideColors.textSecondary),
             ),
@@ -3623,14 +3632,14 @@ class _GroupEditorState extends State<_GroupEditor> {
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: Text(
-            'Cancel',
+            'Cancel'.tr,
             style: TextStyle(color: OxideColors.textSecondary),
           ),
         ),
         TextButton(
           onPressed: _save,
           child: Text(
-            'Save',
+            'Save'.tr,
             style: TextStyle(
               color: OxideColors.accentPrimary,
               fontWeight: FontWeight.w600,

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../services/app_language.dart';
+
 import '../state/burn_scope.dart';
 import '../models/tab_model.dart';
 import 'downloads_screen.dart';
@@ -59,6 +61,9 @@ class HomeScreen extends ConsumerStatefulWidget {
   final ValueChanged<String> onOpenUrl;
   final ValueChanged<String> onSearch;
 
+  /// Now Playing thumbnail tap: select the exact playing tab.
+  final ValueChanged<String>? onOpenMediaTab;
+
   const HomeScreen({
     super.key,
     required this.onOpenSettings,
@@ -66,6 +71,7 @@ class HomeScreen extends ConsumerStatefulWidget {
     required this.onBurn,
     required this.onOpenUrl,
     required this.onSearch,
+    this.onOpenMediaTab,
   });
 
   @override
@@ -119,7 +125,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     HomeCustomization.state.addListener(_onHomePrefsChanged);
     _loadHomeWidgets();
     _mediaTimer = Timer.periodic(
-      const Duration(seconds: 2),
+      const Duration(seconds: 1),
       (_) => _refreshMedia(),
     );
     _focusTimer = Timer.periodic(const Duration(seconds: 30), (_) async {
@@ -142,12 +148,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.dispose();
   }
 
+  /// Weather fetches directly, outside Tor. In a Tor/private session
+  /// only the saved copy is shown; nothing is fetched.
+  bool get _weatherFetchBlocked =>
+      ref.read(torProvider).phase != TorPhase.off ||
+      (ref.read(browserProvider).activeTab?.isPrivate ?? false);
+
   Future<void> _loadHomeWidgets() async {
-    final weather = await HomeWeather.load(
-      onFresh: (fresh) {
-        if (mounted) setState(() => _weather = fresh);
-      },
-    );
+    final weather = _weatherFetchBlocked
+        ? await HomeWeather.cached()
+        : await HomeWeather.load(
+            onFresh: (fresh) {
+              if (mounted) setState(() => _weather = fresh);
+            },
+          );
     final focus = await HomeFocus.load();
     final profile = await Profiles.active();
     if (!mounted) return;
@@ -167,6 +181,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         media.artist != _media.artist ||
         media.host != _media.host ||
         media.playing != _media.playing ||
+        media.tabId != _media.tabId ||
         media.positionMs != _media.positionMs ||
         media.durationMs != _media.durationMs ||
         !identical(media.artwork, _media.artwork)) {
@@ -201,6 +216,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           },
           onMediaNext: () => _mediaControl('next'),
           onMediaPrevious: () => _mediaControl('previous'),
+          onOpenMediaTab: widget.onOpenMediaTab,
           onOpen: (url) {
             Navigator.of(queueContext).pop();
             widget.onOpenUrl(url);
@@ -214,8 +230,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// shown so same-named cities are not confused), or Save for the first
   /// match. No location is read and nothing is sent until the user types
   /// and searches; turning off deletes the saved city and cache.
+  /// Weather errors arrive as English sentences (one carries the typed
+  /// city); translate at display, keeping the city untranslated.
+  String? _weatherErrorText(String? error) {
+    if (error == null) return null;
+    const prefix = 'Could not find “';
+    const suffix = '”. Check the spelling.';
+    if (error.startsWith(prefix) && error.endsWith(suffix)) {
+      return 'Could not find “{0}”. Check the spelling.'.trf([
+        error.substring(prefix.length, error.length - suffix.length),
+      ]);
+    }
+    return error.tr;
+  }
+
+  /// Translated form of [CommandPalette.scopeNotice] (same condition).
+  String? _scopeNotice(OmniboxScope scope, CommandTabKind kind) {
+    if (CommandPalette.scopeNotice(scope, kind) == null) return null;
+    return scope == OmniboxScope.history
+        ? 'History is not shown in {0} tabs.'.trf([kind.label.tr])
+        : 'Bookmarks are not shown in {0} tabs.'.trf([kind.label.tr]);
+  }
+
   void _showWeatherDialog() {
     HapticFeedback.selectionClick();
+    if (_weatherFetchBlocked) {
+      OxideToast.show(
+        context,
+        'Weather is not fetched in private or Tor sessions.'.tr,
+      );
+      return;
+    }
     final controller = TextEditingController(text: _weather?.city ?? '');
     var busy = false;
     var searching = false;
@@ -269,7 +314,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 searched = true;
                 matches = found ?? const [];
                 error = found == null
-                    ? 'Weather service did not answer. Try again.'
+                    ? 'Weather service did not answer. Try again.'.tr
                     : null;
               });
             });
@@ -289,7 +334,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               horizontal: 20,
               vertical: 24,
             ),
-            title: const Text('Home weather'),
+            title: Text('Home weather'.tr),
             content: SizedBox(
               width: double.maxFinite,
               child: ConstrainedBox(
@@ -299,10 +344,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (keyboard == 0) ...[
-                      const Text(
-                        'Optional and off by default. Type a city and Oxide '
-                        'fetches its weather from Open-Meteo. No location is '
-                        'read and nothing is sent until you search for a city.',
+                      Text(
+                        ('Optional and off by default. Type a city and Oxide '
+                                'fetches its weather from Open-Meteo. No location is '
+                                'read and nothing is sent until you search for a city.')
+                            .tr,
                       ),
                       const SizedBox(height: 14),
                     ],
@@ -314,8 +360,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       onSubmitted: (_) =>
                           save(() => HomeWeather.enable(controller.text)),
                       decoration: InputDecoration(
-                        hintText: 'City name',
-                        errorText: error,
+                        hintText: 'City name'.tr,
+                        errorText: _weatherErrorText(error),
                         suffixIcon: searching
                             ? const Padding(
                                 padding: EdgeInsets.all(12),
@@ -356,7 +402,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         controller.text.trim().length >= 2 &&
                         error == null) ...[
                       const SizedBox(height: 10),
-                      const Text('No matching city. Check the spelling.'),
+                      Text('No matching city. Check the spelling.'.tr),
                     ],
                   ],
                 ),
@@ -373,17 +419,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           setState(() => _weather = null);
                           if (ctx.mounted) Navigator.of(ctx).pop();
                         },
-                  child: const Text('Turn off'),
+                  child: Text('Turn off'.tr),
                 ),
               TextButton(
                 onPressed: busy ? null : () => Navigator.of(ctx).pop(),
-                child: const Text('Cancel'),
+                child: Text('Cancel'.tr),
               ),
               FilledButton(
                 onPressed: busy
                     ? null
                     : () => save(() => HomeWeather.enable(controller.text)),
-                child: Text(busy ? 'Saving…' : 'Save city'),
+                child: Text(busy ? 'Saving…'.tr : 'Save city'.tr),
               ),
             ],
           );
@@ -406,12 +452,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const ListTile(
+              ListTile(
                 title: Text(
-                  'Daily focus goal',
+                  'Daily focus goal'.tr,
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
-                subtitle: Text('Stored only on this device.'),
+                subtitle: Text('Stored only on this device.'.tr),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -420,7 +466,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   children: [
                     for (final m in [60, 120, 180, 240, 300])
                       ChoiceChip(
-                        label: Text(m < 60 ? '${m}m' : '${m ~/ 60}h'),
+                        label: Text(
+                          m < 60 ? '{0}m'.trf([m]) : '{0}h'.trf([m ~/ 60]),
+                        ),
                         selected: _focus.goalMinutes == m,
                         onSelected: (_) async {
                           final f = await HomeFocus.setGoalMinutes(m);
@@ -538,7 +586,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
-                      label,
+                      label.tr,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -614,9 +662,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Widget _pasteButton({required Color color}) => Tooltip(
-    message: 'Paste and go',
+    message: 'Paste and go'.tr,
     child: _bottomIconButton(
-      label: 'Paste and go',
+      label: 'Paste and go'.tr,
       onTap: _pasteAndGo,
       child: OxideIcon('clipboard', size: 19, color: color),
     ),
@@ -653,9 +701,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           final n = ref.read(settingsProvider.notifier);
           Widget t(String label, bool v, ValueChanged<bool> f) =>
               SwitchListTile(
-                title: Text(label),
+                title: Text(label.tr),
                 value: v,
                 dense: true,
+                activeTrackColor: OxideColors.accentPrimary,
+                activeThumbColor: OxideColors.white,
+                inactiveTrackColor: OxideColors.borderDashed,
+                inactiveThumbColor: OxideColors.textSecondary,
                 onChanged: f,
               );
           return OxideGlassSheet(
@@ -671,14 +723,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const ListTile(
+                      ListTile(
                         title: Text(
-                          'Customize Home',
+                          'Customize Home'.tr,
                           style: TextStyle(fontWeight: FontWeight.w700),
                         ),
                         subtitle: Text(
-                          'Widgets, shortcuts and wallpaper. '
-                          'Saved on this phone only.',
+                          ('Widgets, shortcuts and wallpaper. '
+                                  'Saved on this phone only.')
+                              .tr,
                         ),
                       ),
                       ValueListenableBuilder(
@@ -714,6 +767,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               c.showFocus,
                               (v) => HomeCustomization.setShowFocus(v),
                             ),
+                            SwitchListTile(
+                              title: Text('Drag to rearrange'.tr),
+                              subtitle: Text(
+                                'Shows drag handles on Home sections'.tr,
+                              ),
+                              value: c.dragRearrange,
+                              dense: true,
+                              activeTrackColor: OxideColors.accentPrimary,
+                              activeThumbColor: OxideColors.white,
+                              inactiveTrackColor: OxideColors.borderDashed,
+                              inactiveThumbColor: OxideColors.textSecondary,
+                              onChanged: (v) =>
+                                  HomeCustomization.setDragRearrange(v),
+                            ),
                           ],
                         ),
                       ),
@@ -729,14 +796,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                       t('Top Sites', st.showTopSites, n.setShowTopSites),
                       t('Jump back in', st.showJumpBackIn, n.setShowJumpBackIn),
-                      const ListTile(
+                      ListTile(
                         title: Text(
-                          'Wallpaper',
+                          'Wallpaper'.tr,
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                         subtitle: Text(
-                          'Built-in HD scenes, or your own photo. '
-                          'Private and Tor Home stay flat.',
+                          ('Built-in HD scenes, or your own photo. '
+                                  'Private and Tor Home stay flat.')
+                              .tr,
                         ),
                       ),
                       const Padding(
@@ -775,7 +843,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'JUMP BACK IN',
+          'JUMP BACK IN'.tr,
           style: TextStyle(
             fontFamily: OxideTypography.ui,
             fontSize: 11,
@@ -827,7 +895,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
-      barrierLabel: 'Close the menu',
+      barrierLabel: 'Close the menu'.tr,
       barrierColor: Colors.transparent,
       transitionDuration: Duration.zero,
       pageBuilder: (context, _, __) => OverflowMenuSheet(
@@ -989,7 +1057,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       size: 20,
                     ),
                     title: Text(
-                      'Edit URL',
+                      'Edit URL'.tr,
                       style: TextStyle(color: OxideColors.textPrimary),
                     ),
                     onTap: () {
@@ -1004,7 +1072,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       size: 20,
                     ),
                     title: Text(
-                      dial.pinned ? 'Unpin' : 'Pin',
+                      dial.pinned ? 'Unpin'.tr : 'Pin'.tr,
                       style: TextStyle(color: OxideColors.textPrimary),
                     ),
                     onTap: () {
@@ -1022,7 +1090,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       size: 20,
                     ),
                     title: Text(
-                      'Open in Private Tab',
+                      'Open in Private Tab'.tr,
                       style: TextStyle(color: OxideColors.textPrimary),
                     ),
                     onTap: () {
@@ -1031,7 +1099,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       if (url == null) {
                         OxideToast.show(
                           this.context,
-                          'This shortcut address is not valid. Edit it first.',
+                          'This shortcut address is not valid. Edit it first.'
+                              .tr,
                         );
                         return;
                       }
@@ -1047,7 +1116,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       color: OxideColors.statusOnion,
                     ),
                     title: Text(
-                      'Open in Onion Tab',
+                      'Open in Onion Tab'.tr,
                       style: TextStyle(color: OxideColors.textPrimary),
                     ),
                     onTap: () {
@@ -1056,7 +1125,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       if (url == null) {
                         OxideToast.show(
                           this.context,
-                          'This shortcut address is not valid. Edit it first.',
+                          'This shortcut address is not valid. Edit it first.'
+                              .tr,
                         );
                         return;
                       }
@@ -1071,8 +1141,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       color: OxideColors.statusBurn,
                       size: 20,
                     ),
-                    title: const Text(
-                      'Remove',
+                    title: Text(
+                      'Remove'.tr,
                       style: TextStyle(color: OxideColors.statusBurn),
                     ),
                     onTap: () {
@@ -1104,7 +1174,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             borderRadius: BorderRadius.circular(16),
             side: BorderSide(color: OxideColors.borderSubtle),
           ),
-          title: Text('Edit shortcut', style: OxideTypography.screenHeader),
+          title: Text('Edit shortcut'.tr, style: OxideTypography.screenHeader),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1117,7 +1187,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             TextButton(
               onPressed: () => Navigator.pop(context),
               child: Text(
-                'Cancel',
+                'Cancel'.tr,
                 style: TextStyle(color: OxideColors.textSecondary),
               ),
             ),
@@ -1128,7 +1198,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 if (t.isEmpty || u == null) {
                   OxideToast.show(
                     context,
-                    'Enter a title and a valid web address.',
+                    'Enter a title and a valid web address.'.tr,
                   );
                   return;
                 }
@@ -1144,7 +1214,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 Navigator.pop(context);
               },
               child: Text(
-                'Save',
+                'Save'.tr,
                 style: TextStyle(
                   color: OxideColors.accentPrimary,
                   fontWeight: FontWeight.w600,
@@ -1170,7 +1240,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             borderRadius: BorderRadius.circular(16),
             side: BorderSide(color: OxideColors.borderSubtle),
           ),
-          title: Text('Add shortcut', style: OxideTypography.screenHeader),
+          title: Text('Add shortcut'.tr, style: OxideTypography.screenHeader),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1183,7 +1253,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             TextButton(
               onPressed: () => Navigator.pop(context),
               child: Text(
-                'Cancel',
+                'Cancel'.tr,
                 style: TextStyle(color: OxideColors.textSecondary),
               ),
             ),
@@ -1194,7 +1264,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 if (t.isEmpty || u == null) {
                   OxideToast.show(
                     context,
-                    'Enter a title and a valid web address.',
+                    'Enter a title and a valid web address.'.tr,
                   );
                   return;
                 }
@@ -1213,7 +1283,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 Navigator.pop(context);
               },
               child: Text(
-                'Add',
+                'Add'.tr,
                 style: TextStyle(
                   color: OxideColors.accentPrimary,
                   fontWeight: FontWeight.w600,
@@ -1235,7 +1305,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         fontFamily: OxideTypography.ui,
       ),
       decoration: InputDecoration(
-        hintText: hint,
+        hintText: hint.tr,
         hintStyle: TextStyle(color: OxideColors.textSecondary),
         filled: true,
         fillColor: OxideColors.surfaceCard,
@@ -1347,6 +1417,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         showNowPlaying:
                             HomeCustomization.state.value.showNowPlaying,
                         showFocus: HomeCustomization.state.value.showFocus,
+                        dragRearrange:
+                            HomeCustomization.state.value.dragRearrange,
                         onCustomize: _showCustomize,
                         onSearchTap: _openSearchPrompt,
                         onShortcutTap: (s) => _openSpeedDial(
@@ -1364,6 +1436,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         onMediaPrevious: () => _mediaControl('previous'),
                         onMediaSeek: _mediaSeek,
                         onMediaQueue: _openMediaQueue,
+                        onMediaOpen: widget.onOpenMediaTab,
                         onFocusTap: () async {
                           HapticFeedback.selectionClick();
                           final f = await HomeFocus.toggle();
@@ -1434,7 +1507,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       children: [
                         const OnionEmblem(),
                         const SizedBox(height: 10),
-                        Text('Oxide Tor', style: OxideTypography.brandTitle),
+                        Text('Oxide Tor'.tr, style: OxideTypography.brandTitle),
                         const SizedBox(height: 10),
                         TorStatusCapsule(status: tor),
                         // A bridge/circuit change that is not live yet is
@@ -1469,7 +1542,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             size: 16,
                             color: OxideColors.textSecondary,
                           ),
-                          label: const Text('New Identity'),
+                          label: Text('New Identity'.tr),
                         ),
                         const SizedBox(height: 20),
                         TorSpeedDial(onOpen: widget.onOpenUrl),
@@ -1496,8 +1569,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Security level',
+            Text(
+              'Security level'.tr,
               style: TextStyle(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
@@ -1530,18 +1603,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('New Tor Identity?'),
-        content: const Text(
-          'Close all onion tabs, wipe their saved data and start fresh.',
+        title: Text('New Tor Identity?'.tr),
+        content: Text(
+          'Close all onion tabs, wipe their saved data and start fresh.'.tr,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'.tr),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('New Identity'),
+            child: Text('New Identity'.tr),
           ),
         ],
       ),
@@ -1552,8 +1625,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     OxideToast.show(
       context,
       burned
-          ? 'New Tor identity ready.'
-          : 'New identity did not finish. Some Tor data may not be wiped.',
+          ? 'New Tor identity ready.'.tr
+          : 'New identity did not finish. Some Tor data may not be wiped.'.tr,
     );
   }
   // ---------------------------------------------------------------------------------------------
@@ -1623,7 +1696,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
         const SizedBox(height: 16),
         Text(
-          'Oxide Private',
+          'Oxide Private'.tr,
           style: OxideTypography.brandTitle.copyWith(
             color: OxideColors.privateInk,
           ),
@@ -1637,7 +1710,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             border: Border.all(color: OxideColors.privateChipBorder, width: 1),
           ),
           child: Text(
-            'Private Browsing · Nothing saved',
+            'Private Browsing · Nothing saved'.tr,
             style: _privateText(12, FontWeight.w500, OxideColors.privateMuted),
           ),
         ),
@@ -1656,7 +1729,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Private browsing',
+                  'Private browsing'.tr,
                   style: _privateText(
                     15,
                     FontWeight.w600,
@@ -1676,7 +1749,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Your browsing history is not saved',
+                      'Your browsing history is not saved'.tr,
                       style: _privateText(
                         16,
                         FontWeight.w600,
@@ -1685,7 +1758,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Cookies, cache, and search history are wiped the moment you close private tabs.',
+                      'Cookies, cache, and search history are wiped the moment you close private tabs.'
+                          .tr,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: _privateText(
@@ -1716,7 +1790,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Isolated storage sandbox · Separate from standard tabs',
+                  'Isolated storage sandbox · Separate from standard tabs'.tr,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: _privateText(
@@ -1757,14 +1831,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           _buildPrivateLockRow(settings),
           const SizedBox(height: 12),
           Text(
-            'Sites and your network can still see your IP. Use a Tor tab to hide it.',
+            'Sites and your network can still see your IP. Use a Tor tab to hide it.'
+                .tr,
             style: _privateText(12.5, FontWeight.w500, OxideColors.privateInk),
           ),
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton(
               onPressed: () => _switchMode(TabKind.onion),
-              child: const Text('Open Tor tab'),
+              child: Text('Open Tor tab'.tr),
             ),
           ),
         ],
@@ -1792,7 +1867,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
           const SizedBox(width: 6),
           Text(
-            'Active',
+            'Active'.tr,
             style: _privateText(12, FontWeight.w600, OxideColors.privateInk),
           ),
         ],
@@ -1827,7 +1902,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               const SizedBox(width: 6),
               Text(
-                'Burn Private',
+                'Burn Private'.tr,
                 style: _privateText(
                   13,
                   FontWeight.w600,
@@ -1892,7 +1967,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          label,
+          label.tr,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: _privateText(
@@ -1933,7 +2008,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Biometric Tab Lock',
+                  'Biometric Tab Lock'.tr,
                   style: _privateText(
                     14,
                     FontWeight.w600,
@@ -2033,7 +2108,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 14),
           child: Text(
-            'SPEED DIAL (PRIVATE)',
+            'SPEED DIAL (PRIVATE)'.tr,
             style: _privateText(
               11,
               FontWeight.w600,
@@ -2076,21 +2151,56 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<void> _editPrivateDial(PrivateDialEntry d) async {
     final action = await showModalBottomSheet<String>(
       context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(title: Text(d.title)),
-            ListTile(
-              leading: OxideIcon(
-                'trash',
-                size: 20,
-                color: OxideColors.statusBurn,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(12),
+        child: OxideGlassSheet(
+          margin: EdgeInsets.zero,
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 36,
+                    height: 4,
+                    margin: const EdgeInsets.only(top: 6, bottom: 10),
+                    decoration: BoxDecoration(
+                      color: OxideColors.borderSubtle,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  ListTile(
+                    title: Text(
+                      d.title,
+                      style: TextStyle(color: OxideColors.textPrimary),
+                    ),
+                    subtitle: Text(
+                      d.url,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: OxideColors.textSecondary),
+                    ),
+                  ),
+                  ListTile(
+                    leading: OxideIcon(
+                      'trash',
+                      size: 20,
+                      color: OxideColors.statusBurn,
+                    ),
+                    title: Text(
+                      'Remove'.tr,
+                      style: TextStyle(color: OxideColors.textPrimary),
+                    ),
+                    onTap: () => Navigator.pop(ctx, 'remove'),
+                  ),
+                  const SizedBox(height: 6),
+                ],
               ),
-              title: const Text('Remove'),
-              onTap: () => Navigator.pop(ctx, 'remove'),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -2102,34 +2212,61 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
+  InputDecoration _privateDialDeco(String hint) => InputDecoration(
+    hintText: hint.tr,
+    hintStyle: TextStyle(color: OxideColors.textSecondary),
+    filled: true,
+    fillColor: OxideColors.surfaceCard.withValues(alpha: 0.55),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(10),
+      borderSide: BorderSide(color: OxideColors.borderSubtle),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(10),
+      borderSide: BorderSide(color: OxideColors.accentPrimary),
+    ),
+  );
+
   Future<void> _addPrivateDial() async {
     final title = TextEditingController();
     final url = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Add private shortcut'),
+        title: Text('Add private shortcut'.tr),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Text(
+              'This shortcut is saved on this phone and stays until you remove it or burn private tabs.'
+                  .tr,
+            ),
+            const SizedBox(height: 12),
             TextField(
               controller: title,
-              decoration: const InputDecoration(labelText: 'Title'),
+              style: TextStyle(color: OxideColors.textPrimary),
+              decoration: _privateDialDeco('Title'),
             ),
+            const SizedBox(height: 10),
             TextField(
               controller: url,
-              decoration: const InputDecoration(labelText: 'URL'),
+              keyboardType: TextInputType.url,
+              autocorrect: false,
+              enableSuggestions: false,
+              style: TextStyle(color: OxideColors.textPrimary),
+              decoration: _privateDialDeco('URL'),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'.tr),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Add'),
+            child: Text('Add'.tr),
           ),
         ],
       ),
@@ -2137,7 +2274,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (ok != true) return;
     final u = _normalizeSpeedDialUrl(url.text);
     if (u == null || title.text.trim().isEmpty) {
-      if (mounted) OxideToast.show(context, 'Enter a title and valid URL.');
+      if (mounted) OxideToast.show(context, 'Enter a title and valid URL.'.tr);
       return;
     }
     setState(
@@ -2166,7 +2303,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               _openSearchPrompt();
             },
             child: Text(
-              'Search privately…',
+              'Search privately…'.tr,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: _privateText(
@@ -2197,7 +2334,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         KeyedSubtree(
           key: _fireKey,
           child: _bottomIconButton(
-            label: 'Burn',
+            label: 'Burn'.tr,
             onTap: () => EmberWipe.playFromKey(_fireKey, widget.onBurn),
             child: const OxideIcon(
               'burn_flame',
@@ -2209,7 +2346,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         KeyedSubtree(
           key: _moreKey,
           child: _bottomIconButton(
-            label: 'Menu',
+            label: 'Menu'.tr,
             onTap: _showOverflowMenu,
             child: const OxideIcon(
               'more_vert',
@@ -2272,19 +2409,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Burn private tabs?'),
+        title: Text('Burn private tabs?'.tr),
         content: Text(
-          'This closes $count ${count == 1 ? 'private tab' : 'private tabs'} and wipes their private storage. It cannot be undone.',
+          count == 1
+              ? 'This closes {0} private tab and wipes their private storage. It cannot be undone.'
+                    .trf([count])
+              : 'This closes {0} private tabs and wipes their private storage. It cannot be undone.'
+                    .trf([count]),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'.tr),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(
-              'Burn',
+            child: Text(
+              'Burn'.tr,
               style: TextStyle(color: OxideColors.statusBurn),
             ),
           ),
@@ -2322,7 +2463,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Privacy Shield',
+                    'Privacy Shield'.tr,
                     style: TextStyle(
                       fontFamily: OxideTypography.ui,
                       fontSize: 15,
@@ -2350,7 +2491,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                       SizedBox(width: 6),
                       Text(
-                        'Active • Full Protection',
+                        'Active • Full Protection'.tr,
                         style: TextStyle(
                           fontFamily: OxideTypography.ui,
                           fontSize: 10,
@@ -2454,7 +2595,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            label,
+            label.tr,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: OxideTypography.ui,
@@ -2501,7 +2642,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.only(left: 4, bottom: 14),
-              child: Text('TOP SITES', style: OxideTypography.sectionHeader),
+              child: Text('TOP SITES'.tr, style: OxideTypography.sectionHeader),
             ),
             LayoutBuilder(
               builder: (context, constraints) {
@@ -2641,7 +2782,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             KeyedSubtree(
               key: _fireKey,
               child: _bottomIconButton(
-                label: 'Burn',
+                label: 'Burn'.tr,
                 onTap: () => EmberWipe.playFromKey(_fireKey, widget.onBurn),
                 child: onion
                     ? const OxideIcon(
@@ -2655,7 +2796,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             KeyedSubtree(
               key: _moreKey,
               child: _bottomIconButton(
-                label: 'Menu',
+                label: 'Menu'.tr,
                 onTap: _showOverflowMenu,
                 child: OxideIcon(
                   'more_vert',
@@ -2763,20 +2904,41 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     final scoped = CommandPalette.parse(text.trim());
                     if (scoped != null) {
                       notice =
-                          CommandPalette.scopeNotice(scoped.scope, host.kind) ??
+                          _scopeNotice(scoped.scope, host.kind) ??
                           ((scoped.scope == OmniboxScope.bookmarks ||
                                       scoped.scope == OmniboxScope.history) &&
                                   (localHistory == null ||
                                       localBookmarks == null)
-                              ? 'Loading…'
+                              ? 'Loading…'.tr
                               : scoped.isBare
-                              ? 'No ${scoped.scope.label.toLowerCase()} yet.'
-                              : 'No ${scoped.scope.label.toLowerCase()} '
-                                    'match “${scoped.query}”.');
+                              ? switch (scoped.scope) {
+                                  OmniboxScope.tabs => 'No tabs yet.'.tr,
+                                  OmniboxScope.bookmarks =>
+                                    'No bookmarks yet.'.tr,
+                                  OmniboxScope.history => 'No history yet.'.tr,
+                                  OmniboxScope.settings =>
+                                    'No settings yet.'.tr,
+                                }
+                              : switch (scoped.scope) {
+                                  OmniboxScope.tabs =>
+                                    'No tabs match “{0}”.'.trf([scoped.query]),
+                                  OmniboxScope.bookmarks =>
+                                    'No bookmarks match “{0}”.'.trf([
+                                      scoped.query,
+                                    ]),
+                                  OmniboxScope.history =>
+                                    'No history match “{0}”.'.trf([
+                                      scoped.query,
+                                    ]),
+                                  OmniboxScope.settings =>
+                                    'No settings match “{0}”.'.trf([
+                                      scoped.query,
+                                    ]),
+                                });
                     } else {
-                      notice =
-                          'No commands match '
-                          '“${CommandPalette.actionQuery(text.trim()) ?? text.trim()}”.';
+                      notice = 'No commands match “{0}”.'.trf([
+                        CommandPalette.actionQuery(text.trim()) ?? text.trim(),
+                      ]);
                     }
                   }
                   setSheetState(() {
@@ -2933,7 +3095,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Search or type URL',
+                      'Search or type URL'.tr,
                       style: OxideTypography.settingTitle,
                     ),
                     const SizedBox(height: 10),
@@ -2946,7 +3108,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         fontSize: 15,
                       ),
                       decoration: InputDecoration(
-                        hintText: 'Search with ${engine.name} or enter address',
+                        hintText: 'Search with {0} or enter address'.trf([
+                          engine.name,
+                        ]),
                         hintStyle: TextStyle(color: OxideColors.textSecondary),
                         prefixIcon: Padding(
                           padding: EdgeInsets.all(12),
@@ -3027,10 +3191,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     const SizedBox(height: 8),
                     Text(
                       _commandHost().kind.isPrivate
-                          ? 'Tip: @tabs or @settings search this '
-                                'device only.'
-                          : 'Tip: @tabs, @bookmarks, @history, '
-                                '@settings — or > for commands.',
+                          ? 'Tip: @tabs or @settings search this device only.'
+                                .tr
+                          : 'Tip: @tabs, @bookmarks, @history, @settings — or > for commands.'
+                                .tr,
                       style: TextStyle(
                         fontFamily: OxideTypography.ui,
                         fontSize: 11,
@@ -3088,7 +3252,7 @@ class _TelemetrySheet extends ConsumerWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Blocked trackers',
+                          'Blocked trackers'.tr,
                           style: OxideTypography.screenHeader,
                         ),
                       ),
@@ -3101,8 +3265,8 @@ class _TelemetrySheet extends ConsumerWidget {
                           color: OxideColors.statusSuccessBg,
                           borderRadius: BorderRadius.circular(999),
                         ),
-                        child: const Text(
-                          'Live',
+                        child: Text(
+                          'Live'.tr,
                           style: TextStyle(
                             fontFamily: OxideTypography.ui,
                             fontSize: 11,
@@ -3120,7 +3284,7 @@ class _TelemetrySheet extends ConsumerWidget {
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      'Recently blocked trackers and data saved.',
+                      'Recently blocked trackers and data saved.'.tr,
                       style: OxideTypography.settingSubtitle,
                     ),
                   ),
@@ -3130,7 +3294,7 @@ class _TelemetrySheet extends ConsumerWidget {
                   child: browser.recentBlockedEvents.isEmpty
                       ? Center(
                           child: Text(
-                            'Nothing blocked yet.',
+                            'Nothing blocked yet.'.tr,
                             style: TextStyle(color: OxideColors.textSecondary),
                           ),
                         )
@@ -3186,7 +3350,7 @@ class _TelemetrySheet extends ConsumerWidget {
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
-                                          e.category,
+                                          e.category.tr,
                                           style: TextStyle(
                                             fontFamily: OxideTypography.ui,
                                             fontSize: 11,
@@ -3272,7 +3436,7 @@ const List<PrivateDialEntry> kPrivateSpeedDial = [
   PrivateDialEntry('Startpage', 'https://www.startpage.com/', 'shield_check'),
   PrivateDialEntry('Proton', 'https://proton.me/', 'lock'),
   PrivateDialEntry('Wikipedia', 'https://en.wikipedia.org/', 'file_text'),
-  PrivateDialEntry('Brave Search', 'https://search.brave.com/', 'globe'),
+  PrivateDialEntry('Mojeek', 'https://www.mojeek.com/', 'globe'),
   PrivateDialEntry('Qwant', 'https://www.qwant.com/', 'eye_off'),
 ];
 

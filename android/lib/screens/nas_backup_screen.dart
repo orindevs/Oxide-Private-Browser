@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../services/app_language.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../services/nas_backup.dart';
@@ -202,13 +205,12 @@ class _NasBackupScreenState extends ConsumerState<NasBackupScreen> {
         backgroundColor: OxideColors.surfaceElevated,
         shape: oxideDialogShape,
         title: Text(
-          'Restore this backup?',
+          'Restore this backup?'.tr,
           style: OxideTypography.screenHeader,
         ),
         content: Text(
-          '${backup.name}\n\nIt will be downloaded from your NAS, then '
-          'you enter its passphrase and preview what to restore — '
-          'nothing is applied before that preview.',
+          '{0}\n\nIt will be downloaded from your NAS, then you enter its passphrase and preview what to restore — nothing is applied before that preview.'
+              .trf([backup.name]),
           style: OxideTypography.settingSubtitle,
         ),
         actions: [
@@ -242,16 +244,12 @@ class _NasBackupScreenState extends ConsumerState<NasBackupScreen> {
         backgroundColor: OxideColors.surfaceElevated,
         shape: oxideDialogShape,
         title: Text(
-          'Allow http on your network?',
+          'Allow http on your network?'.tr,
           style: OxideTypography.screenHeader,
         ),
         content: Text(
-          'Plain http is not encrypted. Anyone on the same network '
-          'could read your NAS username and password as they are sent, '
-          'and could replace files in that folder.\n\n'
-          'The backup file itself is still passphrase-encrypted, and '
-          'Oxide only allows http to addresses on your own network — '
-          'never to the internet. Prefer https if your NAS offers it.',
+          'Plain http is not encrypted. Anyone on the same network could read your NAS username and password as they are sent, and could replace files in that folder.\n\nThe backup file itself is still passphrase-encrypted, and Oxide only allows http to addresses on your own network — never to the internet. Prefer https if your NAS offers it.'
+              .tr,
           style: OxideTypography.settingSubtitle,
         ),
         actions: [

@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+import 'bounded_http.dart';
+
 /// The string, or null when it is missing or blank.
 String? _addonNonEmpty(String? v) => (v == null || v.trim().isEmpty) ? null : v;
 
@@ -224,6 +226,9 @@ class AddonService {
         '/api/v5/addons/addon/${Uri.encodeComponent(slug)}/',
       );
       final req = await client.getUrl(uri).timeout(timeout);
+      // The lookup is pinned to addons.mozilla.org: a redirect must not
+      // carry it to another (potentially LAN) host.
+      req.followRedirects = false;
       req.headers.set(HttpHeaders.acceptHeader, 'application/json');
       req.headers.set(
         HttpHeaders.userAgentHeader,
@@ -236,7 +241,12 @@ class AddonService {
       if (res.statusCode != 200) {
         return (url: null, error: 'store_error', guid: null);
       }
-      final body = await res.transform(utf8.decoder).join().timeout(timeout);
+      // Streamed with a hard cap and deadline: the AMO JSON for one
+      // add-on is far under 1 MB, and a hostile body must not exhaust
+      // memory inside the timeout window.
+      final body = utf8.decode(
+        await readBoundedBody(res, maxBytes: 1024 * 1024, timeout: timeout),
+      );
       final file = fileFromApi(body);
       if (file.url == null) {
         return (url: null, error: 'no_file', guid: file.guid);

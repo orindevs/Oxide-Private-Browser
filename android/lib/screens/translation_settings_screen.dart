@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+
+import '../services/app_language.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../state/settings_provider.dart';
+import '../state/tor_provider.dart';
 
 import '../services/bergamot_translator.dart';
 import '../services/translate_language.dart';
@@ -45,6 +49,15 @@ class _TranslationSettingsScreenState
   }
 
   Future<void> _download(String from, String to) async {
+    // Packs download directly, outside Tor: refuse while Tor is on so
+    // the real IP is not revealed to the download server.
+    if (ref.read(torProvider).phase != TorPhase.off) {
+      OxideToast.show(
+        context,
+        'Tor is on. Turn it off to download a language pack.'.tr,
+      );
+      return;
+    }
     final pair = bergamotPair(from, to);
     if (_tokens.containsKey(pair)) return;
     final token = BergamotCancelToken();
@@ -86,7 +99,11 @@ class _TranslationSettingsScreenState
         );
       }
     } catch (e) {
-      if (mounted) OxideToast.show(context, 'Download failed. Check your connection and try again.');
+      if (mounted)
+        OxideToast.show(
+          context,
+          'Download failed. Check your connection and try again.',
+        );
     } finally {
       _tokens.remove(pair);
       _progress.remove(pair);
@@ -161,16 +178,12 @@ class _TranslationSettingsScreenState
                     backgroundColor: OxideColors.surfaceElevated,
                     shape: oxideDialogShape,
                     title: Text(
-                      'Send page text to Google?',
+                      'Send page text to Google?'.tr,
                       style: OxideTypography.screenHeader,
                     ),
                     content: Text(
-                      'Google Translate is an online service. When you '
-                      'choose it, the text of the page you translate is '
-                      'sent to Google, which can see it and your IP '
-                      'address. It is never offered in private or Tor '
-                      'tabs. Offline language packs never send page text '
-                      'anywhere.',
+                      'Google Translate is an online service. When you choose it, the text of the page you translate is sent to Google, which can see it and your IP address. It is never offered in private or Tor tabs. Offline language packs never send page text anywhere.'
+                          .tr,
                       style: OxideTypography.settingSubtitle,
                     ),
                     actions: [
@@ -236,7 +249,7 @@ class _TranslationSettingsScreenState
       builder: (ctx) => AlertDialog(
         backgroundColor: OxideColors.surfaceElevated,
         shape: oxideDialogShape,
-        title: Text('Translate into', style: OxideTypography.screenHeader),
+        title: Text('Translate into'.tr, style: OxideTypography.screenHeader),
         content: SizedBox(
           width: double.maxFinite,
           height: 440,
@@ -287,8 +300,8 @@ class _TranslationSettingsScreenState
                   ),
                   TextButton(
                     onPressed: () => _tokens[pair]?.cancel(),
-                    child: const Text(
-                      'Cancel',
+                    child: Text(
+                      'Cancel'.tr,
                       style: TextStyle(color: OxideColors.statusBurn),
                     ),
                   ),
@@ -323,15 +336,15 @@ class _TranslationSettingsScreenState
             ),
             TextButton(
               onPressed: () => _delete(pair),
-              child: const Text(
-                'Delete',
+              child: Text(
+                'Delete'.tr,
                 style: TextStyle(color: OxideColors.statusBurn),
               ),
             ),
           ] else
             TextButton(
               onPressed: () => _download(from, to),
-              child: const Text('Download'),
+              child: Text('Download'.tr),
             ),
         ],
       );

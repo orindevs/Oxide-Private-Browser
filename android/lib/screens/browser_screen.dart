@@ -2,10 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ui';
 
+import '../services/app_language.dart';
+
 import '../models/batch_b_models.dart';
 
 import '../widgets/close_all_tabs.dart';
 import '../services/data_store.dart';
+import '../services/auto_shred.dart';
+import '../services/platform_service.dart';
 import '../services/bergamot_translator.dart';
 import '../services/translate_language.dart';
 import 'translation_settings_screen.dart';
@@ -558,12 +562,27 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
               selection: TextSelection.collapsed(offset: clip.length),
             );
           case AddressAction.share:
-            await Share.share(tab.url);
+            await _shareUrlAndRecoverSurface(tab, tab.url);
           case AddressAction.editUrl:
             _editCurrentUrl(tab);
         }
       },
     );
+  }
+
+
+  /// System share chooser return: the translucent chooser can destroy
+  /// the Gecko TextureView surface (black page on Back, Qasim phone
+  /// 25 Dec). Explicitly re-activate the tab so native staged surface
+  /// recovery runs (force, bypassing its 900ms dedupe). No reload.
+  Future<void> _shareUrlAndRecoverSurface(TabModel tab, String url) async {
+    try {
+      await Share.share(url);
+    } finally {
+      try {
+        await GeckoPageChannel.activate(tab.id);
+      } catch (_) {}
+    }
   }
 
   void _focusOmnibox() {
@@ -912,11 +931,12 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
         builder: (ctx) => AlertDialog(
           backgroundColor: OxideColors.surfaceElevated,
           title: Text(
-            'Not encrypted',
+            'Not encrypted'.tr,
             style: TextStyle(color: OxideColors.textPrimary),
           ),
           content: Text(
-            '$url uses plain HTTP. Anyone on the network can read or change this page.',
+            '{0} uses plain HTTP. Anyone on the network can read or change this page.'
+                .trf([url]),
             maxLines: 4,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: OxideColors.textSecondary),
@@ -924,11 +944,11 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Load over HTTP'),
+              child: Text('Load over HTTP'.tr),
             ),
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Use HTTPS'),
+              child: Text('Use HTTPS'.tr),
             ),
           ],
         ),
@@ -945,21 +965,22 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
         builder: (ctx) => AlertDialog(
           backgroundColor: OxideColors.surfaceElevated,
           title: Text(
-            'Onion version available',
+            'Onion version available'.tr,
             style: TextStyle(color: OxideColors.textPrimary),
           ),
           content: Text(
-            'This site also has an onion address. Opening it in an onion tab routes that page through Tor.',
+            'This site also has an onion address. Opening it in an onion tab routes that page through Tor.'
+                .tr,
             style: TextStyle(color: OxideColors.textSecondary),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Stay here'),
+              child: Text('Stay here'.tr),
             ),
             TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Open onion tab'),
+              child: Text('Open onion tab'.tr),
             ),
           ],
         ),
@@ -1133,7 +1154,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
     }
     // The address field copies the page URL when it gains focus. If the page moves on while the field
     // is focused and the user has not typed, show the new address (phone test: the bar kept
-    // the Brave search address while the Add-ons page was showing).
+    // the old search address while the Add-ons page was showing).
     final oldShown = _fieldTextFor(oldWidget.tab.url);
     final newShown = _fieldTextFor(widget.tab.url);
     if (newShown != oldShown &&
@@ -1512,21 +1533,12 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: OxideColors.surfaceCard,
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.6,
-      ),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (context) => SingleChildScrollView(
-        child: SiteInfoSheet(
-          tab: widget.tab,
-          loadCertificate: () =>
-              ref.read(webViewManagerProvider).certificate(widget.tab.id),
-          shieldsOn: !_shieldOffHosts.contains(widget.tab.displayHost),
-          onToggleShields: _setShieldsForSite,
-        ),
+      backgroundColor: Colors.transparent,
+      barrierColor: const Color(0x99000000),
+      builder: (context) => SiteInfoSheet(
+        tab: widget.tab,
+        loadCertificate: () =>
+            ref.read(webViewManagerProvider).certificate(widget.tab.id),
       ),
     );
   }
@@ -1631,10 +1643,12 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
                   ListTile(
                     title: Text(
                       c.label.isEmpty
-                          ? 'Card ${c.masked}'
-                          : '${c.label} · ${c.masked}',
+                          ? 'Card {0}'.trf([c.masked])
+                          : '{0} · {1}'.trf([c.label, c.masked]),
                     ),
-                    subtitle: Text('Expires ${c.expiryMonth}/${c.expiryYear}'),
+                    subtitle: Text(
+                      'Expires {0}/{1}'.trf([c.expiryMonth, c.expiryYear]),
+                    ),
                     onTap: () => Navigator.pop(ctx, c),
                   ),
               ],
@@ -1657,9 +1671,11 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
                 for (final a in store.addresses)
                   ListTile(
                     title: Text(
-                      a.label.isEmpty ? a.name : '${a.label} · ${a.name}',
+                      a.label.isEmpty
+                          ? a.name
+                          : '{0} · {1}'.trf([a.label, a.name]),
                     ),
-                    subtitle: Text('${a.street}, ${a.city}'),
+                    subtitle: Text('{0}, {1}'.trf([a.street, a.city])),
                     onTap: () => Navigator.pop(ctx, a),
                   ),
               ],
@@ -1708,7 +1724,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
                 child: Text(
-                  'Choose login for ${displaySiteKey(site)}',
+                  'Choose login for {0}'.trf([displaySiteKey(site)]),
                   style: OxideTypography.screenHeader,
                 ),
               ),
@@ -1720,7 +1736,9 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
                     color: OxideColors.accentPrimary,
                   ),
                   title: Text(
-                    entry.username.isEmpty ? '(no username)' : entry.username,
+                    entry.username.isEmpty
+                        ? '(no username)'.tr
+                        : entry.username,
                     style: TextStyle(
                       fontFamily: OxideTypography.ui,
                       color: OxideColors.textPrimary,
@@ -1837,7 +1855,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  label,
+                  label.tr,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -1852,19 +1870,19 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
                 TextButton(
                   onPressed: () =>
                       unawaited(_fillProfileFromVault(tab, card: true)),
-                  child: const Text('Card'),
+                  child: Text('Card'.tr),
                 ),
               if (vault.addresses.isNotEmpty)
                 TextButton(
                   onPressed: () =>
                       unawaited(_fillProfileFromVault(tab, card: false)),
-                  child: const Text('Address'),
+                  child: Text('Address'.tr),
                 ),
               if (matches.isNotEmpty)
                 TextButton(
                   onPressed: () => unawaited(_fillPasswordFromVault(tab)),
                   child: Text(
-                    'Fill',
+                    'Fill'.tr,
                     style: TextStyle(
                       color: OxideColors.accentPrimary,
                       fontWeight: FontWeight.w700,
@@ -1896,7 +1914,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
     showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
-      barrierLabel: 'Close the shield panel',
+      barrierLabel: 'Close the shield panel'.tr,
       barrierColor: const Color(0x33000000), // subtle scrim (owner spec)
       transitionDuration: Duration.zero,
       pageBuilder: (context, _, __) => ShieldPopover(
@@ -1964,11 +1982,17 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
   /// optional toolbar-shortcut dock button.
   void _toggleBookmark(TabModel tab) {
     final wasBookmarked = tab.isBookmarked;
-    ref.read(browserProvider.notifier).toggleBookmark(tab.id);
+    final ok = ref.read(browserProvider.notifier).toggleBookmark(tab.id);
     if (mounted) {
       OxideToast.show(
         context,
-        wasBookmarked ? 'Bookmark removed.' : 'Bookmark saved.',
+        !ok
+            ? (tab.isPrivate
+                  ? 'Private and Tor tabs are not bookmarked.'
+                  : 'Open a web page before bookmarking.')
+            : wasBookmarked
+            ? 'Bookmark removed.'
+            : 'Bookmark saved.',
       );
     }
   }
@@ -2205,7 +2229,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
                 child: Text(
-                  'Split view',
+                  'Split view'.tr,
                   style: TextStyle(
                     fontFamily: OxideTypography.ui,
                     fontSize: 17,
@@ -2217,7 +2241,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
                 child: Text(
-                  'Pick a tab for the second pane. Both pages stay live.',
+                  'Pick a tab for the second pane. Both pages stay live.'.tr,
                   style: TextStyle(
                     fontFamily: OxideTypography.ui,
                     fontSize: 13,
@@ -2298,7 +2322,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
     showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
-      barrierLabel: 'Close the menu',
+      barrierLabel: 'Close the menu'.tr,
       barrierColor: Colors.transparent,
       transitionDuration: Duration.zero,
       pageBuilder: (context, _, __) => OverflowMenuSheet(
@@ -2488,7 +2512,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
           final next = !_desktopSite;
           setState(() => _desktopSite = next);
           final host = siteHostOf(tab.url);
-          if (host.isNotEmpty && !tab.isOnion) {
+          if (host.isNotEmpty && tab.kind == TabKind.standard) {
             final s = ref.read(settingsProvider);
             ref
                 .read(settingsProvider.notifier)
@@ -3223,21 +3247,22 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
       builder: (ctx) => AlertDialog(
         backgroundColor: OxideColors.surfaceElevated,
         title: Text(
-          'Remove Home button?',
+          'Remove Home button?'.tr,
           style: TextStyle(color: OxideColors.textPrimary),
         ),
         content: Text(
-          'You can turn it back on in Settings > Appearance & Themes > Show Home Button.',
+          'You can turn it back on in Settings > Appearance & Themes > Show Home Button.'
+              .tr,
           style: TextStyle(color: OxideColors.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'.tr),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Remove'),
+            child: Text('Remove'.tr),
           ),
         ],
       ),
@@ -3246,8 +3271,8 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
     ref.read(settingsProvider.notifier).setShowHomeButton(false);
     OxideToast.show(
       context,
-      'Home button removed.',
-      actionLabel: 'Undo',
+      'Home button removed.'.tr,
+      actionLabel: 'Undo'.tr,
       onAction: () =>
           ref.read(settingsProvider.notifier).setShowHomeButton(true),
     );
@@ -3279,7 +3304,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
           if (ref.watch(settingsProvider.select((s) => s.showHomeButton))) ...[
             Semantics(
               button: true,
-              label: 'Home',
+              label: 'Home'.tr,
               hint: 'Long press to remove',
               onTap: () {
                 _captureForHome();
@@ -3626,7 +3651,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
             const SizedBox(width: 6),
             Flexible(
               child: Text(
-                label,
+                label.tr,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -3656,7 +3681,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
       decoration: InputDecoration(
         isDense: true,
         border: InputBorder.none,
-        hintText: 'Search or type URL',
+        hintText: 'Search or type URL'.tr,
         hintStyle: TextStyle(color: OxideColors.textMuted, fontSize: 14),
       ),
       keyboardType: TextInputType.url,
@@ -3680,7 +3705,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
       children: [
         Semantics(
           button: true,
-          label: 'Reader Mode',
+          label: 'Reader Mode'.tr,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () {
@@ -3807,8 +3832,8 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
     Navigator.of(context)
         .push<String>(
           OxidePageRoute(
-            builder: (_) => const QrScanScreen(
-              caption: 'Scan a link to open it in a private tab',
+            builder: (_) => QrScanScreen(
+              caption: 'Scan a link to open it in a private tab'.tr,
             ),
           ),
         )
@@ -3879,7 +3904,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              title,
+                              title.tr,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -3913,13 +3938,13 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
           if (!OxideUrlMapper.hidesWebsiteActions(tab.url))
             _cardAction(
               icon: 'share',
-              label: 'Share',
-              onTap: () => Share.share(tab.url),
+              label: 'Share'.tr,
+              onTap: () => _shareUrlAndRecoverSurface(tab, tab.url),
             ),
           _cardAction(
             icon: 'copy',
-            label: 'Copy',
-            tooltip: 'Copy URL',
+            label: 'Copy'.tr,
+            tooltip: 'Copy URL'.tr,
             onTap: () => _copyCurrentUrl(tab),
           ),
         ],
@@ -3953,7 +3978,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
                 OxideIcon(icon, size: 18, color: OxideColors.textSecondary),
                 const SizedBox(height: 3),
                 Text(
-                  label,
+                  label.tr,
                   maxLines: 1,
                   style: TextStyle(
                     fontFamily: OxideTypography.ui,
@@ -4166,7 +4191,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
                   decoration: InputDecoration(
                     isDense: true,
                     border: InputBorder.none,
-                    hintText: 'Find in page',
+                    hintText: 'Find in page'.tr,
                     hintStyle: TextStyle(color: OxideColors.textMuted),
                   ),
                   onChanged: (v) => _runFind(v),
@@ -4183,7 +4208,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
               const SizedBox(width: 4),
               // Native find honours `backwards` now.
               IconButton(
-                tooltip: 'Previous match',
+                tooltip: 'Previous match'.tr,
                 onPressed: _findFound
                     ? () => _runFind(_findController.text, backwards: true)
                     : null,
@@ -4196,7 +4221,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
                 ),
               ),
               IconButton(
-                tooltip: 'Next match',
+                tooltip: 'Next match'.tr,
                 onPressed: _findFound
                     ? () => _runFind(_findController.text)
                     : null,
@@ -4476,13 +4501,12 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
                 color: OxideColors.statusBurn,
               ),
               title: Text(
-                'Possible phishing site',
+                'Possible phishing site'.tr,
                 style: OxideTypography.screenHeader,
               ),
               content: Text(
-                '${Uri.tryParse(url)?.host ?? url} is on the '
-                'Phishing.Database list of active phishing domains. '
-                'It may try to steal your password or payment details.',
+                '{0} is on the Phishing.Database list of active phishing domains. It may try to steal your password or payment details.'
+                    .trf([Uri.tryParse(url)?.host ?? url]),
                 style: OxideTypography.settingSubtitle,
               ),
               actions: [
@@ -4735,7 +4759,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
                   TextButton(
                     key: const ValueKey('slow-stop'),
                     onPressed: () => manager.stop(tab.id),
-                    child: const Text('Stop'),
+                    child: Text('Stop'.tr),
                   ),
                   if (tab.isOnion)
                     TextButton(
@@ -4750,12 +4774,12 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
                           );
                         }
                       },
-                      child: const Text('New circuit'),
+                      child: Text('New circuit'.tr),
                     ),
                   TextButton(
                     key: const ValueKey('slow-retry'),
                     onPressed: () => manager.reload(tab.id),
-                    child: const Text('Retry'),
+                    child: Text('Retry'.tr),
                   ),
                 ],
               ),
@@ -4930,8 +4954,8 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
                             color: OxideColors.statusOnionBg,
                             borderRadius: BorderRadius.circular(999),
                           ),
-                          child: const Text(
-                            'ONION',
+                          child: Text(
+                            'ONION'.tr,
                             style: TextStyle(
                               fontFamily: OxideTypography.ui,
                               fontSize: 9,
@@ -4991,7 +5015,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'MORE FROM THE WEB',
+                    'MORE FROM THE WEB'.tr,
                     style: TextStyle(
                       fontFamily: OxideTypography.ui,
                       fontSize: 11,
@@ -5081,7 +5105,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Protected by Oxide Shields',
+                        'Protected by Oxide Shields'.tr,
                         style: TextStyle(
                           fontFamily: OxideTypography.ui,
                           fontSize: 14,
@@ -5091,7 +5115,8 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
                       ),
                       SizedBox(height: 4),
                       Text(
-                        'Trackers and cross-site scripts on this page were blocked automatically.',
+                        'Trackers and cross-site scripts on this page were blocked automatically.'
+                            .tr,
                         style: TextStyle(
                           fontFamily: OxideTypography.ui,
                           fontSize: 12,
@@ -5134,7 +5159,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
                 SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Search the web without being tracked',
+                    'Search the web without being tracked'.tr,
                     style: TextStyle(
                       fontFamily: OxideTypography.ui,
                       fontSize: 14,
@@ -5171,7 +5196,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'oxide-browser / oxide',
+                  'oxide-browser / oxide'.tr,
                   style: TextStyle(
                     fontFamily: OxideTypography.ui,
                     fontSize: 13,
@@ -5181,7 +5206,8 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
                 ),
                 SizedBox(height: 8),
                 Text(
-                  'A private Android browser that tracks nothing and saves as little as possible.',
+                  'A private Android browser that tracks nothing and saves as little as possible.'
+                      .tr,
                   style: TextStyle(
                     fontFamily: OxideTypography.ui,
                     fontSize: 13,
@@ -5298,7 +5324,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    title,
+                    title.tr,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -5331,7 +5357,61 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
         p.save();
       },
       onBackToPage: () => setState(() => _readerMode = false),
+      // Site-declared AMP/print/feed or library link: same tab, same
+      // kind, so a Private/Tor article never leaves its mode.
+      onOpenUrl: (url) {
+        setState(() => _readerMode = false);
+        ref.read(browserProvider.notifier).navigateTab(tab.id, url);
+      },
+      // Fresh free preview where the site allows one. Standard tabs
+      // only: clearing data from Private/Tor would touch the shared
+      // store those modes must not write to.
+      onClearSiteData: tab.kind == TabKind.standard
+          ? () => _confirmClearSiteData(tab)
+          : null,
     );
+  }
+
+  Future<void> _confirmClearSiteData(TabModel tab) async {
+    final host = Uri.tryParse(tab.url)?.host ?? '';
+    if (host.isEmpty) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: OxideColors.surfaceElevated,
+        title: Text(
+          'Clear site data'.tr,
+          style: TextStyle(color: OxideColors.textPrimary),
+        ),
+        content: Text(
+          'Cookies and saved data for {0} will be cleared and the page '
+                  'will reload. You will be signed out of this site. '
+                  'Some sites then show a fresh free preview.'
+              .trf([host]),
+          style: TextStyle(color: OxideColors.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('Cancel'.tr),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('Clear'.tr),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final domain = autoShredEntry(host) ?? host;
+    await PlatformService.instance.clearSiteData(domain);
+    await PlatformService.instance.clearSiteCookies(host);
+    if (!mounted) return;
+    setState(() => _readerMode = false);
+    await ref.read(webViewManagerProvider).reload(tab.id);
+    if (mounted) {
+      OxideToast.show(context, 'Site data for {0} cleared.'.trf([host]));
+    }
   }
 
   /// Translated pages by tab, so the bar/menu can offer "Show original"
@@ -5504,8 +5584,14 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
   /// offline Bergamot direction picker is used instead.
   Future<void> _translatePage(dynamic tab) async {
     final settings = ref.read(settingsProvider);
+    final TabModel tabModel = tab;
     final googleAllowed =
-        settings.googleTranslateEnabled && !(tab.isPrivate as bool);
+        settings.googleTranslateEnabled &&
+        !(tab.isPrivate as bool) &&
+        tabModel.kind == TabKind.standard &&
+        !tabModel.isOnion &&
+        !isOnionUrl(tabModel.url) &&
+        _isTranslateWebPage(tabModel);
     if (googleAllowed) {
       if (_translatedTabs.containsKey(tab.id as String)) {
         await _restoreTranslatedPage(tab as TabModel);
@@ -5541,8 +5627,36 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
         target: target,
       );
     });
+    // Race guard, immediately before page text is sent to Google:
+    // the passed-in tab may be stale (the offer/menu was built for an
+    // earlier state), so re-resolve the CURRENT tab and re-verify it
+    // is still the same standard, non-private, non-onion web page
+    // with Google Translate still enabled. Nothing asynchronous runs
+    // between this check and the translatePage call below, so the
+    // verified tab cannot change in between.
+    final currentTab = ref
+        .read(browserProvider)
+        .tabs
+        .where((t) => t.id == tab.id)
+        .firstOrNull;
+    if (!ref.read(settingsProvider).googleTranslateEnabled ||
+        currentTab == null ||
+        currentTab.kind != TabKind.standard ||
+        currentTab.isPrivate ||
+        currentTab.isOnion ||
+        isOnionUrl(currentTab.url) ||
+        !_isTranslateWebPage(currentTab) ||
+        _urlWithoutFragment(currentTab.url) != _urlWithoutFragment(tab.url)) {
+      if (mounted) {
+        setState(() {
+          _translateBusy = false;
+          _translateOffer = null;
+        });
+      }
+      return;
+    }
     final res = await GeckoPageChannel.translatePage(
-      tab.id,
+      currentTab.id,
       from: 'auto',
       to: target,
       packsRoot: BergamotModelManager().rootPath,
@@ -5631,7 +5745,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
     // auto-detect into English when any *-en pack is present.
     final directions = <(String, String, String)>[
       if (installed.any((pair) => pair.endsWith('-en')))
-        ('auto', 'en', 'Auto-detect → English'),
+        ('auto', 'en', 'Auto-detect → English'.tr),
       // Packs are English-anchored; split on the English side so codes
       // like zh-Hans survive (en-zh-Hans, zh-Hans-en).
       for (final pair in installed.toList()..sort())
@@ -5639,13 +5753,15 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
           (
             'en',
             pair.substring(3),
-            'English → ${bergamotLanguageName(pair.substring(3))}',
+            'English → {0}'.trf([bergamotLanguageName(pair.substring(3)).tr]),
           )
         else if (pair.endsWith('-en'))
           (
             pair.substring(0, pair.length - 3),
             'en',
-            '${bergamotLanguageName(pair.substring(0, pair.length - 3))} → English',
+            '{0} → English'.trf([
+              bergamotLanguageName(pair.substring(0, pair.length - 3)).tr,
+            ]),
           ),
     ];
     final choice = await showDialog<String>(
@@ -5653,7 +5769,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
       builder: (ctx) => AlertDialog(
         backgroundColor: OxideColors.surfaceElevated,
         shape: oxideDialogShape,
-        title: Text('Translate page', style: OxideTypography.screenHeader),
+        title: Text('Translate page'.tr, style: OxideTypography.screenHeader),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -5661,11 +5777,10 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
             children: [
               Text(
                 installed.isEmpty
-                    ? 'Offline translation uses downloadable language packs '
-                          '(22–37 MB per direction). No pack is downloaded yet. '
-                          'Pages are translated on this phone and never sent to a server.'
-                    : 'Translated on this phone. '
-                          'Page text is never sent to a server.',
+                    ? 'Offline translation uses downloadable language packs (22–37 MB per direction). No pack is downloaded yet. Pages are translated on this phone and never sent to a server.'
+                          .tr
+                    : 'Translated on this phone. Page text is never sent to a server.'
+                          .tr,
                 style: OxideTypography.settingSubtitle,
               ),
               if (_translatedTabs.containsKey(tab.id as String))
@@ -5677,7 +5792,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
                     color: OxideColors.textSecondary,
                   ),
                   title: Text(
-                    'Show original',
+                    'Show original'.tr,
                     style: OxideTypography.settingTitle,
                   ),
                   onTap: () => Navigator.pop(ctx, 'restore'),
@@ -5730,7 +5845,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
       builder: (ctx) => AlertDialog(
         backgroundColor: OxideColors.surfaceElevated,
         shape: oxideDialogShape,
-        title: Text('Translating…', style: OxideTypography.screenHeader),
+        title: Text('Translating…'.tr, style: OxideTypography.screenHeader),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -5738,7 +5853,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
             LinearProgressIndicator(color: OxideColors.accentPrimary),
             const SizedBox(height: 12),
             Text(
-              'Translating on this phone…',
+              'Translating on this phone…'.tr,
               style: OxideTypography.settingSubtitle,
             ),
           ],
@@ -5766,9 +5881,11 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
       });
       OxideToast.show(
         context,
-        'Translated ${bergamotLanguageName(from)} → '
-        '${bergamotLanguageName(parts[1])} on this phone. '
-        'Translate page → Show original to undo.',
+        'Translated {0} → {1} on this phone. Translate page → Show original to undo.'
+            .trf([
+              bergamotLanguageName(from).tr,
+              bergamotLanguageName(parts[1]).tr,
+            ]),
       );
     } else {
       OxideToast.show(context, _translateErrorText(res['error'] as String?));
@@ -5779,21 +5896,23 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
     final e = error ?? '';
     if (e.startsWith('missing_pack:')) {
       final pair = e.substring('missing_pack:'.length);
-      return 'Download the $pair language pack first '
-          '(Translate page → Language packs).';
+      return 'Download the {0} language pack first (Translate page → Language packs).'
+          .trf([pair]);
     }
     return switch (e) {
-      'unknown_source_language' => "Could not detect this page's language. Pick a direction instead of Auto-detect.",
-      'same_language' => 'This page is already in that language.',
-      'no_text' => 'No readable text found on this page.',
+      'unknown_source_language' =>
+        "Could not detect this page's language. Pick a direction instead of Auto-detect."
+            .tr,
+      'same_language' => 'This page is already in that language.'.tr,
+      'no_text' => 'No readable text found on this page.'.tr,
       'pack_corrupt' || 'pack_stream_failed' =>
-        'A language pack is damaged. Delete and download it again.',
-      'timeout' => 'Translation timed out. Try again.',
+        'A language pack is damaged. Delete and download it again.'.tr,
+      'timeout' => 'Translation timed out. Try again.'.tr,
       _ when e.startsWith('google_') =>
-        'Google Translate could not be reached. Check your connection, '
-            'or turn Google Translate off to use offline language packs.',
-      'superseded' => 'Translation cancelled.',
-      _ => 'Translation failed. Try again.',
+        'Google Translate could not be reached. Check your connection, or turn Google Translate off to use offline language packs.'
+            .tr,
+      'superseded' => 'Translation cancelled.'.tr,
+      _ => 'Translation failed. Try again.'.tr,
     };
   }
 
@@ -5908,18 +6027,16 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
           .runPageAction(tabId, 'readText');
       if (!mounted || seq != _readerSeq || !_readerMode) return;
       if (text != null && text.trim().length >= 600) {
-        final blocks = <ReaderBlock>[];
-        for (final part in text.split(RegExp(r'\n{2,}'))) {
-          final t = part.replaceAll(RegExp(r'\s+'), ' ').trim();
-          if (t.length >= 25) blocks.add(ReaderBlock('p', t));
-          if (blocks.length >= 400) break;
-        }
-        if (blocks.length >= 3) {
+        // Raw page text includes overlay copy; drop gate CTAs the
+        // same way extraction does (see readerFallbackBlocks).
+        final fallback = readerFallbackBlocks(text);
+        if (fallback.blocks.length >= 3) {
           article = ReaderArticle(
             title: widget.tab.title,
             byline: '',
             host: Uri.tryParse(url)?.host ?? '',
-            blocks: blocks,
+            blocks: fallback.blocks,
+            gated: fallback.gated,
           );
         }
       }
@@ -5945,7 +6062,9 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
         target: target,
         source: widget.tab.kind,
         shieldOffHosts: ref.read(siteShieldOffProvider),
-        onAction: (action) => _runPeekAction(action, target),
+        containerNames: ref.read(settingsProvider).containerNames,
+        extensionPage: OxideUrlMapper.hidesWebsiteActions(widget.tab.url),
+        onAction: (action, slot) => _runPeekAction(action, target, slot),
       );
       if (shown) return;
     }
@@ -6010,6 +6129,9 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
         }
       case PageAction.saveImage:
         await _downloadFromPage(target.srcUrl, stripExif: true);
+      case PageAction.copyImageUrl:
+        await Clipboard.setData(ClipboardData(text: target.srcUrl));
+        if (mounted) OxideToast.show(context, 'Copied.');
       case PageAction.shareImage:
         await Share.share(target.srcUrl);
       case PageAction.openMediaNewTab:
@@ -6042,6 +6164,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
   Future<void> _runPeekAction(
     PeekAction action,
     PageContextTarget target,
+    int? slot,
   ) async {
     final tab = widget.tab;
     final notifier = ref.read(browserProvider.notifier);
@@ -6071,6 +6194,33 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen>
           activate: false,
         );
         ref.read(splitViewProvider.notifier).open(tab.id, secondaryId);
+      case PeekAction.openNewTab:
+        // Chrome's first row: background tab, same kind/container, so
+        // the page being read stays on screen.
+        notifier.createTab(
+          kind: kind,
+          url: target.linkUrl,
+          containerSlot: tab.containerSlot,
+          activate: false,
+        );
+        if (mounted) OxideToast.show(context, 'Opened in a background tab.');
+      case PeekAction.openPrivateTab:
+        if (tab.kind != TabKind.standard) return;
+        notifier.createTab(kind: TabKind.privateTab, url: target.linkUrl);
+      case PeekAction.openTorTab:
+        if (tab.kind == TabKind.onion) return;
+        notifier.createTab(kind: TabKind.onion, url: target.linkUrl);
+      case PeekAction.openContainer:
+        if (tab.kind != TabKind.standard) return;
+        notifier.createTab(
+          kind: TabKind.standard,
+          url: target.linkUrl,
+          containerSlot: slot,
+        );
+      case PeekAction.downloadLink:
+        await _downloadFromPage(target.linkUrl, stripExif: false);
+      case PeekAction.shareLink:
+        await Share.share(cleanPageUrl(target.linkUrl));
       case PeekAction.save:
         if (tab.kind != TabKind.standard) return;
         final saved = await DataStore.addReadingItem(

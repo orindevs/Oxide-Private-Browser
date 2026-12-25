@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/app_language.dart';
 import 'package:flutter/services.dart';
 
 import '../services/addon_service.dart';
@@ -88,7 +89,7 @@ class _ExtensionPermissionsScreenState
                 iconName: 'triangle_alert',
                 iconColor: OxideColors.statusBurn,
                 trailing: Text(
-                  'Try again',
+                  'Try again'.tr,
                   style: OxideTypography.settingSubtitle.copyWith(
                     color: OxideColors.accentPrimary,
                     fontWeight: FontWeight.w600,

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../services/app_language.dart';
+
 import '../services/bookmark_io.dart';
 import '../services/data_store.dart';
 import '../services/platform_service.dart';
@@ -181,11 +183,13 @@ class _ImportWizardScreenState extends State<ImportWizardScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: OxideColors.surfaceElevated,
         shape: oxideDialogShape,
-        title: Text('Import a plain CSV?', style: OxideTypography.screenHeader),
+        title: Text(
+          'Import a plain CSV?'.tr,
+          style: OxideTypography.screenHeader,
+        ),
         content: Text(
-          'A CSV file is not encrypted. Anyone who can open it can read '
-          'every password in it. Import only a file you exported '
-          'yourself, and delete it afterwards.',
+          'A CSV file is not encrypted. Anyone who can open it can read every password in it. Import only a file you exported yourself, and delete it afterwards.'
+              .tr,
           style: OxideTypography.settingSubtitle,
         ),
         actions: [

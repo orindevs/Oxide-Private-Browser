@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import '../services/app_language.dart';
+
 import '../widgets/oxide_glass.dart';
 
 import 'dart:async';
@@ -11,6 +13,7 @@ import '../theme/oxide_motion.dart';
 import '../state/burn_scope.dart';
 import '../widgets/addon_install_sheet.dart';
 import '../widgets/oxide_toast.dart';
+import '../widgets/update_reminder_dialog.dart';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,6 +33,8 @@ import '../state/login_provider.dart';
 import '../state/notice_provider.dart';
 import '../state/settings_provider.dart';
 import '../services/platform_service.dart';
+import '../services/update_reminder.dart';
+import '../services/home_widgets.dart';
 import '../services/media_foreground.dart';
 import '../services/burn_delay.dart';
 import '../services/launcher_shortcuts.dart';
@@ -116,7 +121,10 @@ class _BrowserShellState extends ConsumerState<BrowserShell>
   String? _lastWebTabId;
   StreamSubscription<void>? _externalLinkSub;
   StreamSubscription<void>? _shortcutSub;
+  StreamSubscription<void>? _openMediaTabSub;
   StreamSubscription<Map<String, dynamic>>? _burnFinishedSub;
+  StreamSubscription<void>? _playUpdateNotificationSub;
+  StreamSubscription<Map<String, dynamic>>? _playUpdateStateSub;
   StreamSubscription<AddonPrompt>? _addonPromptSub;
   bool _addonPromptOpen = false;
 
@@ -146,6 +154,7 @@ class _BrowserShellState extends ConsumerState<BrowserShell>
   /// An intent already taken from native when the lock
   /// engaged is stashed here (head of its queue) and run after unlock,
   /// never acted on behind the lock and never dropped.
+  String? _stashedMediaTab;
   String? _stashedWebSearch;
   String? _stashedExternalLink;
   String? _stashedPinnedUrl;
@@ -182,7 +191,11 @@ class _BrowserShellState extends ConsumerState<BrowserShell>
       unawaited(_downloadFilterListsOnce());
       _takeExternalLink(); // a link may have started the app
       _takeShortcut(); // a launcher shortcut may have started the app
-      unawaited(_requestNotificationsOnceAtStart());
+      unawaited(
+        _requestNotificationsOnceAtStart().then(
+          (_) => _checkPlayUpdateOnLaunch(),
+        ),
+      );
     });
     PlatformService.instance.listenForNativeCalls();
     _externalLinkSub = PlatformService.instance.externalLinkSignal.listen(
@@ -191,8 +204,23 @@ class _BrowserShellState extends ConsumerState<BrowserShell>
     _shortcutSub = PlatformService.instance.shortcutSignal.listen(
       (_) => _takeShortcut(),
     );
+    _openMediaTabSub = PlatformService.instance.openMediaTabSignal.listen(
+      (_) => _takeExternalLink(),
+    );
     _burnFinishedSub = PlatformService.instance.burnFinishedSignal.listen(
       (_) => _onNativeBurnFinished(),
+    );
+    // Play update notification tapped while Oxide is running: run the
+    // pending start/complete action. Install-state pushes cover the
+    // flexible download finishing while the user keeps browsing.
+    _playUpdateNotificationSub = PlatformService
+        .instance
+        .playUpdateNotificationSignal
+        .listen(
+          (_) => unawaited(_checkPlayUpdateOnLaunch(fromNotification: true)),
+        );
+    _playUpdateStateSub = PlatformService.instance.playUpdateState.listen(
+      _onPlayUpdateState,
     );
     // Add-on permission prompts. One listener for the whole app, so every install is asked.
     _addonPromptSub = AddonService.prompts().listen(
@@ -225,6 +253,183 @@ class _BrowserShellState extends ConsumerState<BrowserShell>
     }
     ref.read(settingsProvider.notifier).markNotificationPermissionAsked();
     await PlatformService.instance.requestNotificationPermission();
+  }
+
+  /// Automatic Google Play update check. Native (PlayUpdateManager)
+  /// asks Google Play whether a newer Oxide is rolled out to this user
+  /// — daily in the background, throttled here on launch — and posts a
+  /// system notification only when Play actually reports one. This
+  /// dialog is the in-app explanation; "Update now" starts Play's
+  /// flexible in-app download. Non-Play installs report 'unavailable'
+  /// and fall back to the monthly calendar reminder
+  /// (update_reminder.dart). Runs after onboarding and after the
+  /// one-time notification-permission ask, never on the splash, never
+  /// above the private lock.
+  bool _playUpdateChecked = false;
+  bool _playUpdateDialogOpen = false;
+
+  Future<void> _checkPlayUpdateOnLaunch({bool fromNotification = false}) async {
+    if (_playUpdateChecked && !fromNotification) return;
+    _playUpdateChecked = true;
+    // Let the shell settle first; an update is never urgent.
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    if (!mounted || _privateLockedNow) return;
+    final settings = ref.read(settingsProvider);
+    if (!settings.hasCompletedOnboarding) return;
+    if (!settings.updateReminderEnabled && !fromNotification) return;
+    final r = await PlatformService.instance.checkPlayUpdate(
+      force: fromNotification,
+    );
+    if (!mounted || _privateLockedNow) return;
+    final state = r['state'] as String? ?? 'unavailable';
+    final pending = r['pendingAction'] as String?;
+    // Notification tap: the user already said yes by tapping — go
+    // straight to Play's consent/download (or install), no dialog.
+    if (pending == 'complete' && state == 'downloaded') {
+      await PlatformService.instance.completePlayUpdate();
+      return;
+    }
+    if (pending == 'start' && state == 'available') {
+      await _startPlayUpdateFlow();
+      return;
+    }
+    if (pending == 'start' && state == 'downloaded') {
+      await _showPlayUpdateDialog(UpdateDialogKind.downloaded);
+      return;
+    }
+    switch (state) {
+      case 'available':
+        if (r['suppressed'] != true) {
+          await _showPlayUpdateDialog(UpdateDialogKind.available);
+        }
+      case 'downloaded':
+        if (r['suppressed'] != true) {
+          await _showPlayUpdateDialog(UpdateDialogKind.downloaded);
+        }
+      case 'unavailable':
+        // Not a Play install (or Play unreachable): monthly fallback.
+        await _maybeShowMonthlyReminder();
+      default:
+        // not_available / in_progress: Play has it covered.
+        break;
+    }
+  }
+
+  Future<void> _showPlayUpdateDialog(UpdateDialogKind kind) async {
+    if (_playUpdateDialogOpen || !mounted || _privateLockedNow) return;
+    _playUpdateDialogOpen = true;
+    try {
+      final choice = await showUpdateReminderDialog(context, kind: kind);
+      if (!mounted) return;
+      switch (choice) {
+        case UpdateReminderChoice.updateNow:
+          if (kind == UpdateDialogKind.downloaded) {
+            await PlatformService.instance.completePlayUpdate();
+          } else {
+            await _startPlayUpdateFlow();
+          }
+        case UpdateReminderChoice.remindLater:
+          await PlatformService.instance.snoozePlayUpdate();
+        case UpdateReminderChoice.turnOff:
+          ref.read(settingsProvider.notifier).setUpdateReminderEnabled(false);
+          await PlatformService.instance.cancelUpdateReminderNotification();
+        case null:
+          // Dismissed: the notification stays in the shade.
+          break;
+      }
+    } finally {
+      _playUpdateDialogOpen = false;
+    }
+  }
+
+  Future<void> _startPlayUpdateFlow() async {
+    final r = await PlatformService.instance.startPlayUpdate();
+    if (!mounted) return;
+    switch (r['state']) {
+      case 'started':
+        OxideToast.show(
+          context,
+          'Downloading the Oxide update in the background.',
+        );
+      case 'downloaded':
+        await _showPlayUpdateDialog(UpdateDialogKind.downloaded);
+      case 'available':
+        // Flexible flow not allowed for this release: Play listing.
+        final opened = await PlatformService.instance.openPlayStoreListing();
+        if (mounted && opened['ok'] != true) {
+          OxideToast.show(context, 'Could not open Google Play.');
+        }
+      case 'not_available':
+        OxideToast.show(context, 'Oxide is up to date.');
+      default:
+        final opened = await PlatformService.instance.openPlayStoreListing();
+        if (mounted && opened['ok'] != true) {
+          OxideToast.show(context, 'Could not open Google Play.');
+        }
+    }
+  }
+
+  /// Flexible download state pushes from native while browsing.
+  void _onPlayUpdateState(Map<String, dynamic> event) {
+    if (!mounted || _privateLockedNow) return;
+    switch (event['state']) {
+      case 'downloaded':
+        unawaited(_showPlayUpdateDialog(UpdateDialogKind.downloaded));
+      case 'failed':
+        OxideToast.show(
+          context,
+          'The update could not be downloaded. Google Play will try again later.',
+        );
+      default:
+        break;
+    }
+  }
+
+  /// Monthly calendar reminder — fallback only, for installs Google
+  /// Play cannot update (sideloaded APKs). Never claims an update
+  /// exists; it only says a month has passed.
+  Future<void> _maybeShowMonthlyReminder() async {
+    final settings = ref.read(settingsProvider);
+    if (!settings.updateReminderEnabled) return;
+    final now = DateTime.now();
+    final stored = await UpdateReminderStore.load();
+    if (!mounted || _privateLockedNow) return;
+    if (!updateReminderDue(
+      enabled: settings.updateReminderEnabled,
+      now: now,
+      lastRemindedAt: stored.lastRemindedAt,
+      snoozedUntil: stored.snoozedUntil,
+    )) {
+      return;
+    }
+    // Mark before showing: dismissed, killed or crashed, it must not
+    // come back on the next launch.
+    await UpdateReminderStore.markReminded(now);
+    if (!mounted || _privateLockedNow) return;
+    await PlatformService.instance.showUpdateReminderNotification(
+      'Time to check for an Oxide update'.tr,
+      'Oxide gets security updates about once a month. Open Google Play to see if a newer version is ready for you.'
+          .tr,
+    );
+    if (!mounted || _privateLockedNow) return;
+    final choice = await showUpdateReminderDialog(context);
+    if (!mounted) return;
+    switch (choice) {
+      case UpdateReminderChoice.updateNow:
+        await PlatformService.instance.cancelUpdateReminderNotification();
+        final r = await PlatformService.instance.openPlayStoreListing();
+        if (mounted && r['ok'] != true) {
+          OxideToast.show(context, 'Could not open Google Play.');
+        }
+      case UpdateReminderChoice.remindLater:
+        await UpdateReminderStore.snooze(DateTime.now());
+        await PlatformService.instance.cancelUpdateReminderNotification();
+      case UpdateReminderChoice.turnOff:
+        ref.read(settingsProvider.notifier).setUpdateReminderEnabled(false);
+        await PlatformService.instance.cancelUpdateReminderNotification();
+      case null:
+        break;
+    }
   }
 
   /// First launch: download the enabled shield lists once, so Shields and
@@ -477,7 +682,10 @@ class _BrowserShellState extends ConsumerState<BrowserShell>
     if (_backGestureAction != null) rootBackPreview.value = null;
     _externalLinkSub?.cancel();
     _shortcutSub?.cancel();
+    _openMediaTabSub?.cancel();
     _burnFinishedSub?.cancel();
+    _playUpdateNotificationSub?.cancel();
+    _playUpdateStateSub?.cancel();
     _addonPromptSub?.cancel();
     _homeTransitionFallbackTimer?.cancel();
     _homeTransitionFadeTimer?.cancel();
@@ -561,6 +769,22 @@ class _BrowserShellState extends ConsumerState<BrowserShell>
       do {
         _intentDrainAgain = false;
         while (mounted && !_privateLockedNow) {
+          // A media notification/thumbnail tap selects the exact
+          // playing tab as-is: no new tab, no navigation, no reload.
+          final mediaTabId =
+              _stashedMediaTab ??
+              await PlatformService.instance.takeOpenMediaTab();
+          _stashedMediaTab = null;
+          if (mediaTabId != null) {
+            if (_privateLockedNow) {
+              _stashedMediaTab = mediaTabId;
+              break;
+            }
+            if (!mounted) return;
+            _openMediaTab(mediaTabId);
+            continue;
+          }
+          if (!mounted || _privateLockedNow) break;
           // An Add to Home screen tap opens its site in a standard tab,
           // whatever the external-link setting says: the user pinned it
           // from a standard tab and expects that page, not just the app.
@@ -666,20 +890,24 @@ class _BrowserShellState extends ConsumerState<BrowserShell>
           context: context,
           builder: (ctx) => AlertDialog(
             backgroundColor: OxideColors.surfaceElevated,
-            title: Text('Burn this mode?', style: OxideTypography.screenHeader),
+            title: Text(
+              'Burn this mode?'.tr,
+              style: OxideTypography.screenHeader,
+            ),
             content: Text(
-              'This closes the tabs of the current mode and wipes that mode\'s data, the same as the Burn button.',
+              'This closes the tabs of the current mode and wipes that mode\'s data, the same as the Burn button.'
+                  .tr,
               style: OxideTypography.settingSubtitle,
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancel'),
+                child: Text('Cancel'.tr),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text(
-                  'Burn',
+                child: Text(
+                  'Burn'.tr,
                   style: TextStyle(color: OxideColors.statusBurn),
                 ),
               ),
@@ -703,6 +931,50 @@ class _BrowserShellState extends ConsumerState<BrowserShell>
             onDone: () => unawaited(_triggerBurn(scope: scope)),
           );
         }
+    }
+  }
+
+  /// Thumbnail/notification tap: bring the exact playing tab forward.
+  /// Selects the existing tab only — never creates, navigates or
+  /// reloads it, so playback continues untouched. Unknown or
+  /// non-standard ids (untrusted intent extra) are ignored.
+  Future<void> _openMediaTab(String tabId) async {
+    if (_privateLockedNow) {
+      _stashedMediaTab = tabId;
+      _pendingExternalLink = true;
+      return;
+    }
+    if (!mounted || tabId.isEmpty) return;
+    final matches = ref
+        .read(browserProvider)
+        .tabs
+        .where((t) => t.id == tabId && t.kind == TabKind.standard)
+        .toList();
+    if (matches.isEmpty) return;
+    // The playing page may be parked under Home (its tab model reads
+    // oxide://newtab while the session plays on). Fetch the live
+    // session so the model can be restored and revealed as-is.
+    final live = await HomeMedia.state();
+    if (!mounted || _privateLockedNow) return;
+    final wasPlaying = live.tabId == tabId && live.playing;
+    if (matches.first.url.contains('oxide://') && live.tabId == tabId) {
+      ref
+          .read(browserProvider.notifier)
+          .restoreParkedMediaTab(tabId, live.url, live.title);
+    }
+    if (_showTabGrid) _closeTabGrid();
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    ref.read(browserProvider.notifier).selectTab(tabId);
+    if (wasPlaying) {
+      // Un-parking can suspend the session for a beat; if that paused
+      // a track that was playing, resume it. A deliberate pause
+      // (wasPlaying false) is never overridden.
+      Future<void>.delayed(const Duration(milliseconds: 600), () async {
+        final now = await HomeMedia.state();
+        if (now.tabId == tabId && now.hasMedia && !now.playing) {
+          await HomeMedia.control('play');
+        }
+      });
     }
   }
 
@@ -759,7 +1031,7 @@ class _BrowserShellState extends ConsumerState<BrowserShell>
       builder: (ctx) => AlertDialog(
         backgroundColor: OxideColors.surfaceElevated,
         title: Text(
-          'Open link in',
+          'Open link in'.tr,
           style: TextStyle(color: OxideColors.textPrimary),
         ),
         content: Text(
@@ -771,15 +1043,15 @@ class _BrowserShellState extends ConsumerState<BrowserShell>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, TabKind.privateTab),
-            child: const Text('Private Tab'),
+            child: Text('Private Tab'.tr),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, TabKind.standard),
-            child: const Text('Standard Tab'),
+            child: Text('Standard Tab'.tr),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text('Cancel'.tr),
           ),
         ],
       ),
@@ -829,6 +1101,10 @@ class _BrowserShellState extends ConsumerState<BrowserShell>
       'filterDownloadItems': filterDownloadItems(next),
       'shieldStandDownWithUblock': next.shieldStandDownWithUblock,
       'customRules': next.customRules,
+      // Play update notifications: opt-out + language for the daily
+      // background check's notification text.
+      'updateReminderEnabled': next.updateReminderEnabled,
+      'appLanguage': next.appLanguage.code,
     });
   }
 
@@ -1100,7 +1376,7 @@ class _BrowserShellState extends ConsumerState<BrowserShell>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Search or type URL',
+                    'Search or type URL'.tr,
                     style: OxideTypography.settingTitle,
                   ),
                   const SizedBox(height: 10),
@@ -1113,7 +1389,9 @@ class _BrowserShellState extends ConsumerState<BrowserShell>
                       fontSize: 15,
                     ),
                     decoration: InputDecoration(
-                      hintText: 'Search with ${engine.name} or enter address',
+                      hintText: 'Search with {0} or enter address'.trf([
+                        engine.name,
+                      ]),
                       hintStyle: TextStyle(color: OxideColors.textMuted),
                       prefixIcon: Padding(
                         padding: const EdgeInsets.all(12),
@@ -1354,22 +1632,25 @@ class _BrowserShellState extends ConsumerState<BrowserShell>
       builder: (ctx) => AlertDialog(
         backgroundColor: OxideColors.surfaceElevated,
         title: Text(
-          req.updating ? 'Update saved password?' : 'Save login?',
+          req.updating ? 'Update saved password?'.tr : 'Save login?'.tr,
           style: OxideTypography.screenHeader,
         ),
         content: Text(
-          '${_displaySiteKey(req.site)} · ${req.username.isEmpty ? '(no user name)' : req.username}\n'
-          'Stored in the encrypted vault after you confirm with your fingerprint or face.',
+          '{0} · {1}\nStored in the encrypted vault after you confirm with your fingerprint or face.'
+              .trf([
+                _displaySiteKey(req.site),
+                req.username.isEmpty ? '(no user name)'.tr : req.username,
+              ]),
           style: OxideTypography.settingSubtitle,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Not now'),
+            child: Text('Not now'.tr),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Save'),
+            child: Text('Save'.tr),
           ),
         ],
       ),
@@ -1384,8 +1665,8 @@ class _BrowserShellState extends ConsumerState<BrowserShell>
     OxideToast.show(
       context,
       err == null
-          ? 'Login saved for ${_displaySiteKey(req.site)}.'
-          : 'Could not save the login.',
+          ? 'Login saved for {0}.'.trf([_displaySiteKey(req.site)])
+          : 'Could not save the login.'.tr,
     );
   }
 
@@ -1680,6 +1961,7 @@ class _BrowserShellState extends ConsumerState<BrowserShell>
                                     onBurn: _burnCallback(),
                                     onOpenUrl: _openFromHome,
                                     onSearch: _openFromHome,
+                                    onOpenMediaTab: _openMediaTab,
                                   ),
                                 ],
                               ),

@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import '../services/app_language.dart';
+
 import '../widgets/oxide_glass.dart';
 
 import 'package:flutter/material.dart';
@@ -243,19 +245,22 @@ class _ExtensionsScreenState extends ConsumerState<ExtensionsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: OxideColors.surfaceElevated,
-        title: Text('Remove ${a.name}?', style: OxideTypography.screenHeader),
+        title: Text(
+          'Remove {0}?'.trf([a.name]),
+          style: OxideTypography.screenHeader,
+        ),
         content: Text(
-          'Its settings and data are deleted. This cannot be undone.',
+          'Its settings and data are deleted. This cannot be undone.'.tr,
           style: OxideTypography.settingSubtitle,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'.tr),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Remove'),
+            child: Text('Remove'.tr),
           ),
         ],
       ),
@@ -387,11 +392,11 @@ class _ExtensionsScreenState extends ConsumerState<ExtensionsScreen> {
         builder: (sheetCtx, setSheet) {
           final a = _find(id);
           if (a == null) {
-            return const OxideGlassSheet(
+            return OxideGlassSheet(
               child: SizedBox(
                 height: 120,
                 child: Center(
-                  child: Text('This extension is no longer installed.'),
+                  child: Text('This extension is no longer installed.'.tr),
                 ),
               ),
             );
@@ -422,7 +427,7 @@ class _ExtensionsScreenState extends ConsumerState<ExtensionsScreen> {
                               Text(a.name, style: OxideTypography.screenHeader),
                               if (a.version.isNotEmpty)
                                 Text(
-                                  'Version ${a.version}',
+                                  'Version {0}'.trf([a.version]),
                                   style: OxideTypography.settingSubtitle,
                                 ),
                             ],
@@ -463,12 +468,12 @@ class _ExtensionsScreenState extends ConsumerState<ExtensionsScreen> {
                             size: 18,
                             color: OxideColors.textPrimary,
                           ),
-                          label: const Text('Open Extension Settings'),
+                          label: Text('Open Extension Settings'.tr),
                         ),
                       )
                     else
                       Text(
-                        'This extension has no settings page.',
+                        'This extension has no settings page.'.tr,
                         style: OxideTypography.settingSubtitle,
                       ),
                     const SizedBox(height: 12),
@@ -488,14 +493,15 @@ class _ExtensionsScreenState extends ConsumerState<ExtensionsScreen> {
                             color: OxideColors.statusBurn,
                           ),
                           label: Text(
-                            'Remove extension',
+                            'Remove extension'.tr,
                             style: TextStyle(color: OxideColors.statusBurn),
                           ),
                         ),
                       )
                     else
                       Text(
-                        'Oxide ships this extension. You can turn it off, but it cannot be removed.',
+                        'Oxide ships this extension. You can turn it off, but it cannot be removed.'
+                            .tr,
                         style: OxideTypography.settingSubtitle,
                       ),
                   ],
@@ -561,10 +567,10 @@ class _ExtensionsScreenState extends ConsumerState<ExtensionsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: OxideTypography.settingTitle),
+                Text(title.tr, style: OxideTypography.settingTitle),
                 if (subtitle != null) ...[
                   const SizedBox(height: 3),
-                  Text(subtitle, style: OxideTypography.settingSubtitle),
+                  Text(subtitle.tr, style: OxideTypography.settingSubtitle),
                 ],
               ],
             ),
@@ -607,7 +613,7 @@ class _ExtensionsScreenState extends ConsumerState<ExtensionsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'uBlock Origin',
+                  'uBlock Origin'.tr,
                   style: OxideTypography.settingTitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -619,7 +625,7 @@ class _ExtensionsScreenState extends ConsumerState<ExtensionsScreen> {
                 if (!_ublockOptedOut && !_busy)
                   TextButton(
                     onPressed: () => _turnOnMissingUblock(true),
-                    child: const Text('Install now'),
+                    child: Text('Install now'.tr),
                   ),
               ],
             ),
@@ -784,7 +790,7 @@ class _ExtensionsScreenState extends ConsumerState<ExtensionsScreen> {
           const SizedBox(width: 8),
           installed
               ? Text(
-                  'Installed',
+                  'Installed'.tr,
                   style: TextStyle(
                     fontFamily: OxideTypography.ui,
                     fontSize: 12,
@@ -797,7 +803,7 @@ class _ExtensionsScreenState extends ConsumerState<ExtensionsScreen> {
                       ? null
                       : () =>
                             _installAddonUrl(item.amoUrl, expectedId: item.id),
-                  child: const Text('Add'),
+                  child: Text('Add'.tr),
                 ),
         ],
       ),
@@ -925,9 +931,10 @@ class _ExtensionsScreenState extends ConsumerState<ExtensionsScreen> {
                         TextField(
                           controller: _url,
                           keyboardType: TextInputType.url,
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             labelText:
-                                'Add-on link (addons.mozilla.org page or file)',
+                                'Add-on link (addons.mozilla.org page or file)'
+                                    .tr,
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -940,7 +947,7 @@ class _ExtensionsScreenState extends ConsumerState<ExtensionsScreen> {
                               size: 18,
                               color: OxideColors.textPrimary,
                             ),
-                            label: const Text('Add from link'),
+                            label: Text('Add from link'.tr),
                           ),
                         ),
                       ],
@@ -984,6 +991,10 @@ class _ExtensionsScreenState extends ConsumerState<ExtensionsScreen> {
                   const DividerLine(),
                   ToggleRow(
                     title: 'Bypass Paywalls Clean',
+                    subtitle:
+                        'Hides paywall overlays on the page. Reader Mode '
+                        'extracts the article already loaded; neither '
+                        'unlocks content the site has not loaded.',
                     value: s.extBypassPaywalls,
                     onChanged: (v) {
                       n.setExtBypassPaywalls(v);

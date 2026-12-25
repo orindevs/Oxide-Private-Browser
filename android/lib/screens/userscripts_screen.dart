@@ -1,6 +1,9 @@
 // Userscripts (.user.js) install from a file on the phone.
 // Moved out of settings_screen.dart on so the Extensions & Add-ons screen can open it.
 import 'package:flutter/material.dart';
+
+import '../services/app_language.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../services/platform_service.dart';
@@ -103,29 +106,46 @@ class _UserscriptsScreenState extends ConsumerState<UserscriptsScreen> {
       OxideToast.show(context, _reasonText('too_large'));
       return;
     }
-    final runsOn = [...header.matches, ...header.includes].take(5).join('\n');
+    final allPatterns = [...header.matches, ...header.includes];
+    final runsOn = allPatterns.join('\n');
+    final broad = allPatterns.any(
+      (p) =>
+          p.contains('*://*') ||
+          p.contains('://*/') ||
+          p == '<all_urls>' ||
+          p.startsWith('*'),
+    );
     final sure = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: OxideColors.surfaceElevated,
         title: Text(
-          'Install ${header.name}?',
+          'Install {0}?'.trf([header.name]),
           style: OxideTypography.screenHeader,
         ),
-        content: Text(
-          '${header.version.isEmpty ? '' : 'Version ${header.version}\n'}Runs on:\n$runsOn\n\n'
-          'Userscripts run inside web pages and can read what they show. Install only scripts you trust. '
-          'They never run on private or onion tabs.',
-          style: OxideTypography.settingSubtitle,
+        content: SingleChildScrollView(
+          child: Text(
+            [
+              if (header.version.isNotEmpty)
+                'Version {0}'.trf([header.version]),
+              'Runs on {0} site pattern(s):'.trf([allPatterns.length]),
+              runsOn,
+              if (broad)
+                'Warning: this script can run on many or all websites.'.tr,
+              'Userscripts run inside web pages and can read what they show. Install only scripts you trust. They never run on private or onion tabs.'
+                  .tr,
+            ].join('\n\n'),
+            style: OxideTypography.settingSubtitle,
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'.tr),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Install'),
+            child: Text('Install'.tr),
           ),
         ],
       ),

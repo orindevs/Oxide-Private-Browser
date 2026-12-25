@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../services/app_language.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -519,7 +520,7 @@ class _NetworkInsightsScreenState extends ConsumerState<NetworkInsightsScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 2, 14, 12),
             child: Text(
-              'No site currently has an Allow permission to age out.',
+              'No site currently has an Allow permission to age out.'.tr,
               style: OxideTypography.settingSubtitle,
             ),
           )
@@ -558,14 +559,14 @@ class _NetworkInsightsScreenState extends ConsumerState<NetworkInsightsScreen> {
                       }
                     },
                     child: Text(
-                      'Keep',
+                      'Keep'.tr,
                       style: TextStyle(color: OxideColors.accentPrimary),
                     ),
                   ),
                   TextButton(
                     onPressed: () => _revokeNow(grant.host, grant.key),
                     child: Text(
-                      'Revoke',
+                      'Revoke'.tr,
                       style: const TextStyle(color: OxideColors.statusBurn),
                     ),
                   ),

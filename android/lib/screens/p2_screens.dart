@@ -1,4 +1,7 @@
 import 'dart:async';
+
+import '../services/app_language.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -9,6 +12,7 @@ import '../models/download_item.dart';
 import '../services/data_store.dart';
 import '../services/download_starter.dart';
 import '../services/home_widgets.dart';
+import '../services/host_classification.dart';
 import '../services/p2_features.dart';
 import '../services/platform_service.dart';
 import '../services/virustotal.dart';
@@ -43,15 +47,78 @@ class _RssState extends State<RssScreen> {
     if (mounted) setState(() {});
   }
 
+  /// A feed address Oxide may fetch directly: http(s) to a public
+  /// host, no credentials, no onion/local-network targets.
+  static bool _feedUrlOk(Uri uri) =>
+      (uri.scheme == 'http' || uri.scheme == 'https') &&
+      uri.host.isNotEmpty &&
+      uri.userInfo.isEmpty &&
+      !isNonPublicHost(uri.host);
+
   Future<void> _fetch(String url) async {
-    setState(() => status = 'Loading…');
+    // Feeds fetch directly, outside Tor: refuse while Tor is on.
+    var torOn = false;
     try {
-      final c = HttpClient();
-      final req = await c.getUrl(Uri.parse(url));
-      req.headers.set('User-Agent', 'OxideBrowser RSS');
-      final res = await req.close().timeout(const Duration(seconds: 15));
-      final body = await res.transform(utf8.decoder).join();
-      items = parseFeed(body);
+      torOn =
+          ProviderScope.containerOf(
+            context,
+            listen: false,
+          ).read(torProvider).phase !=
+          TorPhase.off;
+    } catch (_) {}
+    if (torOn) {
+      setState(
+        () => status = 'Tor is on, so feeds are not fetched. Turn Tor off to load this feed.'
+            .tr,
+      );
+      return;
+    }
+    setState(() => status = 'Loading…');
+    final c = HttpClient();
+    try {
+      var uri = Uri.parse(url);
+      if (!_feedUrlOk(uri)) throw const FormatException('bad feed url');
+      // Follow redirects by hand so every hop is re-checked: no
+      // https-to-http downgrade and no redirect to a local address.
+      HttpClientResponse? res;
+      for (var hop = 0; hop <= 5; hop++) {
+        final req = await c.getUrl(uri).timeout(const Duration(seconds: 15));
+        req.followRedirects = false;
+        req.headers.set('User-Agent', 'OxideBrowser RSS');
+        res = await req.close().timeout(const Duration(seconds: 15));
+        if (res.isRedirect) {
+          final location = res.headers.value('location');
+          await res.drain<void>();
+          if (location == null || hop == 5) {
+            throw const FormatException('bad redirect');
+          }
+          final next = uri.resolve(location);
+          if (!_feedUrlOk(next) ||
+              (uri.scheme == 'https' && next.scheme != 'https')) {
+            throw const FormatException('bad redirect');
+          }
+          uri = next;
+          continue;
+        }
+        break;
+      }
+      if (res == null || res.statusCode < 200 || res.statusCode >= 300) {
+        throw const FormatException('bad status');
+      }
+      // Bounded body with a total deadline: a hostile feed cannot
+      // stream forever or exhaust memory.
+      final bytes = <int>[];
+      final deadline = DateTime.now().add(const Duration(seconds: 20));
+      await for (final chunk in res.timeout(const Duration(seconds: 20))) {
+        if (DateTime.now().isAfter(deadline)) {
+          throw const FormatException('feed too slow');
+        }
+        bytes.addAll(chunk);
+        if (bytes.length > 2 * 1024 * 1024) {
+          throw const FormatException('feed too large');
+        }
+      }
+      items = parseFeed(utf8.decode(bytes, allowMalformed: true));
       status = items.isEmpty
           ? 'No articles in this feed yet. Tap the feed later to check again.'
           : '${items.length} articles';
@@ -59,6 +126,8 @@ class _RssState extends State<RssScreen> {
       status =
           'Could not load this feed. Check the URL and your '
           'connection, then tap the feed to try again.';
+    } finally {
+      c.close(force: true);
     }
     if (mounted) setState(() {});
   }
@@ -70,7 +139,7 @@ class _RssState extends State<RssScreen> {
       builder: (c) => AlertDialog(
         backgroundColor: OxideColors.surfaceElevated,
         shape: oxideDialogShape,
-        title: Text('Add RSS feed', style: OxideTypography.screenHeader),
+        title: Text('Add RSS feed'.tr, style: OxideTypography.screenHeader),
         content: TextField(
           controller: ctrl,
           autofocus: true,
@@ -89,10 +158,13 @@ class _RssState extends State<RssScreen> {
       ),
     );
     final u = ctrl.text.trim();
-    if (ok == true && u.startsWith('http')) {
+    final uri = Uri.tryParse(u);
+    if (ok == true && uri != null && _feedUrlOk(uri)) {
       await P2Store.addFeed(u);
       await _load();
       _fetch(u);
+    } else if (ok == true && mounted) {
+      OxideToast.show(context, 'Enter a public http(s) feed address.'.tr);
     }
   }
 
@@ -169,7 +241,7 @@ class _RssState extends State<RssScreen> {
               ),
             ),
             IconButton(
-              tooltip: 'Remove feed',
+              tooltip: 'Remove feed'.tr,
               icon: OxideIcon(
                 'trash',
                 size: 20,
@@ -235,6 +307,9 @@ class MediaPlaylistScreen extends ConsumerStatefulWidget {
   final VoidCallback? onMediaNext;
   final VoidCallback? onMediaPrevious;
 
+  /// Now Playing thumbnail tap: select the exact playing tab.
+  final ValueChanged<String>? onOpenMediaTab;
+
   const MediaPlaylistScreen({
     super.key,
     required this.onOpen,
@@ -242,6 +317,7 @@ class MediaPlaylistScreen extends ConsumerStatefulWidget {
     this.onMediaPlayPause,
     this.onMediaNext,
     this.onMediaPrevious,
+    this.onOpenMediaTab,
   });
   @override
   ConsumerState<MediaPlaylistScreen> createState() => _MediaState();
@@ -256,6 +332,11 @@ class _MediaState extends ConsumerState<MediaPlaylistScreen> {
   bool _reconciling = false;
   HomeMediaData? _nowPlaying;
 
+  /// Playing-pages history (most recent first), polled with Now
+  /// Playing. Native auto-removes entries on Stop/tab close/no-next
+  /// track, so stopped pages disappear from here by themselves.
+  List<HomeMediaData> _history = const [];
+
   bool get _isQueue => widget.nowPlaying != null;
 
   @override
@@ -264,10 +345,17 @@ class _MediaState extends ConsumerState<MediaPlaylistScreen> {
     _nowPlaying = widget.nowPlaying;
     _load();
     if (_isQueue) {
+      // History only at open: Now Playing keeps the passed session
+      // until the first poll tick replaces it with the live one.
+      HomeMedia.history().then((h) {
+        if (mounted) setState(() => _history = h);
+      });
+    }
+    if (_isQueue) {
       // Keep the queue's Now Playing row live while it is open (title,
-      // playing state, position), same 2 s cadence as Home.
+      // playing state, position), same 1 s cadence as Home.
       _mediaPoll = Timer.periodic(
-        const Duration(seconds: 2),
+        const Duration(seconds: 1),
         (_) => _refreshNowPlaying(),
       );
     }
@@ -282,7 +370,13 @@ class _MediaState extends ConsumerState<MediaPlaylistScreen> {
 
   Future<void> _refreshNowPlaying() async {
     final fresh = await HomeMedia.state();
-    if (mounted) setState(() => _nowPlaying = fresh);
+    final history = await HomeMedia.history();
+    if (mounted) {
+      setState(() {
+        _nowPlaying = fresh;
+        _history = history;
+      });
+    }
   }
 
   void _mediaControl(VoidCallback? action) {
@@ -354,7 +448,7 @@ class _MediaState extends ConsumerState<MediaPlaylistScreen> {
                 DownloadItem(
                   fileName: done.localFileName ?? 'download',
                   savedUri: savedUri,
-                  url: item.url,
+                  url: match.viaTor ? '' : item.url,
                   viaTor: match.viaTor,
                   sizeBytes: match.sizeBytes ?? -1,
                   completedAtMs: done.downloadedAtMs!,
@@ -422,7 +516,7 @@ class _MediaState extends ConsumerState<MediaPlaylistScreen> {
       builder: (c) => AlertDialog(
         backgroundColor: OxideColors.surfaceElevated,
         shape: oxideDialogShape,
-        title: Text('Save media link', style: OxideTypography.screenHeader),
+        title: Text('Save media link'.tr, style: OxideTypography.screenHeader),
         content: TextField(
           controller: ctrl,
           autofocus: true,
@@ -476,9 +570,10 @@ class _MediaState extends ConsumerState<MediaPlaylistScreen> {
     final ext = downloadExtension(mediaFileNameFor(item));
     if ((ext == 'm3u8' || ext == 'mpd') &&
         !await _confirm(
-          'Streaming link',
-          'This is a streaming playlist ($ext), not a media file. '
-              'Downloading it will not play offline. Download anyway?',
+          'Streaming link'.tr,
+          ('This is a streaming playlist ({0}), not a media file. '
+                  'Downloading it will not play offline. Download anyway?')
+              .trf([ext]),
           'Download',
         )) {
       return;
@@ -538,8 +633,8 @@ class _MediaState extends ConsumerState<MediaPlaylistScreen> {
       builder: (c) => AlertDialog(
         backgroundColor: OxideColors.surfaceElevated,
         shape: oxideDialogShape,
-        title: Text(title, style: OxideTypography.screenHeader),
-        content: Text(body, style: OxideTypography.settingSubtitle),
+        title: Text(title.tr, style: OxideTypography.screenHeader),
+        content: Text(body.tr, style: OxideTypography.settingSubtitle),
         actions: [
           dialogCancelButton(c),
           dialogActionButton(
@@ -559,9 +654,10 @@ class _MediaState extends ConsumerState<MediaPlaylistScreen> {
     final uri = item.localUri;
     if (uri == null) return;
     if (!await _confirm(
-      'Delete downloaded file?',
-      '${item.localFileName ?? 'This file'} will be removed from this '
-          'phone. The saved link stays in the playlist.',
+      'Delete downloaded file?'.tr,
+      '{0} will be removed from this phone. The saved link stays in '
+              'the playlist.'
+          .trf([item.localFileName ?? 'This file'.tr]),
       'Delete',
     )) {
       return;
@@ -572,9 +668,10 @@ class _MediaState extends ConsumerState<MediaPlaylistScreen> {
       // local copy explicitly rather than being stuck with it.
       if (!mounted ||
           !await _confirm(
-            'Could not delete the file',
-            'Oxide could not delete it (it may already be gone). '
-                'Forget the downloaded copy anyway?',
+            'Could not delete the file'.tr,
+            ('Oxide could not delete it (it may already be gone). '
+                    'Forget the downloaded copy anyway?')
+                .tr,
             'Forget',
           )) {
         return;
@@ -637,12 +734,12 @@ class _MediaState extends ConsumerState<MediaPlaylistScreen> {
     final match = _matches[item.url];
     final held = match?.state == MediaDownloadState.quarantined;
     if (!await _confirm(
-      'Remove from playlist?',
+      'Remove from playlist?'.tr,
       item.hasLocalFile
-          ? 'The link and its downloaded file will both be deleted.'
+          ? 'The link and its downloaded file will both be deleted.'.tr
           : held
-          ? 'The link will be removed and the held file deleted unsaved.'
-          : 'The saved link will be removed.',
+          ? 'The link will be removed and the held file deleted unsaved.'.tr
+          : 'The saved link will be removed.'.tr,
       'Remove',
     )) {
       return;
@@ -715,6 +812,26 @@ class _MediaState extends ConsumerState<MediaPlaylistScreen> {
         if (_isQueue) ...[
           const GroupLabel('Now playing'),
           CardBlock(children: [_nowPlayingRow()]),
+          const GroupLabel('Playing history'),
+          CardBlock(
+            children: _history.isEmpty
+                ? const [
+                    OxideEmptyState(
+                      compact: true,
+                      icon: 'list_music',
+                      title: 'Nothing played yet',
+                      message:
+                          'Pages you play appear here. Stopping playback '
+                          'removes them automatically.',
+                    ),
+                  ]
+                : [
+                    for (var i = 0; i < _history.length; i++) ...[
+                      if (i > 0) const DividerLine(),
+                      _historyRow(_history[i]),
+                    ],
+                  ],
+          ),
         ],
         CardBlock(
           children: [
@@ -769,36 +886,49 @@ class _MediaState extends ConsumerState<MediaPlaylistScreen> {
         children: [
           Row(
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: Container(
-                  width: 56,
-                  height: 56,
-                  color: OxideColors.accentPrimary.withValues(
-                    alpha: m.hasMedia ? .20 : .10,
-                  ),
-                  child: m.artwork != null
-                      ? Image.memory(
-                          m.artwork!,
-                          fit: BoxFit.cover,
-                          gaplessPlayback: true,
-                          errorBuilder: (_, __, ___) => Center(
-                            child: OxideIcon(
-                              'list_music',
-                              size: 26,
-                              color: OxideColors.accentPrimary,
+              Semantics(
+                button: m.hasMedia && m.tabId.isNotEmpty,
+                label: 'Open playing tab',
+                child: GestureDetector(
+                  onTap: m.hasMedia && m.tabId.isNotEmpty
+                      ? () {
+                          Navigator.of(context).pop();
+                          widget.onOpenMediaTab?.call(m.tabId);
+                        }
+                      : null,
+                  behavior: HitTestBehavior.opaque,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      width: 56,
+                      height: 56,
+                      color: OxideColors.accentPrimary.withValues(
+                        alpha: m.hasMedia ? .20 : .10,
+                      ),
+                      child: m.artwork != null
+                          ? Image.memory(
+                              m.artwork!,
+                              fit: BoxFit.cover,
+                              gaplessPlayback: true,
+                              errorBuilder: (_, __, ___) => Center(
+                                child: OxideIcon(
+                                  'list_music',
+                                  size: 26,
+                                  color: OxideColors.accentPrimary,
+                                ),
+                              ),
+                            )
+                          : Center(
+                              child: OxideIcon(
+                                'list_music',
+                                size: 26,
+                                color: m.hasMedia
+                                    ? OxideColors.accentPrimary
+                                    : OxideColors.textSecondary,
+                              ),
                             ),
-                          ),
-                        )
-                      : Center(
-                          child: OxideIcon(
-                            'list_music',
-                            size: 26,
-                            color: m.hasMedia
-                                ? OxideColors.accentPrimary
-                                : OxideColors.textSecondary,
-                          ),
-                        ),
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -823,6 +953,20 @@ class _MediaState extends ConsumerState<MediaPlaylistScreen> {
                     ),
                     if (m.canSeek) ...[
                       const SizedBox(height: 6),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(99),
+                        child: LinearProgressIndicator(
+                          value: m.progress ?? 0,
+                          minHeight: 4,
+                          backgroundColor: OxideColors.textSecondary.withValues(
+                            alpha: .25,
+                          ),
+                          valueColor: AlwaysStoppedAnimation(
+                            OxideColors.accentPrimary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
                       Text(
                         '${HomeMediaData.formatTime(m.positionMs)} / '
                         '${HomeMediaData.formatTime(m.durationMs)}',
@@ -862,6 +1006,116 @@ class _MediaState extends ConsumerState<MediaPlaylistScreen> {
                   'Next track',
                   m.hasMedia ? () => _mediaControl(widget.onMediaNext) : null,
                 ),
+                const SizedBox(width: 18),
+                _queueControl(
+                  'stop',
+                  'Stop',
+                  m.hasMedia
+                      ? () async {
+                          await HomeMedia.control('stop');
+                          await _refreshNowPlaying();
+                        }
+                      : null,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// One playing-history page: thumbnail (tap opens that exact tab,
+  /// no reload), title, artist/host, live progress and state. The row
+  /// vanishes on the next poll after playback is stopped.
+  Widget _historyRow(HomeMediaData m) {
+    final subtitle = [
+      if (m.artist.isNotEmpty) m.artist,
+      if (m.host.isNotEmpty && m.host != m.artist) m.host,
+      m.playing ? 'Playing' : 'Paused',
+      if (m.canSeek)
+        '${HomeMediaData.formatTime(m.positionMs)} / '
+            '${HomeMediaData.formatTime(m.durationMs)}',
+    ].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: Row(
+        children: [
+          Semantics(
+            button: m.tabId.isNotEmpty,
+            label: 'Open playing tab',
+            child: GestureDetector(
+              onTap: m.tabId.isNotEmpty
+                  ? () {
+                      Navigator.of(context).pop();
+                      widget.onOpenMediaTab?.call(m.tabId);
+                    }
+                  : null,
+              behavior: HitTestBehavior.opaque,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  width: 52,
+                  height: 52,
+                  color: OxideColors.accentPrimary.withValues(alpha: .16),
+                  child: m.artwork != null
+                      ? Image.memory(
+                          m.artwork!,
+                          fit: BoxFit.cover,
+                          gaplessPlayback: true,
+                          errorBuilder: (_, __, ___) => Center(
+                            child: OxideIcon(
+                              'list_music',
+                              size: 24,
+                              color: OxideColors.accentPrimary,
+                            ),
+                          ),
+                        )
+                      : Center(
+                          child: OxideIcon(
+                            'list_music',
+                            size: 24,
+                            color: OxideColors.accentPrimary,
+                          ),
+                        ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  m.title.isNotEmpty ? m.title : m.host,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: OxideTypography.settingTitle,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: OxideTypography.settingSubtitle,
+                ),
+                if (m.canSeek) ...[
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(99),
+                    child: LinearProgressIndicator(
+                      value: m.progress ?? 0,
+                      minHeight: 4,
+                      backgroundColor: OxideColors.textSecondary.withValues(
+                        alpha: .25,
+                      ),
+                      valueColor: AlwaysStoppedAnimation(
+                        OxideColors.accentPrimary,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -970,7 +1224,7 @@ class _MediaState extends ConsumerState<MediaPlaylistScreen> {
                   ),
                 ),
                 PopupMenuButton<String>(
-                  tooltip: 'More',
+                  tooltip: 'More'.tr,
                   icon: OxideIcon(
                     'more_vert',
                     size: 20,
@@ -1000,18 +1254,18 @@ class _MediaState extends ConsumerState<MediaPlaylistScreen> {
                   },
                   itemBuilder: (_) => [
                     if (i.hasLocalFile)
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'play_offline',
-                        child: Text('Play offline'),
+                        child: Text('Play offline'.tr),
                       ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'open_online',
-                      child: Text('Open online'),
+                      child: Text('Open online'.tr),
                     ),
                     if (match?.state == MediaDownloadState.active)
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'cancel_download',
-                        child: Text('Cancel download'),
+                        child: Text('Cancel download'.tr),
                       ),
                     if (!active)
                       PopupMenuItem(
@@ -1023,23 +1277,23 @@ class _MediaState extends ConsumerState<MediaPlaylistScreen> {
                         ),
                       ),
                     if (held) ...[
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'save_anyway',
-                        child: Text('Save anyway'),
+                        child: Text('Save anyway'.tr),
                       ),
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'delete_held',
-                        child: Text('Delete held file'),
+                        child: Text('Delete held file'.tr),
                       ),
                     ],
                     if (i.hasLocalFile)
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'delete_file',
-                        child: Text('Delete downloaded file'),
+                        child: Text('Delete downloaded file'.tr),
                       ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'remove',
-                      child: Text('Remove from playlist'),
+                      child: Text('Remove from playlist'.tr),
                     ),
                   ],
                 ),

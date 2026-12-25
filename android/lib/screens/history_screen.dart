@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../services/app_language.dart';
+
 import '../models/batch_b_models.dart';
 import '../models/reading_item.dart';
 import 'batch_b_screens.dart';
@@ -61,8 +63,16 @@ class _HistoryBookmarksScreenState
     final a = await DataStore.pageArchives();
     if (!mounted) return;
     setState(() {
-      _history = h;
-      _bookmarks = b;
+      // Onion addresses are never history/bookmarks: a stored row
+      // naming one (older/hostile store) is not shown here.
+      _history = [
+        for (final e in h)
+          if (!isOnionAddress('${e['url'] ?? ''}')) e,
+      ];
+      _bookmarks = [
+        for (final e in b)
+          if (!isOnionAddress('${e['url'] ?? ''}')) e,
+      ];
       _reading = r;
       _archives = a;
     });
@@ -98,9 +108,12 @@ class _HistoryBookmarksScreenState
     // current switcher mode, and to standard only when there are no tabs at all.
     final state = ref.read(browserProvider);
     final active = state.activeTab;
-    final kind =
+    var kind =
         active?.kind ??
         (state.tabs.isEmpty ? TabKind.standard : state.tabSwitcherMode);
+    // An onion address only ever opens in a Tor tab, never direct
+    // in the standard/private tab the user happens to be in.
+    if (isOnionAddress(url)) kind = TabKind.onion;
     ref
         .read(browserProvider.notifier)
         .createTab(
@@ -146,23 +159,23 @@ class _HistoryBookmarksScreenState
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: OxideColors.surfaceElevated,
-        title: Text('Clear history?', style: OxideTypography.screenHeader),
+        title: Text('Clear history?'.tr, style: OxideTypography.screenHeader),
         content: Text(
-          'All local history entries will be removed. Bookmarks stay.',
+          'All local history entries will be removed. Bookmarks stay.'.tr,
           style: OxideTypography.settingSubtitle,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(
-              'Cancel',
+              'Cancel'.tr,
               style: TextStyle(color: OxideColors.textSecondary),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(
-              'Clear',
+            child: Text(
+              'Clear'.tr,
               style: TextStyle(
                 color: OxideColors.statusBurn,
                 fontWeight: FontWeight.w600,
@@ -205,7 +218,7 @@ class _HistoryBookmarksScreenState
             borderRadius: BorderRadius.circular(999),
           ),
           child: Text(
-            label,
+            label.tr,
             style: TextStyle(
               fontFamily: OxideTypography.ui,
               fontSize: 13,
@@ -306,7 +319,7 @@ class _HistoryBookmarksScreenState
   Widget _chip(String label, bool active, VoidCallback onTap) => Padding(
     padding: const EdgeInsets.only(right: 8),
     child: ChoiceChip(
-      label: Text(label),
+      label: Text(label.tr),
       selected: active,
       onSelected: (_) => onTap(),
     ),
@@ -328,13 +341,13 @@ class _HistoryBookmarksScreenState
           child: Row(
             children: [
               _chip(
-                'All folders',
+                'All folders'.tr,
                 _folderFilter == null,
                 () => setState(() => _folderFilter = null),
               ),
               if (folders.contains(''))
                 _chip(
-                  'Unsorted',
+                  'Unsorted'.tr,
                   _folderFilter == '',
                   () => setState(
                     () => _folderFilter = _folderFilter == '' ? null : '',
@@ -382,23 +395,23 @@ class _HistoryBookmarksScreenState
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: OxideColors.surfaceElevated,
-        title: Text('Edit bookmark', style: OxideTypography.screenHeader),
+        title: Text('Edit bookmark'.tr, style: OxideTypography.screenHeader),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: folderCtrl,
               style: TextStyle(color: OxideColors.textPrimary),
-              decoration: const InputDecoration(
-                labelText: 'Folder (empty = Unsorted)',
+              decoration: InputDecoration(
+                labelText: 'Folder (empty = Unsorted)'.tr,
               ),
             ),
             const SizedBox(height: 8),
             TextField(
               controller: tagCtrl,
               style: TextStyle(color: OxideColors.textPrimary),
-              decoration: const InputDecoration(
-                labelText: 'Tags, comma separated',
+              decoration: InputDecoration(
+                labelText: 'Tags, comma separated'.tr,
               ),
             ),
           ],
@@ -407,14 +420,14 @@ class _HistoryBookmarksScreenState
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(
-              'Cancel',
+              'Cancel'.tr,
               style: TextStyle(color: OxideColors.textSecondary),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(
-              'Save',
+              'Save'.tr,
               style: TextStyle(
                 color: OxideColors.accentPrimary,
                 fontWeight: FontWeight.w600,
@@ -440,7 +453,11 @@ class _HistoryBookmarksScreenState
   }
 
   Future<void> _exportBookmarks({required bool html}) async {
-    final items = await DataStore.bookmarks();
+    // Onion rows are never bookmarks and never export.
+    final items = [
+      for (final e in await DataStore.bookmarks())
+        if (!isOnionAddress('${e['url'] ?? ''}')) e,
+    ];
     if (items.isEmpty) {
       if (mounted) OxideToast.show(context, 'No bookmarks to export yet.');
       return;
@@ -648,8 +665,8 @@ class _HistoryBookmarksScreenState
     }
 
     return SubScreen(
-      title: 'History & Bookmarks',
-      subtitle: 'Stored only on this device.',
+      title: 'History & Bookmarks'.tr,
+      subtitle: 'Stored only on this device.'.tr,
       children: [
         Container(
           padding: const EdgeInsets.all(4),
@@ -660,10 +677,10 @@ class _HistoryBookmarksScreenState
           ),
           child: Row(
             children: [
-              _segment('History', 0),
-              _segment('Bookmarks', 1),
-              _segment('Reading', 2),
-              _segment('Archives', 3),
+              _segment('History'.tr, 0),
+              _segment('Bookmarks'.tr, 1),
+              _segment('Reading'.tr, 2),
+              _segment('Archives'.tr, 3),
             ],
           ),
         ),
@@ -691,7 +708,7 @@ class _HistoryBookmarksScreenState
                   ),
                   decoration: InputDecoration(
                     border: InputBorder.none,
-                    hintText: 'Search',
+                    hintText: 'Search'.tr,
                     hintStyle: TextStyle(color: OxideColors.textMuted),
                   ),
                 ),
@@ -710,11 +727,12 @@ class _HistoryBookmarksScreenState
                 OxideEmptyState(
                   compact: true,
                   icon: 'search',
-                  title: 'No matches for your search.',
+                  title: 'No matches for your search.'.tr,
                   message:
-                      'Try a different search, or clear it to see '
-                      'everything saved here.',
-                  actionLabel: 'Clear search',
+                      ('Try a different search, or clear it to see '
+                              'everything saved here.')
+                          .tr,
+                  actionLabel: 'Clear search'.tr,
                   onAction: () => setState(_search.clear),
                 )
               else
@@ -755,22 +773,22 @@ class _HistoryBookmarksScreenState
           CardBlock(
             children: [
               ActionRow(
-                title: 'Import bookmarks',
-                subtitle: 'JSON or HTML bookmark file',
+                title: 'Import bookmarks'.tr,
+                subtitle: 'JSON or HTML bookmark file'.tr,
                 iconName: 'download',
                 onTap: _importBookmarks,
               ),
               const DividerLine(),
               ActionRow(
-                title: 'Export as JSON',
-                subtitle: 'Keeps folders and tags',
+                title: 'Export as JSON'.tr,
+                subtitle: 'Keeps folders and tags'.tr,
                 iconName: 'share',
                 onTap: () => _exportBookmarks(html: false),
               ),
               const DividerLine(),
               ActionRow(
-                title: 'Export as HTML',
-                subtitle: 'Netscape format, readable by other browsers',
+                title: 'Export as HTML'.tr,
+                subtitle: 'Netscape format, readable by other browsers'.tr,
                 iconName: 'share',
                 onTap: () => _exportBookmarks(html: true),
               ),
@@ -782,8 +800,10 @@ class _HistoryBookmarksScreenState
           CardBlock(
             children: [
               ActionRow(
-                title: 'Clear history',
-                subtitle: '${_history.length} entries',
+                title: 'Clear history'.tr,
+                subtitle: _history.length == 1
+                    ? '1 entry'
+                    : '${_history.length} entries',
                 iconName: 'trash',
                 titleColor: OxideColors.statusBurn,
                 onTap: _clearHistory,

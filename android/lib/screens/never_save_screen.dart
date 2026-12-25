@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/app_language.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -112,7 +113,7 @@ class _NeverSaveScreenState extends ConsumerState<NeverSaveScreen> {
                     child: TextButton(
                       onPressed: _add,
                       child: Text(
-                        'Add site',
+                        'Add site'.tr,
                         style: TextStyle(
                           color: OxideColors.accentPrimary,
                           fontWeight: FontWeight.w600,

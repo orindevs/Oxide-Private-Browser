@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import '../services/app_language.dart';
 
 import '../theme/oxide_colors.dart';
 import '../theme/oxide_typography.dart';
@@ -42,7 +43,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
                     icon: OxideIcon('back', color: OxideColors.textPrimary, size: 22),
                   ),
                   const SizedBox(width: 4),
-                  Expanded(child: Text('Scan QR', style: OxideTypography.screenHeader.copyWith(color: OxideColors.white))),
+                  Expanded(child: Text('Scan QR'.tr, style: OxideTypography.screenHeader.copyWith(color: OxideColors.white))),
                 ],
               ),
             ),

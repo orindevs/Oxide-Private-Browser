@@ -4,6 +4,8 @@
 // build the field. No context is used after an await without a mounted check.
 import 'package:flutter/material.dart';
 
+import '../services/app_language.dart';
+
 import '../widgets/oxide_glass.dart';
 
 import 'package:flutter/services.dart';
@@ -195,7 +197,9 @@ class _ContainerEditSheetState extends State<ContainerEditSheet> {
   void _usePreset(ContainerPreset preset) {
     if (_taken(preset.name)) {
       setState(
-        () => _error = '"${preset.name}" is already used by another container.',
+        () => _error = '"{0}" is already used by another container.'.trf([
+          preset.name.tr,
+        ]),
       );
       return;
     }
@@ -211,11 +215,11 @@ class _ContainerEditSheetState extends State<ContainerEditSheet> {
   void _save() {
     final name = cleanContainerName(_name.text);
     if (name.isEmpty) {
-      setState(() => _error = 'Enter a name.');
+      setState(() => _error = 'Enter a name.'.tr);
       return;
     }
     if (_taken(name)) {
-      setState(() => _error = 'Another container already has this name.');
+      setState(() => _error = 'Another container already has this name.'.tr);
       return;
     }
     Navigator.of(context)
@@ -247,8 +251,8 @@ class _ContainerEditSheetState extends State<ContainerEditSheet> {
               ),
               Text(
                 widget.showPresets
-                    ? 'Set up container ${widget.slot + 1}'
-                    : 'Edit container',
+                    ? 'Set up container {0}'.trf([widget.slot + 1])
+                    : 'Edit container'.tr,
                 style: OxideTypography.screenHeader.copyWith(fontSize: 18),
               ),
               if (widget.showPresets) ...[
@@ -326,7 +330,7 @@ class _ContainerEditSheetState extends State<ContainerEditSheet> {
                     child: TextButton(
                       onPressed: () => Navigator.of(context).pop(),
                       child: Text(
-                        'Cancel',
+                        'Cancel'.tr,
                         style: TextStyle(color: OxideColors.textSecondary),
                       ),
                     ),
@@ -336,7 +340,7 @@ class _ContainerEditSheetState extends State<ContainerEditSheet> {
                     child: FilledButton(
                       style: FilledButton.styleFrom(backgroundColor: accent),
                       onPressed: _save,
-                      child: const Text('Save'),
+                      child: Text('Save'.tr),
                     ),
                   ),
                 ],
@@ -375,7 +379,7 @@ class _PresetChip extends StatelessWidget {
               size: 22,
             ),
             const SizedBox(width: 8),
-            Text(preset.name, style: OxideTypography.settingTitle),
+            Text(preset.name.tr, style: OxideTypography.settingTitle),
           ],
         ),
       ),
@@ -398,7 +402,7 @@ class _Swatch extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: tag.label,
+      label: tag.label.tr,
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: () {
@@ -492,8 +496,9 @@ class ContainerManageSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tabWord = openTabs == 1 ? 'open tab' : 'open tabs';
-    final siteWord = siteCount == 1 ? 'site' : 'sites';
+    final tabLine = openTabs == 1
+        ? '{0} open tab · storage size not measured'.trf([openTabs])
+        : '{0} open tabs · storage size not measured'.trf([openTabs]);
     return OxideGlassSheet(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
       child: SingleChildScrollView(
@@ -527,10 +532,7 @@ class ContainerManageSheet extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 3),
-                      Text(
-                        '$openTabs $tabWord · storage size not measured',
-                        style: OxideTypography.settingSubtitle,
-                      ),
+                      Text(tabLine, style: OxideTypography.settingSubtitle),
                     ],
                   ),
                 ),
@@ -540,7 +542,7 @@ class ContainerManageSheet extends StatelessWidget {
             CardBlock(
               children: [
                 ActionRow(
-                  title: 'Open New Tab in $name',
+                  title: 'Open New Tab in {0}'.trf([name]),
                   subtitle: 'Starts a blank tab in this container',
                   iconName: 'plus',
                   onTap: () =>
@@ -548,10 +550,12 @@ class ContainerManageSheet extends StatelessWidget {
                 ),
                 const DividerLine(),
                 ActionRow(
-                  title: 'Always Open These Sites in $name',
+                  title: 'Always Open These Sites in {0}'.trf([name]),
                   subtitle: siteCount == 0
                       ? 'No sites yet'
-                      : '$siteCount $siteWord open here',
+                      : siteCount == 1
+                      ? '{0} site open here'.trf([siteCount])
+                      : '{0} sites open here'.trf([siteCount]),
                   iconName: 'globe',
                   onTap: () =>
                       Navigator.of(context).pop(ContainerManageAction.domains),
@@ -699,7 +703,7 @@ class _ContainerDomainsPageState extends ConsumerState<ContainerDomainsPage> {
                 backgroundColor: OxideColors.accentPrimary,
               ),
               onPressed: _add,
-              child: const Text('Add'),
+              child: Text('Add'.tr),
             ),
           ],
         ),
@@ -720,7 +724,7 @@ class _ContainerDomainsPageState extends ConsumerState<ContainerDomainsPage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
             child: Text(
-              'No sites yet.',
+              'No sites yet.'.tr,
               style: TextStyle(color: OxideColors.textSecondary, fontSize: 12),
             ),
           )
@@ -850,14 +854,15 @@ Future<void> clearContainerStorageFlow(
     builder: (ctx) => AlertDialog(
       backgroundColor: OxideColors.surfaceElevated,
       title: Text(
-        'Clear "$name"?',
+        'Clear "{0}"?'.trf([name]),
         style: TextStyle(
           fontFamily: OxideTypography.ui,
           color: OxideColors.textPrimary,
         ),
       ),
       content: Text(
-        'Its cookies, logins and saved site data are deleted, and its open tabs close. Other containers are not touched.',
+        'Its cookies, logins and saved site data are deleted, and its open tabs close. Other containers are not touched.'
+            .tr,
         style: TextStyle(
           fontFamily: OxideTypography.ui,
           color: OxideColors.textSecondary,
@@ -866,12 +871,12 @@ Future<void> clearContainerStorageFlow(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Cancel'),
+          child: Text('Cancel'.tr),
         ),
         TextButton(
           onPressed: () => Navigator.pop(ctx, true),
-          child: const Text(
-            'Clear',
+          child: Text(
+            'Clear'.tr,
             style: TextStyle(color: OxideColors.statusBurn),
           ),
         ),
@@ -923,14 +928,15 @@ Future<void> deleteContainerFlow(
     builder: (ctx) => AlertDialog(
       backgroundColor: OxideColors.surfaceElevated,
       title: Text(
-        'Delete "$name"?',
+        'Delete "{0}"?'.trf([name]),
         style: TextStyle(
           fontFamily: OxideTypography.ui,
           color: OxideColors.textPrimary,
         ),
       ),
       content: Text(
-        'Its cookies, logins and site data are deleted, its open tabs close, and its name, colour, icon and sites are removed. This cannot be undone.',
+        'Its cookies, logins and site data are deleted, its open tabs close, and its name, colour, icon and sites are removed. This cannot be undone.'
+            .tr,
         style: TextStyle(
           fontFamily: OxideTypography.ui,
           color: OxideColors.textSecondary,
@@ -939,12 +945,12 @@ Future<void> deleteContainerFlow(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Cancel'),
+          child: Text('Cancel'.tr),
         ),
         TextButton(
           onPressed: () => Navigator.pop(ctx, true),
-          child: const Text(
-            'Delete',
+          child: Text(
+            'Delete'.tr,
             style: TextStyle(color: OxideColors.statusBurn),
           ),
         ),

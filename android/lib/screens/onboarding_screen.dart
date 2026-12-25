@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import '../services/app_language.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -252,7 +254,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
             const SizedBox(width: 48, height: 48)
           else
             IconButton(
-              tooltip: 'Back',
+              tooltip: 'Back'.tr,
               onPressed: _finishing ? null : () => _goTo(_page - 1),
               icon: OxideIcon('back', size: 22, color: OxideColors.textPrimary),
             ),
@@ -262,9 +264,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
               key: const ValueKey('onboarding-skip'),
               onPressed: _finishing ? null : () => _finish(),
               child: Text(
-                'Skip',
+                'Skip'.tr,
                 style: TextStyle(
                   fontFamily: OxideTypography.ui,
+                  fontFamilyFallback: OxideTypography.uiFallback,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: OxideColors.textSecondary,
@@ -311,9 +314,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
   Widget _stepLabel(int step) {
     return Center(
       child: Text(
-        'STEP $step OF $_kPageCount',
+        'STEP {0} OF {1}'.trf([step, _kPageCount]),
         style: TextStyle(
           fontFamily: OxideTypography.ui,
+          fontFamilyFallback: OxideTypography.uiFallback,
           fontSize: 11,
           fontWeight: FontWeight.w600,
           letterSpacing: 1.4,
@@ -343,6 +347,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
         textAlign: TextAlign.center,
         style: TextStyle(
           fontFamily: OxideTypography.ui,
+          fontFamilyFallback: OxideTypography.uiFallback,
           fontSize: 13.5,
           height: 1.45,
           color: OxideColors.textSecondary,
@@ -362,7 +367,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
           _stepLabel(1),
           const Spacer(),
           Semantics(
-            label: 'Oxide Browser mark',
+            label: 'Oxide Browser mark'.tr,
             child: SizedBox(
               width: 216,
               height: 216,
@@ -411,11 +416,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
             ),
           ),
           const Spacer(),
-          _headline('Your browser,\nyour rules.'),
+          _headline('Your browser,\nyour rules.'.tr),
           const SizedBox(height: 14),
           _sub(
-            'Oxide blocks trackers and ads on your phone. '
-            'Your history stays on it unless you choose otherwise.',
+            ('Oxide blocks trackers and ads on your phone. '
+                    'Your history stays on it unless you choose otherwise.')
+                .tr,
           ),
           const SizedBox(height: 20),
           Container(
@@ -424,9 +430,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
-                'No account  ·  No tracking  ·  No AI',
+                'No account  ·  No tracking  ·  No AI'.tr,
                 style: TextStyle(
                   fontFamily: OxideTypography.ui,
+                  fontFamilyFallback: OxideTypography.uiFallback,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                   color: OxideGlass.onGlassPrimary,
@@ -436,20 +443,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
           ),
           const SizedBox(height: 14),
           Text(
-            'Made in Love with Pineapple 🍍',
+            'Made in Love with Pineapple 🍍'.tr,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: OxideTypography.ui,
+              fontFamilyFallback: OxideTypography.uiFallback,
               fontSize: 12.5,
               color: OxideColors.textSecondary,
             ),
           ),
           const SizedBox(height: 4),
           Text(
-            '© 2026 Orin Developers',
+            '© 2026 Orin Developers'.tr,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: OxideTypography.ui,
+              fontFamilyFallback: OxideTypography.uiFallback,
               fontSize: 11.5,
               color: OxideColors.textMuted,
             ),
@@ -471,9 +480,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
           const SizedBox(height: 10),
           _stepLabel(2),
           const SizedBox(height: 14),
-          _headline('Choose your shield'),
+          _headline('Choose your shield'.tr),
           const SizedBox(height: 10),
-          _sub('Protection is on either way. Change it any time in Settings.'),
+          _sub(
+            'Protection is on either way. Change it any time in Settings.'.tr,
+          ),
           const SizedBox(height: 20),
           _shieldCard(
             choice: _ShieldChoice.standard,
@@ -500,8 +511,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
           // Live demo counter: illustrative, labelled as a demo.
           Semantics(
             liveRegion: true,
-            label:
-                'Demo: ${strict ? 214 : 128} trackers stopped on a sample page with ${strict ? 'Strict' : 'Standard'} shield',
+            label: 'Demo: {0} trackers stopped on a sample page with {1} shield'
+                .trf([strict ? 214 : 128, (strict ? 'Strict' : 'Standard').tr]),
             child: ExcludeSemantics(
               child: Container(
                 padding: const EdgeInsets.symmetric(
@@ -519,9 +530,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'Demo · trackers stopped on a sample page',
+                        'Demo · trackers stopped on a sample page'.tr,
                         style: TextStyle(
                           fontFamily: OxideTypography.ui,
+                          fontFamilyFallback: OxideTypography.uiFallback,
                           fontSize: 12.5,
                           color: OxideGlass.onGlassSecondary,
                         ),
@@ -539,6 +551,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                         '$value',
                         style: TextStyle(
                           fontFamily: OxideTypography.ui,
+                          fontFamilyFallback: OxideTypography.uiFallback,
                           fontSize: 24,
                           fontWeight: FontWeight.w700,
                           color: OxideGlass.onGlassPrimary,
@@ -566,7 +579,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     return Semantics(
       button: true,
       selected: selected,
-      label: '$title shield, $tagline. ${points.join('. ')}',
+      label: '{0} shield, {1}. {2}'.trf([
+        title.tr,
+        tagline.tr,
+        points.map((p) => p.tr).join('. '),
+      ]),
       child: ExcludeSemantics(
         child: AnimatedContainer(
           duration: OxideMotion.short,
@@ -587,9 +604,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                   Row(
                     children: [
                       Text(
-                        title,
+                        title.tr,
                         style: TextStyle(
                           fontFamily: OxideTypography.ui,
+                          fontFamilyFallback: OxideTypography.uiFallback,
                           fontSize: 17,
                           fontWeight: FontWeight.w700,
                           color: OxideGlass.onGlassPrimary,
@@ -598,11 +616,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          tagline,
+                          tagline.tr,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontFamily: OxideTypography.ui,
+                            fontFamilyFallback: OxideTypography.uiFallback,
                             fontSize: 12.5,
                             color: OxideGlass.onGlassSecondary,
                           ),
@@ -619,11 +638,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                             shape: BoxShape.circle,
                             color: OxideColors.accentPrimary,
                           ),
-                          child: const Center(
+                          child: Center(
                             child: OxideIcon(
                               'check',
                               size: 12,
-                              color: Colors.white,
+                              color: OxideColors.onAccent,
                             ),
                           ),
                         ),
@@ -644,9 +663,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                           const SizedBox(width: 7),
                           Expanded(
                             child: Text(
-                              p,
+                              p.tr,
                               style: TextStyle(
                                 fontFamily: OxideTypography.ui,
+                                fontFamilyFallback: OxideTypography.uiFallback,
                                 fontSize: 13,
                                 color: OxideGlass.onGlassSecondary,
                               ),
@@ -668,7 +688,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
   Widget _makeYours() {
     const engines = [
       SearchEngineId.duckduckgo,
-      SearchEngineId.brave,
       SearchEngineId.startpage,
       SearchEngineId.qwant,
       SearchEngineId.mojeek,
@@ -682,11 +701,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
           const SizedBox(height: 10),
           _stepLabel(3),
           const SizedBox(height: 14),
-          _headline('Make it yours'),
+          _headline('Make it yours'.tr),
           const SizedBox(height: 10),
-          _sub('Search, glass and accent — previewed live, applied at once.'),
+          _sub(
+            'Search, glass and accent — previewed live, applied at once.'.tr,
+          ),
           const SizedBox(height: 18),
-          _sectionLabel('Search engine'),
+          _sectionLabel('Search engine'.tr),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -695,15 +716,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
           ),
           const SizedBox(height: 6),
           Text(
-            'More engines in Settings.',
+            'More engines in Settings.'.tr,
             style: TextStyle(
               fontFamily: OxideTypography.ui,
+              fontFamilyFallback: OxideTypography.uiFallback,
               fontSize: 11.5,
               color: OxideColors.textSecondary,
             ),
           ),
           const SizedBox(height: 18),
-          _sectionLabel('Ember glass'),
+          _sectionLabel('Ember glass'.tr),
           const SizedBox(height: 8),
           _glassPreview(),
           const SizedBox(height: 10),
@@ -716,7 +738,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
             ],
           ),
           const SizedBox(height: 18),
-          _sectionLabel('Accent'),
+          _sectionLabel('Accent'.tr),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -742,6 +764,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
         text,
         style: TextStyle(
           fontFamily: OxideTypography.ui,
+          fontFamilyFallback: OxideTypography.uiFallback,
           fontSize: 13,
           fontWeight: FontWeight.w700,
           color: OxideColors.textPrimary,
@@ -756,7 +779,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     return Semantics(
       button: true,
       selected: selected,
-      label: 'Search with ${engine.name}',
+      label: 'Search with {0}'.trf([engine.name]),
       child: ExcludeSemantics(
         child: AnimatedContainer(
           duration: OxideMotion.short,
@@ -785,6 +808,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                     engine.name,
                     style: TextStyle(
                       fontFamily: OxideTypography.ui,
+                      fontFamilyFallback: OxideTypography.uiFallback,
                       fontSize: 13,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                       color: OxideGlass.onGlassPrimary,
@@ -802,7 +826,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
   /// Mini browser chrome preview rendered in the chosen glass style.
   Widget _glassPreview() {
     return Semantics(
-      label: 'Preview of ${_glass.name} glass',
+      label: 'Preview of {0} glass'.trf([_glassLabel(_glass).tr]),
       child: ExcludeSemantics(
         child: Container(
           height: 64,
@@ -822,6 +846,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                   'oxide.browser',
                   style: TextStyle(
                     fontFamily: OxideTypography.ui,
+                    fontFamilyFallback: OxideTypography.uiFallback,
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: OxideGlass.onGlassPrimary,
@@ -840,17 +865,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     );
   }
 
+  String _glassLabel(GlassStyle g) => switch (g) {
+    GlassStyle.solid => 'Solid',
+    GlassStyle.subtle => 'Subtle',
+    GlassStyle.vivid => 'Vivid',
+  };
+
   Widget _glassChip(GlassStyle g) {
     final selected = _glass == g;
-    final label = switch (g) {
-      GlassStyle.solid => 'Solid',
-      GlassStyle.subtle => 'Subtle',
-      GlassStyle.vivid => 'Vivid',
-    };
+    final label = _glassLabel(g);
     return Semantics(
       button: true,
       selected: selected,
-      label: '$label glass',
+      label: '{0} glass'.trf([label.tr]),
       child: ExcludeSemantics(
         child: AnimatedContainer(
           duration: OxideMotion.short,
@@ -870,9 +897,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
               padding: const EdgeInsets.symmetric(vertical: 11),
               child: Center(
                 child: Text(
-                  label,
+                  label.tr,
                   style: TextStyle(
                     fontFamily: OxideTypography.ui,
+                    fontFamilyFallback: OxideTypography.uiFallback,
                     fontSize: 13,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     color: OxideGlass.onGlassPrimary,
@@ -889,17 +917,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
   Widget _accentSwatch(AccentColorSetting a) {
     final selected = _accent == a;
     final label = switch (a) {
-      AccentColorSetting.oxideEmber => 'Oxide Ember accent',
-      AccentColorSetting.torViolet => 'Tor Violet accent',
-      AccentColorSetting.cobaltBlue => 'Cobalt Blue accent',
-      AccentColorSetting.emerald => 'Emerald accent',
-      AccentColorSetting.monochrome => 'Monochrome accent',
+      AccentColorSetting.oxideEmber => 'Oxide Ember',
+      AccentColorSetting.torViolet => 'Tor Violet',
+      AccentColorSetting.cobaltBlue => 'Cobalt Blue',
+      AccentColorSetting.emerald => 'Emerald',
+      AccentColorSetting.monochrome => 'Monochrome',
       _ => 'Accent',
     };
     return Semantics(
       button: true,
       selected: selected,
-      label: label,
+      label: '{0} accent'.trf([label.tr]),
       child: ExcludeSemantics(
         child: InkWell(
           customBorder: const CircleBorder(),
@@ -990,48 +1018,53 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
             ),
           ),
           const SizedBox(height: 8),
-          _headline("You're protected."),
+          _headline("You're protected.".tr),
           const SizedBox(height: 6),
           _sub(
-            'Your choices are set. Everything can change later in Settings.',
+            'Your choices are set. Everything can change later in Settings.'.tr,
           ),
           const SizedBox(height: 12),
           _summaryRow(
             leading: EngineMark(engine: engine, size: 22),
-            title: 'Search with ${engine.name}',
-            subtitle: 'Your default search engine',
+            title: 'Search with {0}'.trf([engine.name]),
+            subtitle: 'Your default search engine'.tr,
           ),
           const SizedBox(height: 10),
           _summaryRow(
             icon: 'oxide_shield',
-            title: '${strict ? 'Strict' : 'Standard'} shield',
-            subtitle: strict
-                ? 'Aggressive blocking, HTTPS-only'
-                : 'Balanced blocking, HTTPS upgraded',
-          ),
-          const SizedBox(height: 10),
-          _summaryRow(
-            icon: 'oxide_shield',
-            title: 'Oxide Shield built in',
+            title: '{0} shield'.trf([(strict ? 'Strict' : 'Standard').tr]),
             subtitle:
-                'Ads and trackers blocked. uBlock Origin is on by '
-                'default; turn it off anytime in Extensions.',
+                (strict
+                        ? 'Aggressive blocking, HTTPS-only'
+                        : 'Balanced blocking, HTTPS upgraded')
+                    .tr,
+          ),
+          const SizedBox(height: 10),
+          _summaryRow(
+            icon: 'oxide_shield',
+            title: 'Oxide Shield built in'.tr,
+            subtitle:
+                ('Ads and trackers blocked. uBlock Origin is on by '
+                        'default; turn it off anytime in Extensions.')
+                    .tr,
           ),
           const SizedBox(height: 10),
           _summaryRow(
             icon: 'bell',
-            title: 'Background audio controls',
+            title: 'Background audio controls'.tr,
             subtitle:
-                'Notification permission for play, pause and skip '
-                'controls while you listen.',
+                ('Notification permission for play, pause and skip '
+                        'controls while you listen.')
+                    .tr,
           ),
           const Spacer(),
           TextButton(
             onPressed: _finishing ? null : () => _finish(requestDefault: true),
             child: Text(
-              'Set as Default Browser',
+              'Set as Default Browser'.tr,
               style: TextStyle(
                 fontFamily: OxideTypography.ui,
+                fontFamilyFallback: OxideTypography.uiFallback,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: OxideColors.textSecondary,
@@ -1078,9 +1111,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  title,
+                  title.tr,
                   style: TextStyle(
                     fontFamily: OxideTypography.ui,
+                    fontFamilyFallback: OxideTypography.uiFallback,
                     fontSize: 14.5,
                     fontWeight: FontWeight.w600,
                     color: OxideGlass.onGlassPrimary,
@@ -1088,9 +1122,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  subtitle,
+                  subtitle.tr,
                   style: TextStyle(
                     fontFamily: OxideTypography.ui,
+                    fontFamilyFallback: OxideTypography.uiFallback,
                     fontSize: 12,
                     color: OxideGlass.onGlassSecondary,
                   ),
@@ -1117,7 +1152,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
         mainAxisSize: MainAxisSize.min,
         children: [
           Semantics(
-            label: 'Step ${_page + 1} of $_kPageCount',
+            label: 'Step {0} of {1}'.trf([_page + 1, _kPageCount]),
             child: ExcludeSemantics(
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -1148,7 +1183,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
               key: const ValueKey('onboarding-primary'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: OxideColors.accentPrimary,
-                foregroundColor: Colors.white,
+                foregroundColor: OxideColors.onAccent,
                 disabledBackgroundColor: OxideColors.accentPrimary.withValues(
                   alpha: 0.5,
                 ),
@@ -1163,10 +1198,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
               child: AnimatedSwitcher(
                 duration: OxideMotion.short,
                 child: Text(
-                  label,
+                  label.tr,
                   key: ValueKey(label),
                   style: const TextStyle(
                     fontFamily: OxideTypography.ui,
+                    fontFamilyFallback: OxideTypography.uiFallback,
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                   ),

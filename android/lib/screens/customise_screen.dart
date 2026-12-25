@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../services/app_language.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -110,6 +113,7 @@ class CustomiseScreen extends ConsumerWidget {
               subtitle: layout.isDefault
                   ? 'Already the default layout.'
                   : 'Restores every button and row.',
+              trailing: layout.isDefault ? const SizedBox.shrink() : null,
               onTap: () {
                 if (layout.isDefault) return;
                 save(const CustomiseLayout());
@@ -164,7 +168,7 @@ class _ReorderSection extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    labels[id] ?? id,
+                    (labels[id] ?? id).tr,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: OxideTypography.settingTitle.copyWith(
@@ -178,7 +182,7 @@ class _ReorderSection extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsetsDirectional.only(end: 10),
                     child: Text(
-                      'Always shown',
+                      'Always shown'.tr,
                       style: OxideTypography.settingSubtitle,
                     ),
                   )
@@ -209,7 +213,7 @@ class _ReorderSection extends StatelessWidget {
                         vertical: 12,
                       ),
                       child: OxideIcon(
-                        'list',
+                        'grip',
                         size: 18,
                         color: OxideColors.textMuted,
                       ),
