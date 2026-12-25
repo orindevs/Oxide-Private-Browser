@@ -57,6 +57,14 @@ class ThumbnailStore {
 
   static bool has(String tabId) => _memory.containsKey(tabId);
 
+  /// Test helper: seeds a cached preview without a live capture.
+  @visibleForTesting
+  static void seedForTest(String tabId, Uint8List bytes) {
+    _memory[tabId] = bytes;
+    _capturedAt[tabId] = DateTime.now();
+    revision.value++;
+  }
+
   static Uint8List? bytesFor(String tabId) => _memory[tabId];
 
   /// When [tabId]'s preview was captured, or null if there is none.

@@ -8684,4 +8684,35 @@ const Map<String, List<String>> oxideSettingsStrings = {
     '© 2026 Orin Developers',
     '© 2026 Orin Developers',
   ],
+  'Active: {0}. The Oxide vault fills logins, cards and addresses itself.': [
+    'Activo: {0}. La bóveda de Oxide rellena inicios de sesión, tarjetas y direcciones.',
+    'نشط: {0}. خزنة Oxide تملأ بيانات الدخول والبطاقات والعناوين بنفسها.',
+    'Actif : {0}. Le coffre Oxide remplit lui-même identifiants, cartes et adresses.',
+    'Aktiv: {0}. Der Oxide-Tresor füllt Logins, Karten und Adressen selbst aus.',
+    'सक्रिय: {0}. Oxide वॉल्ट लॉगिन, कार्ड और पते खुद भरता है।',
+  ],
+  'Passkeys are handled by Android and your chosen provider (for example Google Password Manager or another passkey app). Oxide never sees or stores your passkeys, and they are never in Oxide sync.':
+      [
+        'Las claves de acceso las gestionan Android y tu proveedor elegido (por ejemplo, el Gestor de contraseñas de Google u otra app). Oxide nunca las ve ni las guarda, y nunca están en la sincronización de Oxide.',
+        'تتولى Android ومزوّدك المختار مفاتيح المرور (مثل مدير كلمات مرور Google أو تطبيق آخر). Oxide لا يراها ولا يخزّنها أبدًا، ولا تدخل في مزامنة Oxide.',
+        'Les clés d’accès sont gérées par Android et votre fournisseur choisi (par exemple Google Password Manager ou une autre app). Oxide ne les voit ni ne les stocke jamais, et elles ne sont jamais dans la synchronisation Oxide.',
+        'Passkeys werden von Android und deinem gewählten Anbieter verwaltet (z. B. Google Passwortmanager oder eine andere App). Oxide sieht oder speichert sie nie, und sie sind nie in der Oxide-Synchronisierung.',
+        'पासकी Android और आपके चुने प्रदाता (जैसे Google Password Manager या कोई अन्य ऐप) संभालते हैं। Oxide उन्हें कभी नहीं देखता या सहेजता, और वे Oxide सिंक में कभी नहीं होतीं।',
+      ],
+  'When a website offers a passkey, Android shows the system prompt. Approve it with your fingerprint, face or PIN to sign in or create one.':
+      [
+        'Cuando un sitio web ofrece una clave de acceso, Android muestra el aviso del sistema. Apruébalo con tu huella, rostro o PIN para iniciar sesión o crear una.',
+        'عندما يعرض موقع مفتاح مرور، تُظهر Android مطالبة النظام. وافق ببصمتك أو وجهك أو الرقم السري لتسجيل الدخول أو إنشاء مفتاح.',
+        'Quand un site propose une clé d’accès, Android affiche l’invite système. Approuvez-la avec votre empreinte, votre visage ou votre code pour vous connecter ou en créer une.',
+        'Wenn eine Website eine Passkey anbietet, zeigt Android die Systemabfrage. Bestätige sie mit Fingerabdruck, Gesicht oder PIN, um dich anzumelden oder eine zu erstellen.',
+        'जब कोई वेबसाइट पासकी पेश करती है, तो Android सिस्टम प्रॉम्प्ट दिखाता है। साइन इन करने या पासकी बनाने के लिए फ़िंगरप्रिंट, चेहरे या PIN से मंज़ूरी दें।',
+      ],
+  'Some websites only allow passkeys in browsers they have approved. If a site says passkeys are not supported here, Oxide cannot override that list — sign in with your password instead, or create the passkey in an approved browser.':
+      [
+        'Algunos sitios solo permiten claves de acceso en navegadores que han aprobado. Si un sitio dice que aquí no se admiten, Oxide no puede anular esa lista: inicia sesión con tu contraseña o crea la clave en un navegador aprobado.',
+        'بعض المواقع تسمح بمفاتيح المرور فقط في متصفحات اعتمدتها. إذا قال موقع إنها غير مدعومة هنا، فلا يستطيع Oxide تجاوز تلك القائمة — سجّل الدخول بكلمة المرور أو أنشئ المفتاح في متصفح معتمد.',
+        'Certains sites n’autorisent les clés d’accès que dans les navigateurs qu’ils ont approuvés. Si un site dit qu’elles ne sont pas prises en charge ici, Oxide ne peut pas contourner cette liste — connectez-vous avec votre mot de passe ou créez la clé dans un navigateur approuvé.',
+        'Manche Websites erlauben Passkeys nur in von ihnen genehmigten Browsern. Wenn eine Seite sagt, Passkeys würden hier nicht unterstützt, kann Oxide diese Liste nicht umgehen — melde dich mit deinem Passwort an oder erstelle die Passkey in einem genehmigten Browser.',
+        'कुछ वेबसाइटें पासकी केवल अपने अनुमोदित ब्राउज़रों में अनुमति देती हैं। यदि कोई साइट कहे कि यहाँ पासकी समर्थित नहीं है, तो Oxide उस सूची को नहीं बदल सकता — पासवर्ड से साइन इन करें या अनुमोदित ब्राउज़र में पासकी बनाएँ।',
+      ],
 };

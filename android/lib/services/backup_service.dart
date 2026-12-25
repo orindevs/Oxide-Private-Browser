@@ -64,7 +64,8 @@ class BackupService {
     'animationSpeed',
     'glassStyle',
     // Tabs & navigation
-    'tabLayout', 'autoCloseTabs', 'swipeToSwitchTabs',
+    'tabLayout', 'autoCloseTabs', 'inactiveTabsAfter', 'sleepTabsAfter',
+    'swipeToSwitchTabs',
     'swipeDownOpensTabGrid', 'edgeSwipeNavigation',
     'openLinksInBackground', 'newTabOpens', 'pullToRefresh',
     'externalLinkBehavior', 'blockAppDeepLinkHijacking', 'cleanShareQr',
@@ -271,7 +272,21 @@ class BackupService {
     'animationSpeed': {'full', 'fast', 'reduced'},
     'glassStyle': {'solid', 'subtle', 'vivid'},
     'tabLayout': {'grid2', 'compactList', 'cardStack'},
-    'autoCloseTabs': {'never', 'after1Day', 'after7Days', 'after30Days'},
+    'autoCloseTabs': {
+      'never',
+      'after1Day',
+      'after7Days',
+      'after30Days',
+      'after90Days',
+    },
+    'inactiveTabsAfter': {'never', 'after7Days', 'after21Days', 'after30Days'},
+    'sleepTabsAfter': {
+      'never',
+      'after30Minutes',
+      'after1Hour',
+      'after6Hours',
+      'after24Hours',
+    },
     'newTabOpens': {'speedDialHome', 'blankPage'},
     'externalLinkBehavior': {
       'newPrivateTab',

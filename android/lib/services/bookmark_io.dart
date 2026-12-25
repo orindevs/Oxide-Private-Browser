@@ -4,6 +4,8 @@ import 'dart:convert';
 /// Formats:
 /// - JSON: `{"format":"oxide-bookmarks","version":1,"bookmarks":[{url,title,folder,tags,at}]}`
 /// - HTML: the Netscape bookmark format every major browser reads and writes.
+/// - JSON trees: Firefox's bookmark backup (`children`/`uri`) and the
+///   Chrome/Brave `Bookmarks` file (`roots`/`children`/`url`), folders kept.
 /// Only http and https URLs are imported. Anything else (javascript, file, intent:) is dropped.
 class BookmarkIo {
   BookmarkIo._();
@@ -78,6 +80,14 @@ class BookmarkIo {
     } on FormatException {
       return [];
     }
+    if (decoded is Map && decoded['roots'] is Map) {
+      return _parseChromeTree(decoded['roots'] as Map, stamp);
+    }
+    if (decoded is Map && decoded['children'] is List) {
+      final out = <Map<String, dynamic>>[];
+      _walkFirefox(decoded, const [], stamp, out);
+      return out;
+    }
     final list = decoded is Map ? decoded['bookmarks'] : decoded;
     if (list is! List) return [];
     final out = <Map<String, dynamic>>[];
@@ -93,6 +103,92 @@ class BookmarkIo {
         at: _atValue(e['at'], stamp),
       );
       if (b != null) out.add(b);
+    }
+    return out;
+  }
+
+  /// Firefox JSON backup: nested `children`; places carry `uri`,
+  /// folders carry `title`. Root wrappers (menu/toolbar/unfiled/mobile)
+  /// are not shown as folders. `dateAdded` is microseconds.
+  static void _walkFirefox(
+    Map node,
+    List<String> folderPath,
+    int stamp,
+    List<Map<String, dynamic>> out,
+  ) {
+    final children = node['children'];
+    if (children is! List) return;
+    for (final child in children) {
+      if (child is! Map) continue;
+      final type = '${child['type'] ?? ''}';
+      final uri = '${child['uri'] ?? ''}';
+      if (uri.isNotEmpty && type != 'text/x-moz-place-container') {
+        final micros = child['dateAdded'];
+        final b = _fromFields(
+          url: uri,
+          title: '${child['title'] ?? ''}',
+          folder: folderPath.join(' / '),
+          tags: '${child['tags'] ?? ''}'.split(','),
+          at: micros is num && micros > 0 ? micros ~/ 1000 : stamp,
+        );
+        if (b != null) out.add(b);
+      } else if (child['children'] is List) {
+        final title = '${child['title'] ?? ''}'.trim();
+        final isRoot =
+            child['root'] != null ||
+            const {
+              'menu',
+              'toolbar',
+              'unfiled',
+              'mobile',
+            }.contains('${child['guid'] ?? ''}');
+        _walkFirefox(
+          child,
+          (title.isEmpty || isRoot) ? folderPath : [...folderPath, title],
+          stamp,
+          out,
+        );
+      }
+    }
+  }
+
+  /// Chrome/Brave `Bookmarks` file: `roots.{bookmark_bar,other,synced}`
+  /// trees of `{type: folder|url, name, url, children, date_added}`.
+  /// `date_added` counts microseconds since 1601-01-01.
+  static List<Map<String, dynamic>> _parseChromeTree(Map roots, int stamp) {
+    final out = <Map<String, dynamic>>[];
+    void walk(Map node, List<String> folderPath) {
+      final children = node['children'];
+      if (children is List) {
+        for (final child in children) {
+          if (child is! Map) continue;
+          if ('${child['type'] ?? ''}' == 'folder') {
+            final name = '${child['name'] ?? ''}'.trim();
+            walk(child, name.isEmpty ? folderPath : [...folderPath, name]);
+          } else {
+            walk(child, folderPath);
+          }
+        }
+        return;
+      }
+      final rawDate = int.tryParse('${node['date_added'] ?? ''}') ?? 0;
+      // Chrome epoch (1601) microseconds -> Unix milliseconds.
+      final at = rawDate > 11644473600000000
+          ? (rawDate - 11644473600000000) ~/ 1000
+          : stamp;
+      final b = _fromFields(
+        url: '${node['url'] ?? ''}',
+        title: '${node['name'] ?? ''}',
+        folder: folderPath.join(' / '),
+        tags: const [],
+        at: at,
+      );
+      if (b != null) out.add(b);
+    }
+
+    for (final key in const ['bookmark_bar', 'other', 'synced']) {
+      final root = roots[key];
+      if (root is Map) walk(root, const []);
     }
     return out;
   }
@@ -153,6 +249,9 @@ class BookmarkIo {
     if (uri == null ||
         (uri.scheme != 'http' && uri.scheme != 'https') ||
         uri.host.isEmpty ||
+        // Onion addresses are never stored as bookmarks (Tor data
+        // stays in Tor tabs; see DataStore.addHistory).
+        uri.host.toLowerCase().endsWith('.onion') ||
         // Embedded credentials must never be stored, navigated to, or
         // re-exported (matching SyncEngine.isWebUrl).
         uri.userInfo.isNotEmpty) {

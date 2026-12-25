@@ -246,6 +246,10 @@ class PlatformService {
 
   Future<Map<String, dynamic>> getPlatformInfo() => _invoke('getPlatformInfo');
 
+  /// Real Widevine state from Android MediaDrm: {ok, available,
+  /// securityLevel, version, hdcpLevel, maxHdcpLevel}. See DrmSupport.
+  Future<Map<String, dynamic>> getDrmSupport() => _invoke('getDrmSupport');
+
   /// App-icon variants the user can pick in Settings. `white` is the
   /// white mark on a black tile, `black` the black mark on a white tile.
   static const List<String> appIconVariants = ['ember', 'white', 'black'];
@@ -356,8 +360,7 @@ class PlatformService {
   /// Starts Play's flexible in-app update flow (consent dialog, then
   /// background download). {ok, state: started|downloaded|available|
   /// not_available|unavailable}.
-  Future<Map<String, dynamic>> startPlayUpdate() =>
-      _invoke('startPlayUpdate');
+  Future<Map<String, dynamic>> startPlayUpdate() => _invoke('startPlayUpdate');
 
   /// Installs a downloaded flexible update and restarts Oxide.
   Future<Map<String, dynamic>> completePlayUpdate() =>
@@ -535,8 +538,8 @@ class PlatformService {
   /// Opens a PDF by content/file URI or plain path.
   /// Returns {ok, token, pageCount, sizes: [[widthPt, heightPt]..]} or
   /// {ok:false, reason: not_found|permission|password|too_large|invalid}.
-  Future<Map<String, dynamic>> pdfOpen(String uri) =>
-      _invoke('pdfOpen', {'uri': uri});
+  Future<Map<String, dynamic>> pdfOpen(String uri, {String? password}) =>
+      _invoke('pdfOpen', {'uri': uri, 'password': ?password});
 
   /// Renders one 0-based [page] at [width] px wide.
   /// Returns {ok, bytes (JPEG), width, height, page} or {ok:false, reason}.
@@ -546,6 +549,38 @@ class PlatformService {
     required int width,
   }) =>
       _invoke('pdfRenderPage', {'token': token, 'page': page, 'width': width});
+
+  /// Searches the open document (Android 15+). Returns
+  /// {ok, matches: [{page, bounds}], truncated} or
+  /// {ok:false, reason: stale|unsupported|search_failed}.
+  Future<Map<String, dynamic>> pdfSearch({
+    required int token,
+    required String query,
+  }) => _invoke('pdfSearch', {'token': token, 'query': query});
+
+  /// Plain text of one page for selection/copy (Android 15+).
+  Future<Map<String, dynamic>> pdfPageText({
+    required int token,
+    required int page,
+  }) => _invoke('pdfPageText', {'token': token, 'page': page});
+
+  /// Web + internal links of one page (Android 15+).
+  Future<Map<String, dynamic>> pdfPageLinks({
+    required int token,
+    required int page,
+  }) => _invoke('pdfPageLinks', {'token': token, 'page': page});
+
+  /// Applies annotations and writes a copy to [destUri] (Android 15+).
+  /// [payload] comes from `pdfAnnotationPayload` in pdf_tools.dart.
+  Future<Map<String, dynamic>> pdfSaveAnnotated({
+    required int token,
+    required String destUri,
+    required Map<String, dynamic> payload,
+  }) => _invoke('pdfSaveAnnotated', {
+    'token': token,
+    'destUri': destUri,
+    ...payload,
+  });
 
   /// Closes the document opened with [token] (no-op if it was replaced).
   Future<Map<String, dynamic>> pdfClose(int token) =>

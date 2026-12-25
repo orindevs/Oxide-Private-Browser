@@ -31,6 +31,7 @@ class PasswordHealthResult {
     required this.status,
     this.breachCount = 0,
     this.reuseCount = 1,
+    this.isWeak = false,
   });
 
   final String id;
@@ -44,6 +45,11 @@ class PasswordHealthResult {
   final int reuseCount;
 
   bool get isReused => reuseCount > 1;
+
+  /// Short or single-character-class password, judged on-device only
+  /// (see [PwnedPasswords.isWeakPassword]). Independent of breach status:
+  /// a weak password that is not in breach data yet is still weak.
+  final bool isWeak;
 }
 
 /// Outcome of one opt-in health check over the saved logins.
@@ -68,6 +74,7 @@ class PasswordHealthReport {
       .where((r) => r.status == PasswordHealthStatus.failed)
       .length;
   int get reusedCount => results.values.where((r) => r.isReused).length;
+  int get weakCount => results.values.where((r) => r.isWeak).length;
 }
 
 class PwnedPasswords {
@@ -154,12 +161,14 @@ class PwnedPasswords {
                   : PasswordHealthStatus.clear,
               breachCount: count,
               reuseCount: reuse[e.password] ?? 1,
+              isWeak: isWeakPassword(e.password),
             );
           } catch (_) {
             result = PasswordHealthResult(
               id: e.id,
               status: PasswordHealthStatus.failed,
               reuseCount: reuse[e.password] ?? 1,
+              isWeak: isWeakPassword(e.password),
             );
           }
           byPassword[e.password] = result;
@@ -169,11 +178,28 @@ class PwnedPasswords {
           status: result.status,
           breachCount: result.breachCount,
           reuseCount: result.reuseCount,
+          isWeak: result.isWeak,
         );
       }
       onProgress?.call(i + 1, entries.length);
     }
     return PasswordHealthReport(results: results, cancelled: cancelled);
+  }
+
+  /// Local strength floor: under 12 characters, or drawn from a single
+  /// character class (all lowercase / all digits / ...), or one repeated
+  /// character. Deliberately simple and explainable; breach and reuse
+  /// checks above catch the rest. Never leaves the device.
+  static bool isWeakPassword(String password) {
+    if (password.isEmpty) return false;
+    if (password.length < 12) return true;
+    if (password.split('').toSet().length == 1) return true;
+    var classes = 0;
+    if (RegExp(r'[a-z]').hasMatch(password)) classes++;
+    if (RegExp(r'[A-Z]').hasMatch(password)) classes++;
+    if (RegExp(r'[0-9]').hasMatch(password)) classes++;
+    if (RegExp(r'[^a-zA-Z0-9]').hasMatch(password)) classes++;
+    return classes < 2;
   }
 
   static int countForSuffix(String body, String suffix) {
