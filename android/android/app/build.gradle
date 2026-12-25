@@ -119,7 +119,7 @@ afterEvaluate {
 dependencies {
     // GeckoView 162 (Mozilla stable). The only web engine (the Android WebView engine was removed, plan 12.25).
     // Adds about 250 MB to the download and a large amount to the APK; see Oxide_Engine_Plan_GeckoView_WKWebView.md.
-    implementation "org.mozilla.geckoview:geckoview:162.0.20261204170453"
+    implementation "org.mozilla.geckoview:geckoview:162.0.20261218144139"
     implementation "androidx.browser:browser:1.8.0"
     implementation "androidx.swiperefreshlayout:swiperefreshlayout:1.1.0"
     // tor-android 0.4.9.18.1 (in-process TorService used by TorProxyManager). minSdk 24+ (app minSdk is 26).

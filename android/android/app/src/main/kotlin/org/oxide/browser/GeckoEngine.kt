@@ -22,7 +22,7 @@ import org.mozilla.geckoview.MediaSession as GeckoMediaSession
  */
 object GeckoEngine {
     /** The GeckoView library version. Must match the geckoview line in android/app/build.gradle (a test checks it). */
-    const val GECKO_VIEW_VERSION = "162.0.20261204170453"
+    const val GECKO_VIEW_VERSION = "162.0.20261218144139"
 
     private var runtime: GeckoRuntime? = null
     /** Application context, kept for the container context generations. Set when the runtime is created. */
@@ -117,6 +117,77 @@ object GeckoEngine {
         }
     }
 
+    /**
+     * Cache policy (Phase 3). Private and Tor tabs run in Gecko private
+     * mode, which keeps the HTTP cache in memory only — but Gecko's media
+     * cache writes to disk even in private browsing unless
+     * `browser.privatebrowsing.forceMediaMemoryCache` is set, so pin it
+     * (with Tor Browser's 64 MB in-memory media cap) or a private/Tor video
+     * leaves bytes on disk. Standard tabs keep the normal disk cache
+     * unless the user turns it off in Settings
+     * ([OxideNativeFlags.standardDiskCache]); the memory cache stays on
+     * either way, so private tabs still work with disk cache off.
+     * Re-applied at every runtime creation, so a Gecko default change
+     * cannot silently re-enable private disk caching.
+     */
+    fun applyCachePrefs() {
+        try {
+            GeckoPreferenceController.setGeckoPrefs(
+                listOf(
+                    GeckoPreferenceController.SetGeckoPreference.setBoolPref(
+                        "browser.privatebrowsing.forceMediaMemoryCache", true,
+                        GeckoPreferenceController.PREF_BRANCH_USER,
+                    ),
+                    GeckoPreferenceController.SetGeckoPreference.setIntPref(
+                        "media.memory_cache_max_size", 65536,
+                        GeckoPreferenceController.PREF_BRANCH_USER,
+                    ),
+                    GeckoPreferenceController.SetGeckoPreference.setBoolPref(
+                        "browser.cache.memory.enable", true,
+                        GeckoPreferenceController.PREF_BRANCH_USER,
+                    ),
+                    GeckoPreferenceController.SetGeckoPreference.setBoolPref(
+                        "browser.cache.disk.enable", OxideNativeFlags.standardDiskCache,
+                        GeckoPreferenceController.PREF_BRANCH_USER,
+                    ),
+                ),
+            ).accept(
+                { DebugLog.add("cache", "[cache] prefs pinned disk=${OxideNativeFlags.standardDiskCache}") },
+                { e -> DebugLog.add("cache", "[cache] prefs failed: ${e?.javaClass?.simpleName}") },
+            )
+        } catch (t: Throwable) {
+            DebugLog.add("cache", "[cache] prefs failed: ${t.javaClass.simpleName}")
+        }
+    }
+
+    /**
+     * Settings > Disk Cache for Standard Tabs. Turning it off also clears
+     * the disk cache already saved, so "off" means nothing is left on disk,
+     * not only that nothing new is written. Private/Tor tabs never use the
+     * disk cache either way. Safe before the runtime exists: the flag is
+     * read when it is created.
+     */
+    @Synchronized
+    fun setStandardDiskCache(on: Boolean) {
+        val was = OxideNativeFlags.standardDiskCache
+        OxideNativeFlags.standardDiskCache = on
+        // Dart pushes the whole config on any settings change; only a real
+        // change re-applies prefs (runtime creation applies them anyway).
+        if (was == on) return
+        val rt = runtime ?: return
+        applyCachePrefs()
+        if (was && !on) {
+            try {
+                rt.storageController.clearData(CACHE_FLAGS).accept(
+                    { DebugLog.add("cache", "[cache] disk cache cleared on turn-off") },
+                    { e -> DebugLog.add("cache", "[cache] turn-off clear failed: ${errorName(e)}") },
+                )
+            } catch (t: Throwable) {
+                DebugLog.add("cache", "[cache] turn-off clear failed: ${t.javaClass.simpleName}")
+            }
+        }
+    }
+
     /** Called when Tor starts or stops: DNS over HTTPS and the bundled uBlock follow Tor. */
     @Synchronized
     fun applyTorState() {
@@ -184,7 +255,13 @@ object GeckoEngine {
             // network requests, no prefetch/prerender (see shield extension:
             // network prediction stays off so linked hosts are not leaked).
             it.settings.setFetchPriorityEnabled(true)
+            // The standard disk-cache choice, persisted by MainActivity so a
+            // runtime created before Dart pushes settings still honours it.
+            OxideNativeFlags.standardDiskCache = context.applicationContext
+                .getSharedPreferences(BurnManager.PREFS, Context.MODE_PRIVATE)
+                .getBoolean("standard_disk_cache", true)
             applyEmePrefs()
+            applyCachePrefs()
             applyLocalNetworkAccess(it)
             applyDns()
             // Anti-fingerprinting at Gecko's standard level. Not Tor Browser level.
@@ -281,12 +358,15 @@ object GeckoEngine {
      * on success, and it is called exactly once, on the main thread, including when the runtime cannot be started.
      */
     fun clearData(context: Context, cookies: Boolean, cache: Boolean, siteData: Boolean, report: (List<String>) -> Unit) {
+        // Each choice clears only itself. SITE_DATA (471) bundles the
+        // caches, so using it for "cookies & site data" silently cleared
+        // the cache even when the user had unticked Cached Images & Files.
+        // Site data without cache is SITE_DATA minus ALL_CACHES (465);
+        // with cache ticked the total is the same 471 as before.
         var flags = 0L
-        if (siteData) flags = flags or SITE_DATA_FLAGS
-        else {
-            if (cookies) flags = flags or COOKIE_FLAG
-            if (cache) flags = flags or CACHE_FLAGS
-        }
+        if (siteData) flags = flags or SITE_DATA_NO_CACHE_FLAGS
+        else if (cookies) flags = flags or COOKIE_FLAG
+        if (cache) flags = flags or CACHE_FLAGS
         if (flags == 0L) {
             report(emptyList())
             return
@@ -507,6 +587,7 @@ object GeckoEngine {
     private const val COOKIE_FLAG = 1L        // COOKIES
     private const val CACHE_FLAGS = 2L or 4L  // NETWORK_CACHE | IMAGE_CACHE
     private const val SITE_DATA_FLAGS = 471L  // SITE_DATA: cookies, site storage and caches for all sites
+    private const val SITE_DATA_NO_CACHE_FLAGS = SITE_DATA_FLAGS and CACHE_FLAGS.inv()  // 465: site data, caches kept
     private const val DOM_STORAGE_FLAG = 16L  // DOM_STORAGES: site storage only, no cookies (bounce tracking)
 
     /** Bounce tracking on GeckoView: clears one tracker's site storage when a tab leaves it. */
@@ -1399,7 +1480,7 @@ class GeckoPageView(
                         try {
                             val file = GeckoPrint.saveToCache(activity, pdf)
                             if (file.length() == 0L) {
-                                file.delete()
+                                GeckoPrint.discard(file)
                                 DebugLog.add("print", "pdf empty", persist = false)
                                 finish(false, "pdf_empty")
                             } else {
@@ -1407,7 +1488,7 @@ class GeckoPageView(
                                     // The activity may have gone while the PDF was written.
                                     val current = ActivityHolder.current()
                                     if (current == null) {
-                                        file.delete()
+                                        GeckoPrint.discard(file)
                                         finish(false, "no_activity")
                                     } else {
                                         val reason = GeckoPrint.printFile(current, file, "Oxide page")

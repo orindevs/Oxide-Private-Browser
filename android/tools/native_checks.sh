@@ -9,7 +9,7 @@ ROOT="${OXIDE_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 KT="${OXIDE_KT:-/var/tmp/oxide-tools/kt}"
 KOTLINC=$KT/kc22/kotlinc/bin/kotlinc
 STDLIB=$KT/kc22/kotlinc/lib/kotlin-stdlib.jar
-GV_JAR="$KT/libs/geckoview-162.0.20261204170453-classes.jar"  # fetched by tools/kotlin_compile_check.sh
+GV_JAR="$KT/libs/geckoview-162.0.20261218144139-classes.jar"  # fetched by tools/kotlin_compile_check.sh
 SRC=$ROOT/android/app/src/main/kotlin
 # Predictable /var/tmp toolchain: only trust our own private directory tree.
 # shellcheck source=tools/_private_dir.sh

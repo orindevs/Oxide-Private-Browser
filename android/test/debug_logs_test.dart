@@ -21,7 +21,7 @@ void _mock(List<String> lines, {Map<String, dynamic>? snapshot}) {
           {
             'ok': true,
             'sdkInt': 34,
-            'geckoView': '162.0.20261204170453',
+            'geckoView': '162.0.20261218144139',
             'activeTabId': 'tab-1',
             'surfaceAttached': true,
             'surfaceSize': '1080 x 2000',

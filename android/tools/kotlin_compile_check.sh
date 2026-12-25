@@ -72,7 +72,7 @@ object R {
 EOS
 
 # GeckoView 162 classes (for the gecko/ engine shell). Fetched once from Mozilla's Maven server.
-GV_VER=162.0.20261204170453
+GV_VER=162.0.20261218144139
 GV_JAR="$KT/libs/geckoview-$GV_VER-classes.jar"
 if [ -e "$GV_JAR" ] || [ -L "$GV_JAR" ]; then
   oxide_require_owned_path "$GV_JAR" || exit 2

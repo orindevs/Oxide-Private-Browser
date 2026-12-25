@@ -34,7 +34,7 @@ void _mockChannels() {
         return {'ok': true, 'available': false};
       }
       if (call.method == 'getPlatformInfo') {
-        return {'ok': true, 'geckoVersion': '162.0.20261204170453'};
+        return {'ok': true, 'geckoVersion': '162.0.20261218144139'};
       }
       if (call.method == 'getShieldStats') {
         return {'ok': true, 'rulesLoaded': 4321};
