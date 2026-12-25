@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oxide_browser/models/tab_model.dart';
@@ -17,6 +18,13 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     Profiles.debugResetCache();
+    // Encrypted stores consult the native cipher; in tests it is
+    // unavailable, so legacy plaintext fallback applies.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('org.oxide.browser/platform'),
+          (_) async => <String, dynamic>{'ok': false},
+        );
   });
 
   group('profiles', () {

@@ -1,3 +1,4 @@
+import 'local_store_crypto.dart';
 import 'profiles.dart';
 
 import 'dart:async';
@@ -549,7 +550,7 @@ class NetworkInsights {
     _loadedKey = key;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(key);
+      final raw = await LocalStoreCrypto.readPlain(prefs, key);
       if (raw == null || raw.isEmpty) return;
       final decoded = jsonDecode(raw);
       if (decoded is! Map) return;
@@ -600,7 +601,8 @@ class NetworkInsights {
     if (_loadedKey != null && _loadedKey != key) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(
+      await LocalStoreCrypto.writePlain(
+        prefs,
         key,
         jsonEncode({
           'logOn': _logOn,

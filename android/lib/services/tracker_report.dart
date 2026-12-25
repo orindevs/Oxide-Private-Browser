@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'local_store_crypto.dart';
 import 'profiles.dart';
 
 /// Daily tracker report. Counts blocks per local day, and the top domains for that day.
@@ -166,7 +167,7 @@ class TrackerReport {
     key ??= _key;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(key);
+      final raw = await LocalStoreCrypto.readPlain(prefs, key);
       if (raw == null || raw.isEmpty) return <String, dynamic>{};
       final decoded = jsonDecode(raw);
       return decoded is Map
@@ -215,7 +216,7 @@ class TrackerReport {
           keepDomain: keepDomain,
         );
         final prefs = await SharedPreferences.getInstance();
-        return await prefs.setString(key, jsonEncode(next));
+        return LocalStoreCrypto.writePlain(prefs, key, jsonEncode(next));
       } catch (_) {
         return false;
       }

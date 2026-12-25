@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import '../services/app_language.dart';
 
 import 'package:flutter/material.dart';
@@ -8,9 +9,10 @@ import '../theme/oxide_colors.dart';
 import '../theme/oxide_motion.dart';
 import 'oxide_icon.dart';
 
-/// Burn progress sheet: animated flame + ember particles while the real
-/// burn stages run, determinate progress tied to those stages, then a
-/// check + summary. Reduced motion: static flame, no particles, no flicker.
+/// Burn progress sheet: the Burn flame with
+/// ember particles while the real burn stages run, determinate progress
+/// tied to those stages, then a check + summary. Reduced motion: static
+/// icon, no particles, no flicker.
 class BurnProgressSheet extends StatefulWidget {
   const BurnProgressSheet({
     super.key,
@@ -120,7 +122,7 @@ class _BurnProgressSheetState extends State<BurnProgressSheet>
                       ? (p.errors.isEmpty
                             ? 'Some data may not be wiped. Try again.'.tr
                             : 'Some data may not be wiped ({0}). Try again.'
-                                .trf([p.errors.join(', ')]))
+                                  .trf([p.errors.join(', ')]))
                       : p.label.tr,
                   textAlign: TextAlign.center,
                   style: TextStyle(color: OxideColors.textSecondary),

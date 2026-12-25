@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/settings_model.dart' show AccentColorSetting, kContainerSlots;
 import '../models/tab_model.dart';
+import 'local_store_crypto.dart';
 import 'profiles.dart';
 
 /// Spaces: one local switch that ties together the pieces Oxide already
@@ -241,7 +242,7 @@ class Spaces {
       final prefs = await SharedPreferences.getInstance();
       String? raw;
       try {
-        raw = prefs.getString(_kSpaces);
+        raw = await LocalStoreCrypto.readPlain(prefs, _kSpaces);
       } catch (_) {
         raw = ''; // wrong type stored: corrupt
       }
@@ -271,7 +272,8 @@ class Spaces {
     if (_listBad) return false;
     try {
       final prefs = await SharedPreferences.getInstance();
-      return await prefs.setString(
+      return LocalStoreCrypto.writePlain(
+        prefs,
         _kSpaces,
         jsonEncode([for (final s in spaces) s.toJson()]),
       );

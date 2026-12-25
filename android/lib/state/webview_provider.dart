@@ -470,9 +470,17 @@ void _onLoginSubmit(Ref ref, String tabId, String url, String json) {
   )) {
     return;
   }
-  final mode = ref.read(settingsProvider).passwordSaveMode;
+  final provider = ref.read(settingsProvider).passwordProvider;
+  // External autofill app owns saving; Oxide never prompts or stores.
+  if (provider == 'External autofill') return;
+  // Bitwarden saves need the master password, so always ask first.
+  final mode = provider == 'Bitwarden'
+      ? 'Ask'
+      : ref.read(settingsProvider).passwordSaveMode;
   final store = VaultStore.instance;
-  final existing = store.isUnlocked ? store.entries.toList() : null;
+  final existing = provider == 'Oxide vault' && store.isUnlocked
+      ? store.entries.toList()
+      : null;
   final action = LoginCapture.decideSave(
     mode: mode,
     site: site,
@@ -502,6 +510,7 @@ void _onLoginSubmit(Ref ref, String tabId, String url, String json) {
 /// Auto sign-in: fills only when the setting is on, the tab is standard, the vault is already
 /// unlocked (never a surprise fingerprint prompt on page load), and the site has exactly one login.
 Future<void> _autoFill(WebViewManager manager, Ref ref, String tabId) async {
+  if (ref.read(settingsProvider).passwordProvider != 'Oxide vault') return;
   if (!ref.read(settingsProvider).autoSignIn) return;
   final tabs = ref.read(browserProvider).tabs.where((t) => t.id == tabId);
   if (tabs.isEmpty || tabs.first.isPrivate) return;

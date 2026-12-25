@@ -60,6 +60,8 @@ class FloatingNavDock extends StatelessWidget {
   final ValueChanged<int>? onNewContainerTab;
   final VoidCallback onTabs;
   final VoidCallback onBurn;
+  final DockCenterAction centerAction;
+  final VoidCallback? onSettings;
 
   /// Opens the browsing menu (⋮). It sits at the right end of the dock for one-handed reach.
   final VoidCallback onMore;
@@ -108,6 +110,8 @@ class FloatingNavDock extends StatelessWidget {
     this.onNewContainerTab,
     required this.onTabs,
     required this.onBurn,
+    this.centerAction = DockCenterAction.burn,
+    this.onSettings,
     required this.onMore,
     this.moreKey,
     this.scale = 1.0,
@@ -446,10 +450,19 @@ class FloatingNavDock extends StatelessWidget {
       child: Center(
         child: Builder(
           builder: (fireContext) => OxidePressable(
-            semanticLabel: 'Burn',
-            semanticHint: 'Clears browsing data for this mode',
+            semanticLabel: centerAction == DockCenterAction.settings
+                ? 'Settings'
+                : 'Burn',
+            semanticHint: centerAction == DockCenterAction.settings
+                ? 'Opens Settings'
+                : 'Clears browsing data for this mode',
             pressedScale: 0.92,
             onTap: () {
+              if (centerAction == DockCenterAction.settings) {
+                OxideHaptics.tick();
+                onSettings?.call();
+                return;
+              }
               // Destructive: the heavy word of the haptic vocabulary.
               OxideHaptics.heavy();
               // A 350 ms ember wipe from the button, then Burn.
@@ -479,7 +492,13 @@ class FloatingNavDock extends StatelessWidget {
                 ],
               ),
               child: Center(
-                child: OxideIcon('burn_flame', size: 21, color: Colors.white),
+                child: OxideIcon(
+                  centerAction == DockCenterAction.settings
+                      ? 'settings'
+                      : 'burn_flame',
+                  size: 21,
+                  color: Colors.white,
+                ),
               ),
             ),
           ),

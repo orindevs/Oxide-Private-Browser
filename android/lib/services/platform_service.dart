@@ -481,6 +481,55 @@ class PlatformService {
       _invoke('vaultWrite', {'json': json});
   Future<Map<String, dynamic>> vaultReset() => _invoke('vaultReset');
 
+  // Phase-1 encrypted local store: history/bookmarks/settings JSON is
+  // encrypted natively under a hardware Keystore key (StrongBox where
+  // available) that never reaches Dart. See LocalStoreCrypto.
+  Future<Map<String, dynamic>> localCryptoStatus() =>
+      _invoke('localCryptoStatus');
+  Future<Map<String, dynamic>> localCryptoEncrypt(String key, String text) =>
+      _invoke('localCryptoEncrypt', {'key': key, 'text': text});
+  Future<Map<String, dynamic>> localCryptoDecrypt(String key, String text) =>
+      _invoke('localCryptoDecrypt', {'key': key, 'text': text});
+
+  // Bitwarden fetch-on-tap crypto (native, in-memory only). The
+  // master password crosses the channel once per fetch and is never
+  // stored; replies carry only the login hash / user key / field
+  // plaintext for that one fetch.
+  Future<Map<String, dynamic>> bitwardenLoginHash(
+    String email,
+    String password,
+    int iterations,
+  ) => _invoke('bitwardenLoginHash', {
+    'email': email,
+    'password': password,
+    'iterations': iterations,
+  });
+  Future<Map<String, dynamic>> bitwardenUnlock(
+    String email,
+    String password,
+    int iterations,
+    String protectedKey,
+  ) => _invoke('bitwardenUnlock', {
+    'email': email,
+    'password': password,
+    'iterations': iterations,
+    'protectedKey': protectedKey,
+  });
+  Future<Map<String, dynamic>> bitwardenDecryptField(
+    String userKeyB64,
+    String encString,
+  ) => _invoke('bitwardenDecryptField', {
+    'userKey': userKeyB64,
+    'encString': encString,
+  });
+  Future<Map<String, dynamic>> bitwardenEncryptField(
+    String userKeyB64,
+    String plainText,
+  ) => _invoke('bitwardenEncryptField', {
+    'userKey': userKeyB64,
+    'plainText': plainText,
+  });
+
   /// Biometric confirmation before deleting every saved login. Returns {ok, reason}.
   Future<Map<String, dynamic>> vaultConfirmClear() =>
       _invoke('vaultConfirmClear');

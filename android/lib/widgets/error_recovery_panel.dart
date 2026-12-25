@@ -62,9 +62,14 @@ class _ErrorRecoveryPanelState extends State<ErrorRecoveryPanel> {
   Future<void> _resetSettings() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(
-        Profiles.keyFor(kSettingsPrefsKey, profileId: Profiles.cachedActiveId),
+      final key = Profiles.keyFor(
+        kSettingsPrefsKey,
+        profileId: Profiles.cachedActiveId,
       );
+      await prefs.remove(key);
+      // Phase-1 encryption migration marker goes with the document,
+      // so a reset is not mistaken for a plaintext downgrade.
+      await prefs.remove('oxe_migrated__$key');
       if (mounted)
         setState(() => _status = 'Settings reset. Reload Oxide to apply.');
     } catch (_) {

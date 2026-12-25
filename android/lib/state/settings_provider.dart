@@ -12,6 +12,7 @@ import '../services/burn_delay.dart';
 import '../services/boot_log.dart'; // BOOT_DEBUG (temporary)
 import '../services/container_rules.dart';
 import '../services/identity_shield.dart';
+import '../services/local_store_crypto.dart';
 import '../services/login_capture.dart';
 import '../services/platform_service.dart';
 import '../services/profiles.dart';
@@ -83,6 +84,45 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     return result;
   }
 
+  /// Stored form of the settings document: a Keystore envelope
+  /// (phase-1 encrypted local store), or legacy plaintext only while
+  /// the key has never been migrated and encryption is unavailable.
+  /// Null refuses the write: once settings are encrypted, a failed
+  /// encryption must never downgrade them to plaintext or bump the
+  /// sync timestamp for a document that did not land.
+  static Future<String?> _encodeForStore(
+    SharedPreferences p,
+    String jsonKey,
+    String encoded,
+  ) async {
+    final envelope = await LocalStoreCrypto.encryptVerified(jsonKey, encoded);
+    if (envelope != null) return envelope;
+    String? current;
+    try {
+      current = p.getString(jsonKey);
+    } catch (_) {
+      current = null;
+    }
+    final wasEncrypted =
+        LocalStoreCrypto.isEnvelope(current) ||
+        await LocalStoreCrypto.isMigrated(p, jsonKey);
+    return wasEncrypted ? null : encoded;
+  }
+
+  static Future<bool> _writeDocument(
+    SharedPreferences p,
+    String jsonKey,
+    String encoded,
+  ) async {
+    final stored = await _encodeForStore(p, jsonKey, encoded);
+    if (stored == null) return false;
+    if (!await p.setString(jsonKey, stored)) return false;
+    if (LocalStoreCrypto.isEnvelope(stored)) {
+      await p.setBool(LocalStoreCrypto.markerKey(jsonKey), true);
+    }
+    return true;
+  }
+
   void _persist(SettingsState s) {
     if (_loading || _loadFailed) return;
     final bump = !_applyingRemote;
@@ -94,8 +134,9 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     final changedKey = _kChangedAt;
     unawaited(
       _enqueueWrite((p) async {
-        await p.setString(jsonKey, encoded);
-        if (bump) await p.setInt(changedKey, now);
+        if (await _writeDocument(p, jsonKey, encoded) && bump) {
+          await p.setInt(changedKey, now);
+        }
       }),
     );
   }
@@ -232,14 +273,31 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
         const Duration(seconds: 3),
       );
       if (generation != _loadGeneration) return;
-      final rawJson = prefs.getString(jsonKey);
+      final storedJson = prefs.getString(jsonKey);
+      // Phase-1 encrypted local store: an envelope decrypts here; a
+      // legacy plaintext document is migrated below once it proves
+      // decodable. An envelope that does not decrypt (or plaintext
+      // under a migrated key) throws into the load-failed path, which
+      // freezes persistence so defaults can never overwrite it.
+      String? rawJson = storedJson;
+      if (storedJson != null) {
+        rawJson = await LocalStoreCrypto.decodeStored(
+          prefs,
+          jsonKey,
+          storedJson,
+        );
+        if (rawJson == null) {
+          throw StateError('settings_decrypt_failed');
+        }
+        if (generation != _loadGeneration) return;
+      }
       // A reload starts from defaults, never from the outgoing
       // profile's values: absent fields must not leak across profiles.
       var next = isReload ? const SettingsState() : state;
       if (rawJson == null && seedIfAbsent != null) {
         next = seedIfAbsent.copyWith(hasCompletedOnboarding: true);
         final encoded = jsonEncode(next.toJson());
-        unawaited(_enqueueWrite((p) => p.setString(jsonKey, encoded)));
+        unawaited(_enqueueWrite((p) => _writeDocument(p, jsonKey, encoded)));
       }
       if (rawJson != null) {
         // A damaged settings payload keeps the defaults, and the other saved prefs below still load.
@@ -248,6 +306,18 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
           final decoded = jsonDecode(rawJson);
           if (decoded is Map<String, dynamic>) {
             next = settingsStateFromJson(decoded, next);
+            if (storedJson != null &&
+                !LocalStoreCrypto.isEnvelope(storedJson)) {
+              // Verified migration of the legacy plaintext document.
+              // Failure leaves it untouched; the next persist retries.
+              unawaited(
+                _enqueueWrite((p) => _writeDocument(p, jsonKey, rawJson!)),
+              );
+            } else if (storedJson != null) {
+              unawaited(
+                prefs.setBool(LocalStoreCrypto.markerKey(jsonKey), true),
+              );
+            }
           } else {
             _logLoadProblem('settings payload is not an object');
           }
@@ -597,6 +667,12 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   void setPasswordSaveMode(String v) =>
       state = state.copyWith(passwordSaveMode: v);
   void setAutoSignIn(bool v) => state = state.copyWith(autoSignIn: v);
+  void setPasswordProvider(String v) =>
+      state = state.copyWith(passwordProvider: v);
+  void setBitwardenServer(String v) =>
+      state = state.copyWith(bitwardenServer: v.trim());
+  void setBitwardenEmail(String v) =>
+      state = state.copyWith(bitwardenEmail: v.trim());
 
   /// Biometric Tab Lock. Turning it on is checked by the caller (biometricTabLockAvailable).
   void setLockPrivateTabs(bool v) => state = state.copyWith(lockPrivateTabs: v);
@@ -604,6 +680,11 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   /// Block Local Network Access. Native applies it to the Gecko runtime (browser_shell).
   void setBlockLocalNetworkAccess(bool v) =>
       state = state.copyWith(blockLocalNetworkAccess: v);
+
+  /// Disk Cache for Standard Tabs. Native applies it to Gecko and clears
+  /// the saved disk cache when turned off (browser_shell).
+  void setStandardDiskCache(bool v) =>
+      state = state.copyWith(standardDiskCache: v);
 
   /// Auto-Shred list. Duplicates are ignored.
   void addAutoShredDomain(String domain) {
@@ -815,6 +896,12 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
       state = state.copyWith(fpMediaDevices: v, identityPreset: 'custom');
   void setFpSpeechVoices(bool v) =>
       state = state.copyWith(fpSpeechVoices: v, identityPreset: 'custom');
+
+  /// Standard history a Burn removes (Settings > Burn). Local only.
+  void setBurnRange(BurnRange v) => state = state.copyWith(burnRange: v);
+
+  void setDockCenterAction(DockCenterAction v) =>
+      state = state.copyWith(dockCenterAction: v);
 
   Future<void> setBurnOnExit(bool v) async {
     state = state.copyWith(burnOnExit: v);

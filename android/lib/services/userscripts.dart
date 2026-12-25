@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'local_store_crypto.dart';
+
 /// File-only userscripts. Scripts come from a file the user picks. Oxide never downloads them.
 /// Each script runs only on pages its @match / @include lines name, and never on private or onion tabs.
 class Userscript {
@@ -292,7 +294,7 @@ class UserscriptStore {
 
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_key);
+    final raw = await LocalStoreCrypto.readPlain(prefs, _key);
     if (raw == null) {
       current = const [];
       return;
@@ -312,7 +314,8 @@ class UserscriptStore {
   static Future<void> _save(List<Userscript> next) async {
     current = next;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
+    await LocalStoreCrypto.writePlain(
+      prefs,
       _key,
       jsonEncode(next.map((s) => s.toJson()).toList()),
     );

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/download_item.dart';
+import 'local_store_crypto.dart';
 import 'profiles.dart';
 
 class RssItem {
@@ -360,28 +361,29 @@ class P2Store {
   static Future<List<String>> feeds() async {
     final key = _kFeeds;
     final p = await SharedPreferences.getInstance();
-    return p.getStringList(key) ?? [];
+    return await LocalStoreCrypto.readStringList(p, key) ?? [];
   }
 
   static Future<void> addFeed(String u) async {
     final key = _kFeeds;
     final p = await SharedPreferences.getInstance();
-    final f = p.getStringList(key) ?? [];
+    final f = await LocalStoreCrypto.readStringList(p, key) ?? [];
     if (!f.contains(u)) f.add(u);
-    await p.setStringList(key, f);
+    await LocalStoreCrypto.writeStringList(p, key, f);
   }
 
   static Future<void> removeFeed(String u) async {
     final key = _kFeeds;
     final p = await SharedPreferences.getInstance();
-    final f = (p.getStringList(key) ?? [])..remove(u);
-    await p.setStringList(key, f);
+    final f = (await LocalStoreCrypto.readStringList(p, key) ?? [])
+      ..remove(u);
+    await LocalStoreCrypto.writeStringList(p, key, f);
   }
 
   static Future<List<MediaItem>> media() async {
     final key = _kMedia;
     final p = await SharedPreferences.getInstance();
-    final raw = p.getString(key);
+    final raw = await LocalStoreCrypto.readPlain(p, key);
     if (raw == null) return [];
     try {
       return [
@@ -396,7 +398,8 @@ class P2Store {
   static Future<void> _saveMedia(List<MediaItem> list, {String? key}) async {
     key ??= _kMedia;
     final p = await SharedPreferences.getInstance();
-    await p.setString(
+    await LocalStoreCrypto.writePlain(
+      p,
       key,
       jsonEncode([for (final e in list.take(200)) e.toJson()]),
     );

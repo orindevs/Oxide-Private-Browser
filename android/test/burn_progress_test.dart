@@ -37,10 +37,13 @@ void main() {
 
   test('standard burn clears traces and checks every result', () {
     final src = File('lib/state/burn_scope.dart').readAsStringSync();
-    expect(src, contains('forgetClosedTabs()'));
+    expect(src, contains('forgetClosedTabs(since: since)'));
     expect(src, contains('clearArchivedTabs()'));
     expect(src, contains('resetShieldTotals()'));
-    expect(src, contains('ok = await DataStore.clearHistory() && ok'));
+    expect(
+      src,
+      contains('ok = await DataStore.clearHistory(since: since) && ok'),
+    );
     expect(src, contains('BurnStage.clearingSiteData'));
   });
 

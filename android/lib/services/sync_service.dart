@@ -8,6 +8,7 @@ import '../models/settings_json.dart';
 import '../state/browser_provider.dart';
 import '../state/settings_provider.dart';
 import 'data_store.dart';
+import 'local_store_crypto.dart';
 import 'host_classification.dart';
 import 'platform_service.dart';
 import 'profiles.dart';
@@ -118,13 +119,13 @@ class SyncService {
     return types;
   }
 
-  static List<Map<String, dynamic>> _decodeRows(
+  static Future<List<Map<String, dynamic>>> _decodeRows(
     SharedPreferences prefs,
     String key,
     int cap,
-  ) {
+  ) async {
     try {
-      final raw = prefs.getString(key);
+      final raw = await LocalStoreCrypto.readPlain(prefs, key);
       if (raw == null) return [];
       final decoded = jsonDecode(raw);
       if (decoded is! List) return [];
@@ -141,9 +142,9 @@ class SyncService {
     }
   }
 
-  static List<String> _decodeSeen(SharedPreferences prefs) {
+  static Future<List<String>> _decodeSeen(SharedPreferences prefs) async {
     try {
-      final raw = prefs.getString(seenKey);
+      final raw = await LocalStoreCrypto.readPlain(prefs, seenKey);
       if (raw == null) return [];
       final decoded = jsonDecode(raw);
       if (decoded is! List) return [];
@@ -177,16 +178,16 @@ class SyncService {
     if (rows.isEmpty) return false;
     final key = pendingKey;
     final prefs = await SharedPreferences.getInstance();
-    final pending = _decodeRows(prefs, key, SyncEngine.maxSentTabs)
+    final pending = await _decodeRows(prefs, key, SyncEngine.maxSentTabs)
       ..add(rows.single);
     final trimmed = pending.length > SyncEngine.maxSentTabs
         ? pending.sublist(pending.length - SyncEngine.maxSentTabs)
         : pending;
-    return prefs.setString(key, jsonEncode(trimmed));
+    return LocalStoreCrypto.writePlain(prefs, key, jsonEncode(trimmed));
   }
 
   /// Decodes the received-tabs inbox stored under [key].
-  static List<Map<String, dynamic>> decodeInbox(
+  static Future<List<Map<String, dynamic>>> decodeInbox(
     SharedPreferences prefs,
     String key,
   ) => _decodeRows(prefs, key, maxInbox);
@@ -197,7 +198,7 @@ class SyncService {
     final key = inboxKey;
     try {
       final prefs = await SharedPreferences.getInstance();
-      notifier.state = _decodeRows(prefs, key, maxInbox);
+      notifier.state = await _decodeRows(prefs, key, maxInbox);
     } catch (_) {
       // Keep whatever is shown; the next sync round re-reads storage.
     }
@@ -290,7 +291,7 @@ class SyncService {
       // Queued send-to-device tabs ride this payload (the engine gates
       // them on the type switch); they are cleared below only after a
       // successful round with at least one peer.
-      final pendingSent = _decodeRows(
+      final pendingSent = await _decodeRows(
         prefs,
         pendingKey,
         SyncEngine.maxSentTabs,
@@ -529,15 +530,23 @@ class SyncService {
         // inbox (newest first, cap 50) and the seen ids (cap 200).
         sentInboxBefore = prefs.getString(inboxKey);
         sentSeenBefore = prefs.getString(seenKey);
-        final seen = _decodeSeen(prefs);
+        final seen = await _decodeSeen(prefs);
         final fresh = sentToAdd.where((s) => !seen.contains(s['id'])).toList();
         if (fresh.isNotEmpty) {
-          final inbox = [...fresh, ..._decodeRows(prefs, inboxKey, maxInbox)]
+          final inbox = [
+            ...fresh,
+            ...await _decodeRows(prefs, inboxKey, maxInbox),
+          ]
             ..sort((a, b) => (b['at'] as int).compareTo(a['at'] as int));
           final trimmedInbox = inbox.take(maxInbox).toList();
           final newSeen = [...seen, ...fresh.map((s) => s['id'] as String)];
-          await prefs.setString(inboxKey, jsonEncode(trimmedInbox));
-          await prefs.setString(
+          await LocalStoreCrypto.writePlain(
+            prefs,
+            inboxKey,
+            jsonEncode(trimmedInbox),
+          );
+          await LocalStoreCrypto.writePlain(
+            prefs,
             seenKey,
             jsonEncode(
               newSeen.length > maxSeen
@@ -552,7 +561,7 @@ class SyncService {
       } else {
         ensureProfile();
         // Keep the provider honest even when nothing new arrived.
-        sentInboxNotifier.state = _decodeRows(prefs, inboxKey, maxInbox);
+        sentInboxNotifier.state = await _decodeRows(prefs, inboxKey, maxInbox);
       }
 
       final peersRaw = res['peers'];
@@ -568,12 +577,16 @@ class SyncService {
         // write fails the tabs resend next round and receivers dedupe.
         try {
           final sentIds = pendingSent.map((s) => s['id']).toSet();
-          final remaining = _decodeRows(
+          final remaining = (await _decodeRows(
             prefs,
             pendingKey,
             SyncEngine.maxSentTabs,
-          ).where((s) => !sentIds.contains(s['id'])).toList();
-          await prefs.setString(pendingKey, jsonEncode(remaining));
+          )).where((s) => !sentIds.contains(s['id'])).toList();
+          await LocalStoreCrypto.writePlain(
+            prefs,
+            pendingKey,
+            jsonEncode(remaining),
+          );
         } catch (_) {}
       }
       final rejectedRaw = res['peersRejected'];

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'local_store_crypto.dart';
 import 'profiles.dart';
 
 /// Site icons for speed dials, history and the tab switcher.
@@ -232,7 +233,7 @@ class FaviconStore {
     _loaded = true;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(key);
+      final raw = await LocalStoreCrypto.readPlain(prefs, key);
       if (raw == null || raw.isEmpty) return true;
       final decoded = jsonDecode(raw);
       if (decoded is! Map) {
@@ -311,7 +312,7 @@ class FaviconStore {
       final encoded = <String, String>{
         for (final e in _icons.entries) e.key: base64Encode(e.value),
       };
-      return await prefs.setString(key, jsonEncode(encoded));
+      return LocalStoreCrypto.writePlain(prefs, key, jsonEncode(encoded));
     } catch (_) {
       return false;
     }

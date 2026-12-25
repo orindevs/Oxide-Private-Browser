@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/tab_model.dart';
 import 'host_classification.dart';
+import 'local_store_crypto.dart';
 import 'profiles.dart';
 
 /// Local notes & clippings (notes/clippings + profiles batch).
@@ -205,7 +206,8 @@ class NotesStore {
         _badKeys.remove(key);
         return (items: <Map<String, dynamic>>[], ok: true);
       }
-      final items = _tryDecode(raw);
+      final plain = await LocalStoreCrypto.decodeStored(prefs, key, raw);
+      final items = plain == null ? null : _tryDecode(plain);
       if (items != null) {
         _badKeys.remove(key);
         return (items: items, ok: true);
@@ -216,7 +218,14 @@ class NotesStore {
       } catch (_) {
         backupRaw = null;
       }
-      final recovered = _tryDecode(backupRaw);
+      final backupPlain = backupRaw == null
+          ? null
+          : await LocalStoreCrypto.decodeStored(
+              prefs,
+              '${key}_bak',
+              backupRaw,
+            );
+      final recovered = backupPlain == null ? null : _tryDecode(backupPlain);
       if (recovered != null) {
         _badKeys.remove(key);
         return (items: recovered, ok: true);
@@ -229,7 +238,10 @@ class NotesStore {
     }
   }
 
-  /// Call only under the key's lock.
+  /// Call only under the key's lock. Stored as a Keystore envelope
+  /// (see LocalStoreCrypto); the backup copy is encrypted too, and a
+  /// failed encryption never downgrades an encrypted key to plaintext
+  /// except for an erasing empty write.
   static Future<bool> _writeUnlocked(
     String key,
     List<Map<String, dynamic>> items, {
@@ -249,24 +261,54 @@ class NotesStore {
         }
         if (current == null) {
           wipeBackup = true;
-        } else if (_tryDecode(current) != null) {
-          if (!await prefs.setString('${key}_bak', current)) return false;
         } else {
-          String? backupRaw;
-          try {
-            backupRaw = prefs.getString('${key}_bak');
-          } catch (_) {
-            backupRaw = null;
-          }
-          if (_tryDecode(backupRaw) == null) {
-            _badKeys.add(key);
-            return false;
+          final plain = await LocalStoreCrypto.decodeStored(
+            prefs,
+            key,
+            current,
+          );
+          if (plain != null && _tryDecode(plain) != null) {
+            // Backup copy encrypted under the backup key's own AAD.
+            if (!await LocalStoreCrypto.writePlain(
+              prefs,
+              '${key}_bak',
+              plain,
+            )) {
+              return false;
+            }
+          } else {
+            String? backupRaw;
+            try {
+              backupRaw = prefs.getString('${key}_bak');
+            } catch (_) {
+              backupRaw = null;
+            }
+            final backupPlain = backupRaw == null
+                ? null
+                : await LocalStoreCrypto.decodeStored(
+                    prefs,
+                    '${key}_bak',
+                    backupRaw,
+                  );
+            if (backupPlain == null || _tryDecode(backupPlain) == null) {
+              _badKeys.add(key);
+              return false;
+            }
           }
         }
       }
-      if (!await prefs.setString(key, jsonEncode(items))) return false;
+      if (!await LocalStoreCrypto.writePlain(
+        prefs,
+        key,
+        jsonEncode(items),
+      )) {
+        return false;
+      }
       _badKeys.remove(key);
-      if (wipeBackup && !await prefs.remove('${key}_bak')) return false;
+      if (wipeBackup) {
+        await prefs.remove('${key}_bak');
+        await prefs.remove(LocalStoreCrypto.markerKey('${key}_bak'));
+      }
       return true;
     } catch (_) {
       return false;

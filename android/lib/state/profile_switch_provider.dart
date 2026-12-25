@@ -1,6 +1,8 @@
 // Made in Love with Pineapple 🍍
 // © 2026 Orin Developers
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -101,6 +103,14 @@ class ProfileSwitcher {
       }
 
       await settings.reloadForProfile(seedIfAbsent: outgoingSettings);
+      // Phase-1 encrypted local store: the incoming profile's legacy
+      // history/bookmarks migrate now that it is active (settings
+      // migrated inside the reload above). Failure is non-fatal and
+      // retries on the next launch/switch.
+      // Not awaited: migration must never hold a profile switch hostage
+      // to the platform channel; DataStore's per-key locks serialise it
+      // against the incoming profile's writes.
+      unawaited(DataStore.migrateProtectedStores());
       await browser.replaceStandardSessionForProfile();
 
       final hosts = await DataStore.siteShieldOff();
@@ -114,7 +124,7 @@ class ProfileSwitcher {
       try {
         final prefs = await SharedPreferences.getInstance();
         _ref.read(sentTabsInboxProvider.notifier).state =
-            SyncService.decodeInbox(prefs, inboxKey);
+            await SyncService.decodeInbox(prefs, inboxKey);
       } catch (_) {
         _ref.read(sentTabsInboxProvider.notifier).state = const [];
       }

@@ -5,6 +5,8 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'local_store_crypto.dart';
+
 /// Local multiple profiles.
 ///
 /// A profile is a *local data namespace*, not an account: nothing leaves
@@ -205,7 +207,7 @@ class Profiles {
       final prefs = await SharedPreferences.getInstance();
       String? raw;
       try {
-        raw = prefs.getString(_kProfiles);
+        raw = await LocalStoreCrypto.readPlain(prefs, _kProfiles);
       } catch (_) {
         raw = ''; // wrong type stored: corrupt
       }
@@ -236,7 +238,8 @@ class Profiles {
     if (_listBad) return false;
     try {
       final prefs = await SharedPreferences.getInstance();
-      return await prefs.setString(
+      return LocalStoreCrypto.writePlain(
+        prefs,
         _kProfiles,
         jsonEncode([for (final p in profiles) p.toJson()]),
       );
@@ -394,6 +397,9 @@ class Profiles {
         final key = keyFor(base, profileId: id);
         ok = await prefs.remove(key) && ok;
         ok = await prefs.remove('${key}_bak') && ok;
+        // Phase-1 encryption migration markers (LocalStoreCrypto).
+        ok = await prefs.remove('oxe_migrated__$key') && ok;
+        ok = await prefs.remove('oxe_migrated__${key}_bak') && ok;
       }
     } catch (_) {
       ok = false;

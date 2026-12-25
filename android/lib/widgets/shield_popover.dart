@@ -13,7 +13,9 @@ import '../theme/oxide_motion.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/settings_model.dart';
 import '../models/tab_model.dart';
+import '../state/burn_scope.dart';
 import '../services/tor_exit.dart';
 import '../state/tor_provider.dart';
 import '../theme/oxide_colors.dart';
@@ -140,6 +142,11 @@ class ShieldPopover extends ConsumerStatefulWidget {
   final VoidCallback? onViewCircuit; // onion tabs only
   final VoidCallback onOpenPrivacySettings;
 
+  /// Burns the current tab's mode (the shell's Burn, with its progress
+  /// sheet). The footer Burn button always asks for confirmation first,
+  /// stating the scope and the chosen history range. Null hides it.
+  final VoidCallback? onBurn;
+
   /// Called with the zoom percent actually applied, so the caller
   /// can update its applied-zoom cache. Without it the cache goes stale and
   /// per-site zoom leaks to the next site. Optional for compatibility;
@@ -162,6 +169,7 @@ class ShieldPopover extends ConsumerStatefulWidget {
     required this.onNewTorCircuit,
     this.onViewCircuit,
     required this.onOpenPrivacySettings,
+    this.onBurn,
     this.onZoomApplied,
     this.recentBlockedHosts = const [],
   });
@@ -1468,6 +1476,58 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
 
   /// Sticky footer: always visible however far the controls scroll, so
   /// Site Settings (and Tor actions) can never be cut off by the dock.
+  /// Shield Burn: confirm first, with the exact scope and history
+  /// range, then hand off to the shell's Burn (progress sheet + toast).
+  /// Cancelling burns nothing and leaves the popover open.
+  Future<void> _confirmBurn() async {
+    final onBurn = widget.onBurn;
+    if (onBurn == null) return;
+    HapticFeedback.mediumImpact();
+    final scope = burnScopeFor(widget.tab.kind);
+    final range = ref.read(settingsProvider).burnRange;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: OxideColors.surfaceElevated,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: OxideColors.borderSubtle),
+        ),
+        title: Text('Burn this mode?'.tr, style: OxideTypography.screenHeader),
+        content: Text(
+          burnConfirmBody(scope, range),
+          style: OxideTypography.settingSubtitle,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(
+              'Cancel'.tr,
+              style: TextStyle(
+                fontFamily: OxideTypography.ui,
+                color: OxideColors.textSecondary,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(
+              'Burn'.tr,
+              style: TextStyle(
+                fontFamily: OxideTypography.ui,
+                color: OxideColors.statusBurn,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    Navigator.pop(context);
+    onBurn();
+  }
+
   Widget _footer({required bool isOnion}) {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
@@ -1557,40 +1617,79 @@ class _ShieldPopoverState extends ConsumerState<ShieldPopover>
             ),
             const SizedBox(height: 8),
           ],
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: OxideColors.textPrimary,
-                backgroundColor: OxideColors.accentPrimary.withValues(
-                  alpha: 0.12,
+          Row(
+            children: [
+              if (widget.onBurn != null) ...[
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: OxideColors.statusBurn,
+                      backgroundColor: OxideColors.statusBurn.withValues(
+                        alpha: 0.10,
+                      ),
+                      side: BorderSide(
+                        color: OxideColors.statusBurn.withValues(alpha: 0.45),
+                      ),
+                      minimumSize: const Size.fromHeight(44),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: _confirmBurn,
+                    icon: OxideIcon(
+                      'burn_flame',
+                      color: OxideColors.statusBurn,
+                      size: 18,
+                    ),
+                    label: Text(
+                      'Burn'.tr,
+                      style: TextStyle(
+                        fontFamily: OxideTypography.ui,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
                 ),
-                side: BorderSide(
-                  color: OxideColors.accentPrimary.withValues(alpha: 0.45),
-                ),
-                minimumSize: const Size.fromHeight(44),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                const SizedBox(width: 8),
+              ],
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: OxideColors.textPrimary,
+                    backgroundColor: OxideColors.accentPrimary.withValues(
+                      alpha: 0.12,
+                    ),
+                    side: BorderSide(
+                      color: OxideColors.accentPrimary.withValues(alpha: 0.45),
+                    ),
+                    minimumSize: const Size.fromHeight(44),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: () {
+                    Navigator.pop(context);
+                    widget.onOpenPrivacySettings();
+                  },
+                  icon: OxideIcon(
+                    'settings',
+                    color: OxideColors.accentPrimary,
+                    size: 18,
+                  ),
+                  label: Text(
+                    'Site Settings'.tr,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: OxideTypography.ui,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ),
-              onPressed: () {
-                Navigator.pop(context);
-                widget.onOpenPrivacySettings();
-              },
-              icon: OxideIcon(
-                'settings',
-                color: OxideColors.accentPrimary,
-                size: 18,
-              ),
-              label: Text(
-                'Site Settings'.tr,
-                style: TextStyle(
-                  fontFamily: OxideTypography.ui,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
+            ],
           ),
         ],
       ),

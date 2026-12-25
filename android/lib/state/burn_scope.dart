@@ -7,6 +7,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/settings_model.dart';
 import '../models/tab_model.dart';
 import '../services/app_language.dart';
 import '../services/data_store.dart';
@@ -41,10 +42,14 @@ class BurnProgress {
     this.tabsClosed = 0,
     this.historyEntries = 0,
     this.errors = const [],
+    this.range = BurnRange.everything,
   });
   final BurnStage stage;
   final int tabsClosed;
   final int historyEntries;
+
+  /// History range this Burn removes (standard scope only).
+  final BurnRange range;
 
   /// Native error tags on failure (e.g. `legacy_timeout`), surfaced in the
   /// sheet and notice instead of being discarded.
@@ -76,19 +81,61 @@ String burnSummaryFor(BurnScope scope, BurnProgress p) {
   final tabs = p.tabsClosed == 1 ? '1 tab'.tr : '{0} tabs'.trf([p.tabsClosed]);
   return switch (scope) {
     BurnScope.standard =>
-      p.historyEntries == 1
-          ? 'Burned {0} · {1} history entry, cookies & cache cleared.'.trf([
-              tabs,
-              p.historyEntries,
-            ])
-          : 'Burned {0} · {1} history entries, cookies & cache cleared.'.trf([
-              tabs,
-              p.historyEntries,
-            ]),
+      p.range.isEverything
+          ? (p.historyEntries == 1
+                ? 'Burned {0} · {1} history entry, cookies & cache cleared.'
+                      .trf([tabs, p.historyEntries])
+                : 'Burned {0} · {1} history entries, cookies & cache cleared.'
+                      .trf([tabs, p.historyEntries]))
+          : (p.historyEntries == 1
+                ? 'Burned {0} · {1} history entry ({2}), cookies & cache cleared.'
+                      .trf([tabs, p.historyEntries, p.range.label.tr])
+                : 'Burned {0} · {1} history entries ({2}), cookies & cache cleared.'
+                      .trf([tabs, p.historyEntries, p.range.label.tr])),
     BurnScope.private => 'Burned {0} · private data wiped.'.trf([tabs]),
     BurnScope.tor => 'Burned {0} · Tor data wiped, new circuit.'.trf([tabs]),
   };
 }
+
+/// How many stored history rows [range] removes at [now]. Rows carry an
+/// 'at' epoch-ms stamp; a row with no readable stamp reads as 0 and so
+/// stays outside every limited range, matching
+/// DataStore.clearHistory(since:) which removes rows at or after the
+/// cutoff. Everything counts every row.
+int burnHistoryInRangeCount(
+  List<Map<String, dynamic>> rows,
+  BurnRange range,
+  DateTime now,
+) {
+  final cutoff = range.since(now)?.millisecondsSinceEpoch;
+  if (cutoff == null) return rows.length;
+  var n = 0;
+  for (final e in rows) {
+    final at = e['at'];
+    final ms = at is num ? at.toInt() : int.tryParse('${at ?? ''}') ?? 0;
+    if (ms >= cutoff) n++;
+  }
+  return n;
+}
+
+/// Confirmation body for a Burn, shared by the Shield popover and the
+/// launcher shortcut so both state the same scope and range. The range
+/// limits standard history only; cookies/cache/site data are always
+/// cleared whole (Gecko cannot age them) and the copy says so.
+String burnConfirmBody(BurnScope scope, BurnRange range) => switch (scope) {
+  BurnScope.private =>
+    'This closes all Private tabs and wipes their private storage. It cannot be undone.'
+        .tr,
+  BurnScope.tor =>
+    'This closes all Tor tabs, wipes their Tor storage and asks Tor for a new circuit. It cannot be undone.'
+        .tr,
+  BurnScope.standard =>
+    range.isEverything
+        ? 'This closes all standard tabs and wipes all history, cookies, cache and site data. It cannot be undone.'
+              .tr
+        : 'This closes all standard tabs and wipes history from {0}, plus all cookies, cache and site data. Older history stays. It cannot be undone.'
+              .trf([range.label.tr.toLowerCase()]),
+};
 
 /// The scope for a tab kind.
 BurnScope burnScopeFor(TabKind kind) => switch (kind) {
@@ -204,17 +251,28 @@ Future<bool> runNewTorIdentity(WidgetRef ref) async {
   return ok;
 }
 
+/// [range] limits standard history (and recently-closed tabs) only;
+/// private/Tor session data and standard cookies/cache/site data are
+/// always wiped whole. The cutoff is taken once, at Burn start, so the
+/// count, the history clear and the recently-closed clear all agree.
 Future<bool> runBurnScope(
   WidgetRef ref,
   BurnScope scope, {
   void Function(BurnProgress)? onProgress,
+  BurnRange range = BurnRange.everything,
 }) async {
   final browser = ref.read(browserProvider.notifier);
   final pages = ref.read(webViewManagerProvider);
+  final burnNow = DateTime.now();
+  final since = scope == BurnScope.standard ? range.since(burnNow) : null;
   var historyEntries = 0;
   if (scope == BurnScope.standard) {
     try {
-      historyEntries = (await DataStore.history()).length;
+      historyEntries = burnHistoryInRangeCount(
+        await DataStore.history(),
+        range,
+        burnNow,
+      );
     } catch (_) {}
   }
   var closedCount = 0;
@@ -225,6 +283,7 @@ Future<bool> runBurnScope(
       tabsClosed: closedCount,
       historyEntries: historyEntries,
       errors: burnErrors,
+      range: range,
     ),
   );
   // Burn is unchanged by Spaces: a standard Burn closes every
@@ -301,8 +360,12 @@ Future<bool> runBurnScope(
         // Every result is checked: a failed clear must not report success.
         // Recently-closed and archived tabs are session traces too — they
         // survived Burn before, which made it look like nothing burned.
-        ok = await DataStore.clearHistory() && ok;
-        browser.forgetClosedTabs();
+        // History and recently-closed follow the chosen range; archived
+        // tabs, tracker/network traces and shield totals have no ranged
+        // clear, so they are always cleared whole (Settings and the
+        // Shield confirmation say so).
+        ok = await DataStore.clearHistory(since: since) && ok;
+        browser.forgetClosedTabs(since: since);
         ok = await DataStore.clearArchivedTabs() && ok;
         browser.resetShieldTotals();
         // Tracker-report domains and the network-insights host log are
