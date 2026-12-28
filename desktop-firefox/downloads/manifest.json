@@ -1,0 +1,34 @@
+{
+  "manifest_version": 2,
+  "name": "Oxide Downloads",
+  "version": "0.1.0",
+  "description": "Oxide downloads, PDF, extensions and userscripts page.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "downloads@oxide.orin"
+    }
+  },
+  "options_ui": {
+    "page": "downloads.html",
+    "open_in_tab": true
+  },
+  "permissions": [
+    "downloads",
+    "management",
+    "storage"
+  ],
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  },
+  "browser_action": {
+    "default_icon": "icon.svg",
+    "default_title": "Downloads"
+  },
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "content_security_policy": "script-src 'self'; object-src 'self'"
+}

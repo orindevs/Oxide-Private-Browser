@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Library — Oxide</title>
+<link rel="icon" href="oxide-logo.svg"><link rel="stylesheet" href="library.css"></head>
+<body>
+<header>
+  <img src="oxide-logo.svg" alt=""><span class="brand">Oxide</span>
+  <span class="sep"></span><h1 id="page-title">Bookmarks</h1>
+  <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+    <input id="filter" type="search" placeholder="Search bookmarks" autocomplete="off"></label>
+</header>
+<div class="shell">
+  <nav aria-label="Library sections">
+    <button class="nav active" data-panel="bookmarks"><svg viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>Bookmarks<span class="count" id="count-bookmarks"></span></button>
+    <button class="nav" data-panel="history"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>History<span class="count" id="count-history"></span></button>
+    <button class="nav" id="nav-clear-data"><svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Clear browsing data<svg viewBox="0 0 24 24" style="width:14px;height:14px;margin-left:auto"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></button>
+    <button class="nav" data-panel="reading"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>Reading List<span class="count" id="count-reading"></span></button>
+    <button class="nav" data-panel="watch"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>Page Watch<span class="count" id="count-watch"></span></button>
+    <button class="nav" data-panel="rss"><svg viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><path d="M5 20h.01"/></svg>RSS Feeds<span class="count" id="count-rss"></span></button>
+    <div class="nav-foot">Everything in the Library is stored on this device. Private and Tor tabs are never added to history or the reading list.</div>
+  </nav>
+  <main>
+    <!-- Bookmarks -->
+    <section id="panel-bookmarks" class="panel active">
+      <div class="toolbar">
+        <div class="toolbar-text"><strong id="bm-folder-name">All bookmarks</strong><span id="bm-meta"></span></div>
+        <button class="ghost" id="bm-import">Import</button>
+        <input type="file" id="bm-import-file" accept=".html,.htm,.json" hidden>
+        <button class="ghost" id="bm-export">Export</button>
+        <button class="primary" id="bm-add-toggle">Add bookmark</button>
+        <button class="icon-btn" data-bm-organise title="Organise bookmarks" aria-label="Organise bookmarks" aria-haspopup="menu"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/></svg></button>
+      </div>
+      <form id="bm-form" class="card form" hidden>
+        <label>Name<input id="bm-title" type="text" placeholder="Page name" autocomplete="off"></label>
+        <label class="grow">Address<input id="bm-url" type="url" placeholder="https://example.com" autocomplete="off" required></label>
+        <label>Folder<select id="bm-folder"></select></label>
+        <label>Tags<input id="bm-tags" type="text" placeholder="work, travel" autocomplete="off"></label>
+        <button class="primary" type="submit">Save</button>
+        <button class="ghost" type="button" id="bm-cancel">Cancel</button>
+      </form>
+      <p class="hint" id="bm-hint" hidden></p>
+      <div class="tagbar" id="bm-tagbar" aria-label="Filter by tag"></div>
+      <div class="split">
+        <div class="card folders" id="bm-folders" aria-label="Bookmark folders"></div>
+        <div class="list-wrap">
+          <div id="bm-list"></div>
+          <div id="bm-empty" class="empty card" hidden>
+            <div class="empty-icon"><svg viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></div>
+            <h2>No bookmarks here yet</h2>
+            <p>Press the star in the address bar on any page, or use<br>Add bookmark above. Bookmarks stay on this device.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- History -->
+    <section id="panel-history" class="panel">
+      <div class="toolbar">
+        <div class="toolbar-text"><strong>Browsing history</strong><span id="hist-meta"></span></div>
+        <select id="hist-range" aria-label="Clear range">
+          <option value="hour">Last hour</option>
+          <option value="day">Last 24 hours</option>
+          <option value="week">Last 7 days</option>
+          <option value="all" selected>All time</option>
+        </select>
+        <button class="danger-ghost" id="hist-clear">Clear history</button>
+      </div>
+      <div id="hist-list"></div>
+      <div id="hist-empty" class="empty card" hidden>
+        <div class="empty-icon"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></div>
+        <h2>No history yet</h2>
+        <p>Pages you visit in normal tabs will appear here, grouped by day.<br>Private and Tor tabs never appear in history.</p>
+      </div>
+    </section>
+
+    <!-- Reading list -->
+    <section id="panel-reading" class="panel">
+      <div class="toolbar">
+        <div class="toolbar-text"><strong>Saved for later</strong><span id="read-meta"></span></div>
+        <div class="segmented" role="tablist" aria-label="Reading list filter">
+          <button class="seg active" data-read-filter="all">All</button>
+          <button class="seg" data-read-filter="unread">Unread</button>
+          <button class="seg" data-read-filter="read">Read</button>
+        </div>
+        <button class="primary" id="read-add-current">Add current page</button>
+      </div>
+      <p class="hint" id="read-hint" hidden></p>
+      <div id="read-list"></div>
+      <div id="read-empty" class="empty card" hidden>
+        <div class="empty-icon"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>
+        <h2>Nothing saved yet</h2>
+        <p>Save an article to read later with Add current page, or right-click<br>any page and choose “Save to Reading List”.</p>
+      </div>
+    </section>
+
+    <!-- Page Watch -->
+    <section id="panel-watch" class="panel">
+      <div class="toolbar">
+        <div class="toolbar-text"><strong>Watch pages for changes</strong><span id="watch-meta"></span></div>
+        <button class="ghost" id="watch-add-current">Watch current page</button>
+        <button class="ghost" id="watch-check-all">Check now</button>
+      </div>
+      <form id="watch-form" class="card form">
+        <label class="grow">Page address<input id="watch-url" type="url" placeholder="https://example.com/page" autocomplete="off" required></label>
+        <label>Check every<select id="watch-interval">
+          <option value="15">15 minutes</option>
+          <option value="60" selected>Hour</option>
+          <option value="360">6 hours</option>
+          <option value="1440">Day</option></select></label>
+        <button class="primary" type="submit">Watch</button>
+      </form>
+      <p class="hint" id="watch-hint" hidden></p>
+      <div id="watch-list"></div>
+      <div id="watch-empty" class="empty card" hidden>
+        <div class="empty-icon"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></div>
+        <h2>Not watching anything yet</h2>
+        <p>Add a page and Oxide checks it on this device and tells you<br>when its text changes. No account, no server watching for you.</p>
+      </div>
+    </section>
+
+    <!-- RSS -->
+    <section id="panel-rss" class="panel">
+      <div class="toolbar">
+        <div class="toolbar-text"><strong>Your feeds</strong><span id="rss-meta"></span></div>
+        <button class="ghost" id="rss-discover">Find feeds on current site</button>
+        <button class="ghost" id="rss-refresh">Refresh all</button>
+      </div>
+      <form id="rss-form" class="card form">
+        <label class="grow">Feed address<input id="rss-url" type="url" placeholder="https://example.com/feed.xml" autocomplete="off" required></label>
+        <button class="primary" type="submit">Subscribe</button>
+      </form>
+      <p class="hint" id="rss-hint" hidden></p>
+      <div id="rss-list"></div>
+      <div id="rss-empty" class="empty card" hidden>
+        <div class="empty-icon"><svg viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><path d="M5 20h.01"/></svg></div>
+        <h2>No feeds yet</h2>
+        <p>Subscribe to a site's RSS or Atom feed and new posts will<br>collect here. Feeds are fetched directly — no account, no middleman.</p>
+      </div>
+    </section>
+    <footer><span>Library stays on this device</span><span>Made in Love with Pineapple</span></footer>
+  </main>
+</div>
+<script src="oxide-encrypted-store.js"></script>
+<script src="oxide-library-store.js"></script>
+<script src="library-core.js"></script>
+<script src="import-parse.js"></script>
+<script src="library.js"></script></body></html>

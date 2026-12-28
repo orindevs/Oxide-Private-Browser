@@ -1,0 +1,39 @@
+{
+  "manifest_version": 2,
+  "name": "Oxide Profiles",
+  "version": "0.1.0",
+  "description": "Personal and Work profiles, containers and split view for Oxide Browser.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "profiles@oxide.orin"
+    }
+  },
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  },
+  "browser_action": {
+    "default_icon": {
+      "16": "toolbar-profiles.svg",
+      "32": "toolbar-profiles.svg"
+    },
+    "default_title": "Profiles"
+  },
+  "options_ui": {
+    "page": "profiles.html",
+    "open_in_tab": true
+  },
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "permissions": [
+    "management",
+    "tabs",
+    "storage",
+    "contextualIdentities",
+    "cookies"
+  ],
+  "content_security_policy": "script-src 'self'; object-src 'self'"
+}

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Site — Oxide</title>
+<link rel="icon" href="oxide-logo.svg"><link rel="stylesheet" href="site.css"></head>
+<body>
+<div class="shell">
+  <aside>
+    <div class="brand"><img src="oxide-logo.svg" alt=""><span>Oxide</span></div>
+    <p class="rail-label">This site</p>
+    <nav aria-label="Site">
+      <a href="#controls" data-route="controls"><svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M2 14h4M10 8h4M18 16h4"/></svg>Site controls</a>
+      <a href="#boosts" data-route="boosts"><svg viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>Boosts</a>
+      <a href="#permissions" data-route="permissions"><svg viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>Permissions</a>
+      <a href="#certificate" data-route="certificate"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.6"/></svg>Certificate &amp; domain</a>
+    </nav>
+    <p class="side-note">Rules are saved on this device, per site. Nothing is sent anywhere. No account, no telemetry.</p>
+    <p class="sig">&#127821; Made in Love with Pineapple<br>&copy; 2026 Orin Developers</p>
+  </aside>
+
+  <main>
+    <!-- ================= Site controls ================= -->
+    <section data-screen="controls">
+      <h1>Site controls</h1>
+      <p class="sub">What this site is allowed to load and keep. Changes apply to <b id="controlsHost">the selected site</b> only and take effect on its next load.</p>
+
+      <div class="card">
+        <div class="site-head">
+          <div class="fav" id="favBox"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
+          <div class="who">
+            <div class="host" id="siteHost">No website tab open</div>
+            <div class="ttl" id="siteTitle">Open a website in another tab, then come back here.</div>
+          </div>
+          <span class="chip" id="schemeChip">—</span>
+          <select id="tabPicker" aria-label="Choose an open website tab" hidden></select>
+        </div>
+        <div class="actions" style="margin-top:16px">
+          <button class="btn sm" id="reloadTab"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg>Reload site</button>
+          <button class="btn sm" id="muteTab"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg><span>Mute tab</span></button>
+          <button class="btn sm" id="pinTab"><svg viewBox="0 0 24 24"><path d="M12 17v5M9 3h6l1 7 3 3H5l3-3 1-7z"/></svg><span>Pin tab</span></button>
+          <a class="btn sm" href="#certificate" style="text-decoration:none"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Connection</a>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <h2>What loads</h2>
+          <p class="desc">Blocked at the network, before the page can use it.</p>
+          <div id="loadRows"></div>
+        </div>
+        <div>
+          <div class="card">
+            <h2>Site data</h2>
+            <p class="desc" id="cookieDesc">Cookies stored for this site on this device.</p>
+            <div class="actions">
+              <button class="btn danger" id="clearData"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 11v6M14 11v6"/></svg>Clear cookies &amp; site data</button>
+            </div>
+            <p class="note">Signs you out of this site. Other sites are untouched.</p>
+          </div>
+          <div class="card">
+            <h2>Page zoom</h2>
+            <p class="desc">For this site's open tabs, right now.</p>
+            <div class="seg" id="zoomSeg" role="group" aria-label="Page zoom">
+              <button data-zoom="0.8">80%</button><button data-zoom="0.9">90%</button>
+              <button data-zoom="1" class="on">100%</button><button data-zoom="1.1">110%</button>
+              <button data-zoom="1.25">125%</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Sites with their own rules</h2>
+        <p class="desc">Every site you have changed from the defaults.</p>
+        <div id="rulesList"><div class="empty">No site rules yet. Turn something off above and the site will appear here.</div></div>
+      </div>
+      <p class="status" id="controlsStatus" role="status"></p>
+    </section>
+
+    <!-- ================= Boosts ================= -->
+    <section data-screen="boosts" hidden>
+      <h1>Boosts</h1>
+      <p class="sub">Make <b id="boostsHost">this site</b> easier to read. Boosts are yours only — they change how the page looks here, never the site itself.</p>
+      <div class="boost-grid" id="boostGrid"></div>
+      <div class="grid2">
+        <div class="card">
+          <h2>Your own CSS for this site</h2>
+          <p class="desc">Applied on top of the page, only on this site.</p>
+          <textarea id="customCss" spellcheck="false" placeholder="/* e.g. body { font-size: 18px; } */" aria-label="Custom CSS"></textarea>
+          <div class="actions" style="margin-top:12px">
+            <button class="btn ember" id="saveCss">Save &amp; apply</button>
+            <button class="btn" id="clearCss">Remove</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Hide parts of the page</h2>
+          <p class="desc">Pick an element on the site — a banner, a sidebar — and Oxide keeps it hidden on every visit.</p>
+          <button class="btn" id="zapBtn"><svg viewBox="0 0 24 24"><path d="m9 9 10 3-4 1.5L13.5 18 9 9z"/><path d="M5.5 3.5 4 2M3 8H1M8 3V1"/></svg>Pick an element to hide</button>
+          <div id="zapList" style="margin-top:14px"><div class="empty">Nothing hidden on this site yet.</div></div>
+        </div>
+      </div>
+      <p class="status" id="boostsStatus" role="status"></p>
+    </section>
+
+    <!-- ================= Permissions ================= -->
+    <section data-screen="permissions" hidden>
+      <h1>Permissions</h1>
+      <p class="sub">What sites may ask for. <b>Ask</b> shows a prompt first, <b>Block</b> refuses silently, <b>Allow</b> grants without asking. Defaults apply everywhere; exceptions are per site.</p>
+      <div class="card">
+        <h2>Defaults for every site</h2>
+        <p class="desc">Oxide starts strict: location, notifications and sensors are blocked until you say otherwise.</p>
+        <div id="permRows"></div>
+      </div>
+      <div class="card">
+        <h2>Exceptions</h2>
+        <p class="desc">Sites where you chose something different from the defaults.</p>
+        <div id="permExceptions"><div class="empty">No exceptions yet. When a site asks and you answer “always”, it will be listed here.</div></div>
+      </div>
+      <p class="note"><b>Honest limit:</b> Oxide enforces Block for location, camera, microphone and notifications inside the page. A site that ignores the page-level refusal is still stopped by the browser's own prompt — Allow here never grants anything by itself.</p>
+      <p class="status" id="permStatus" role="status"></p>
+    </section>
+
+    <!-- ================= Certificate & domain ================= -->
+    <section data-screen="certificate" hidden>
+      <h1>Certificate &amp; domain</h1>
+      <p class="sub">Who you are really connected to, and who owns the name. Read from the live connection — never guessed.</p>
+      <div class="grid2">
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <h2>Connection</h2><span class="chip" id="certChip">No HTTPS site yet</span>
+          </div>
+          <p class="desc" id="certDesc">Open an HTTPS site in another tab and its certificate will appear here.</p>
+          <div id="certBody"><div class="empty">No certificate captured yet this session.</div></div>
+        </div>
+        <div>
+          <div class="card">
+            <h2>Domain</h2>
+            <p class="desc">From the selected site's address.</p>
+            <dl class="kv" id="domainKv">
+              <dt>Host</dt><dd id="dHost">—</dd>
+              <dt>Domain</dt><dd id="dDomain">—</dd>
+              <dt>Scheme</dt><dd id="dScheme">—</dd>
+              <dt>Port</dt><dd id="dPort">—</dd>
+            </dl>
+          </div>
+          <div class="card">
+            <div class="row" style="padding-top:0">
+              <div class="tx"><strong>Domain ownership lookup (WHOIS)</strong>
+              <span>Off by default. When on, “Look up” asks the public RDAP registry who registered this domain.</span></div>
+              <label class="switch"><input type="checkbox" id="whoisToggle"><i></i></label>
+            </div>
+            <div class="actions" style="margin-top:6px">
+              <button class="btn ember" id="whoisBtn" disabled title="Turn on WHOIS lookup first">Look up domain</button>
+              <span class="chip" id="whoisChip">Lookup is off</span>
+            </div>
+            <div id="whoisBody" style="margin-top:14px">
+              <div class="empty">No lookup made. Nothing about this domain has been sent anywhere.</div>
+            </div>
+            <p class="note">A lookup reveals the domain name to the registry (rdap.org). It is <b>never</b> available in Private or Tor tabs, and Oxide never looks up a domain on its own.</p>
+          </div>
+        </div>
+      </div>
+      <p class="status" id="certStatus" role="status"></p>
+    </section>
+  </main>
+</div>
+<script src="site.js"></script>
+</body></html>

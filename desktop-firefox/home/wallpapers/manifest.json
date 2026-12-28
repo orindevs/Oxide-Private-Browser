@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "source": "Android Oxide assets/home (home_wallpaper.dart presets, exact copies, not code-drawn)",
+  "default": "ember",
+  "rendering": {
+    "fit": "cover",
+    "alignment": "top center",
+    "presetVignette": "linear-gradient(to bottom, rgba(0,0,0,0.34) 0%, rgba(0,0,0,0) 42%, rgba(0,0,0,0.42) 100%)",
+    "scope": "standard Home only; Private Home pitch-black flat, Tor Home purple flat"
+  },
+  "customPhoto": {
+    "id": "custom",
+    "name": "Your photo",
+    "maxBytes": 8388608,
+    "dimChoices": [
+      0.35,
+      0.55,
+      0.75
+    ],
+    "defaultDim": 0.55,
+    "dimLabels": {
+      "0.35": "Subtle dim",
+      "0.55": "Balanced dim",
+      "0.75": "Strong dim"
+    },
+    "dimScrim": "Oxide bgCanvas #121214 at dim alpha over the photo (custom only; presets use the vignette instead)",
+    "storage": "copied into app-private storage (filesDir/home_wallpaper.img); path in SharedPreferences only, never sync/encrypted backup, nothing uploaded",
+    "selectingPresetClearsCustom": true,
+    "reset": "remove custom photo and return to Ember Hills"
+  },
+  "wallpapers": [
+    {
+      "id": "ember",
+      "name": "Ember Hills",
+      "file": "ember_wallpaper.jpg",
+      "colors": [
+        "#060405",
+        "#291916",
+        "#010101"
+      ],
+      "averageColor": "#2a1612",
+      "width": 824,
+      "height": 1830,
+      "bytes": 79972,
+      "sha256": "7b3b57ba21cc957d02c4109f65b474f7ca8ae31b5d64bb8d3b1e31153031e5b8",
+      "default": true,
+      "androidAsset": "assets/home/ember_wallpaper.jpg"
+    },
+    {
+      "id": "misty_lake",
+      "name": "Misty Lake",
+      "file": "wallpaper_misty_lake.jpg",
+      "colors": [
+        "#1e393e",
+        "#334345",
+        "#101b1c"
+      ],
+      "averageColor": "#3b4643",
+      "width": 1600,
+      "height": 900,
+      "bytes": 196643,
+      "sha256": "3e32f1c5fd492499a8ea9c72f67d1c69dcd7b62ea5ec70666f96e684d129f934",
+      "default": false,
+      "androidAsset": "assets/home/wallpaper_misty_lake.jpg"
+    },
+    {
+      "id": "ocean_twilight",
+      "name": "Ocean Twilight",
+      "file": "wallpaper_ocean_twilight.jpg",
+      "colors": [
+        "#251e45",
+        "#955951",
+        "#201620"
+      ],
+      "averageColor": "#52384a",
+      "width": 1600,
+      "height": 900,
+      "bytes": 174205,
+      "sha256": "e2a32cef65f1aee35611c7c592c65c184d78e25731edfc6dabb87b2bb28eafb1",
+      "default": false,
+      "androidAsset": "assets/home/wallpaper_ocean_twilight.jpg"
+    },
+    {
+      "id": "lavender_valley",
+      "name": "Lavender Valley",
+      "file": "wallpaper_lavender_valley.jpg",
+      "colors": [
+        "#635e9a",
+        "#675888",
+        "#131315"
+      ],
+      "averageColor": "#554c6e",
+      "width": 1600,
+      "height": 900,
+      "bytes": 165475,
+      "sha256": "2ffe2027a93968a359a8b72923b57599f201f5f1e216adc0de87454ca230a8a7",
+      "default": false,
+      "androidAsset": "assets/home/wallpaper_lavender_valley.jpg"
+    },
+    {
+      "id": "desert_stars",
+      "name": "Desert Stars",
+      "file": "wallpaper_desert_stars.jpg",
+      "colors": [
+        "#061026",
+        "#1c2c51",
+        "#1f1c2c"
+      ],
+      "averageColor": "#1e243c",
+      "width": 1600,
+      "height": 900,
+      "bytes": 159741,
+      "sha256": "9b77b0bd5e5f7726a70fa1c4f711c5ae05069b3b93df2d83f40f66bb02ff12a6",
+      "default": false,
+      "androidAsset": "assets/home/wallpaper_desert_stars.jpg"
+    },
+    {
+      "id": "forest_dawn",
+      "name": "Forest Dawn",
+      "file": "wallpaper_forest_dawn.jpg",
+      "colors": [
+        "#022026",
+        "#4b6a6d",
+        "#030b09"
+      ],
+      "averageColor": "#253b3b",
+      "width": 900,
+      "height": 1600,
+      "bytes": 181017,
+      "sha256": "cb43b0f285f2fcc4acc51c20ddd203fe9cf7e6b46c6fce5982b5e46a6c3ed0fd",
+      "default": false,
+      "androidAsset": "assets/home/wallpaper_forest_dawn.jpg"
+    },
+    {
+      "id": "aurora_lake",
+      "name": "Aurora Lake",
+      "file": "wallpaper_aurora_lake.jpg",
+      "colors": [
+        "#0d1831",
+        "#334d6c",
+        "#334b6b"
+      ],
+      "averageColor": "#304867",
+      "width": 900,
+      "height": 1600,
+      "bytes": 181022,
+      "sha256": "16c08826fd164f94e299b0d047b372ec6ad82c0855b70bf6a9c2349a6a199218",
+      "default": false,
+      "androidAsset": "assets/home/wallpaper_aurora_lake.jpg"
+    },
+    {
+      "id": "bamboo_rain",
+      "name": "Bamboo Rain",
+      "file": "wallpaper_bamboo_rain.jpg",
+      "colors": [
+        "#2a381f",
+        "#4c5839",
+        "#13190b"
+      ],
+      "averageColor": "#3d4729",
+      "width": 900,
+      "height": 1600,
+      "bytes": 257011,
+      "sha256": "e010a4e80128ffc043532868a45fe387fc744baf331e181d82dd6390a6764cda",
+      "default": false,
+      "androidAsset": "assets/home/wallpaper_bamboo_rain.jpg"
+    },
+    {
+      "id": "rose_clouds",
+      "name": "Rose Clouds",
+      "file": "wallpaper_rose_clouds.jpg",
+      "colors": [
+        "#7777a3",
+        "#eab3a6",
+        "#382d4d"
+      ],
+      "averageColor": "#a88392",
+      "width": 900,
+      "height": 1600,
+      "bytes": 99442,
+      "sha256": "4a9af586e7d51db902fe52d4cca4d3d8d3d5e68031a9887dc45b9ca8c830b27e",
+      "default": false,
+      "androidAsset": "assets/home/wallpaper_rose_clouds.jpg"
+    }
+  ]
+}

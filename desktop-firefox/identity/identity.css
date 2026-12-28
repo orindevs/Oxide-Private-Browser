@@ -1,0 +1,112 @@
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-Medium.ttf") format("truetype");font-weight:500;font-display:swap}
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-SemiBold.ttf") format("truetype");font-weight:600;font-display:swap}
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+*{box-sizing:border-box}html,body{margin:0}
+body{font-family:Inter,system-ui,"Segoe UI",Roboto,sans-serif;color:#F4F4F6;background:#121214;
+ background-image:radial-gradient(900px 500px at 85% -10%,rgba(255,107,43,.14),transparent 60%),
+ radial-gradient(700px 500px at -10% 110%,rgba(224,79,22,.10),transparent 60%);
+ min-height:100vh;padding:26px 36px 18px;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+header img{width:42px;height:42px}
+h1{font-size:24px;margin:0;letter-spacing:-.3px}
+header p{margin:2px 0 0;color:#9E9EA8;font-size:13.5px}
+.chip{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;
+ padding:8px 14px;border-radius:999px;background:rgba(28,28,31,.7);border:1px solid rgba(255,107,43,.45)}
+.chip svg{width:16px;height:16px;fill:none;stroke:#7ee2a0;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chip.off{border-color:rgba(255,255,255,.2);color:#9E9EA8}.chip.off svg{stroke:#9E9EA8}
+main{display:grid;grid-template-columns:400px 1fr 400px;gap:18px;align-items:start;flex:1}
+.stack{display:flex;flex-direction:column;gap:18px}
+.card{background:rgba(28,28,31,.72);border:1px solid rgba(255,255,255,.09);border-radius:12px;
+ padding:14px 16px;backdrop-filter:blur(16px);box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.cardhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+h2{font-size:15.5px;margin:0;letter-spacing:.1px}
+.ghost{background:none;border:1px solid rgba(255,107,43,.4);color:#FF6B2B;border-radius:999px;
+ padding:5px 13px;font-size:12.5px;font-weight:600;cursor:pointer}
+.ghost:hover{background:rgba(255,107,43,.08)}
+dl{margin:0}
+dl div{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+dt{color:#9E9EA8;font-size:13px;flex:none}dd{margin:0;font-size:13px;font-weight:600;text-align:right;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hashrow{display:flex;justify-content:space-between;align-items:center;margin-top:12px;
+ background:rgba(255,107,43,.08);border:1px solid rgba(255,107,43,.25);border-radius:12px;padding:10px 13px}
+.hashrow span{font-size:13px;color:#D4D4D8}code{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;color:#FF6B2B}
+.note,.empty{color:#9E9EA8;font-size:12px;line-height:1.5;margin:12px 0 0}
+.segmented{display:flex;background:rgba(255,255,255,.06);border-radius:999px;padding:3px}
+.segmented button{border:0;background:none;color:#9E9EA8;font-size:12.5px;font-weight:600;
+ padding:6px 14px;border-radius:999px;cursor:pointer}
+.segmented button.sel{background:#FF6B2B;color:#1C1C1F}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{display:flex;align-items:center;gap:13px;padding:11px 16px;margin-inline:-16px;border-bottom:1px solid rgba(255,255,255,.06)}
+.rows li:last-child{border-bottom:0}
+.ico{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:11px;
+ background:rgba(255,107,43,.10);border:1px solid rgba(255,107,43,.22)}
+.ico svg{width:18px;height:18px;fill:none;stroke:#FF6B2B;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rows b{display:block;font-size:13.5px}.rows small{color:#9E9EA8;font-size:12px;line-height:1.4;display:block;margin-top:1px}
+.rows .grow{flex:1;min-width:0}
+.switch{flex:none;width:46px;height:26px;border-radius:999px;border:1px solid rgba(255,255,255,.18);
+ background:rgba(255,255,255,.08);cursor:pointer;position:relative;transition:background .15s}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;
+ background:#D4D4D8;transition:left .15s,background .15s}
+.switch[aria-checked="true"]{background:#FF6B2B;border-color:#FF6B2B}
+.switch[aria-checked="true"]::after{left:22px;background:#1C1C1F}
+#addSite{display:flex;gap:8px}
+#addSite input{flex:1;min-width:0;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);
+ border-radius:11px;color:#F4F4F6;padding:9px 12px;font-size:13px;outline:0}
+#addSite input:focus{border-color:#FF6B2B}
+#addSite select{background:#242428;border:1px solid rgba(255,255,255,.14);border-radius:11px;
+ color:#F4F4F6;padding:9px 8px;font-size:13px;outline:0}
+.primary{background:#FF6B2B;color:#1C1C1F;border:0;border-radius:11px;padding:9px 16px;
+ font-size:13px;font-weight:700;cursor:pointer}
+.site-mode{font-size:11.5px;font-weight:700;color:#FF6B2B;border:1px solid rgba(255,107,43,.4);
+ padding:3px 9px;border-radius:999px;text-transform:capitalize}
+.remove{background:none;border:0;color:#9E9EA8;font-size:16px;cursor:pointer;padding:2px 4px}
+.remove:hover{color:#ff8a6b}
+.never{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.never li{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:13px;padding:10px 12px}
+.never b{display:block;font-size:13px}.never span{color:#9E9EA8;font-size:11.5px;line-height:1.4;display:block;margin-top:2px}
+.burnrow{display:flex;align-items:center;gap:14px;margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.07)}
+.burnrow b{display:block;font-size:13px}.burnrow code{display:block;margin:2px 0}
+.burnrow small{color:#9E9EA8;font-size:11.5px;line-height:1.4;display:block}
+.burn{margin-left:auto;flex:none;background:none;border:1px solid rgba(255,107,43,.55);color:#ff8a5c;
+ border-radius:999px;padding:9px 16px;font-size:13px;font-weight:700;cursor:pointer}
+.burn:hover{background:rgba(255,107,43,.08)}
+footer{display:flex;justify-content:space-between;color:#686873;font-size:12.5px;margin-top:18px}
+@media(max-width:1100px){main{grid-template-columns:1fr 1fr}.stack{grid-column:span 2}}
+@media(max-width:720px){main{grid-template-columns:1fr}.stack{grid-column:auto}body{padding:18px}}
+.remove{display:grid;place-items:center}.remove svg{width:16px;height:16px}
+
+.customgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.customgrid label{display:block;font-size:12px;color:#9E9EA8}
+.customgrid select{width:100%;margin-top:5px;background:#242428;border:1px solid rgba(255,255,255,.14);
+ border-radius:11px;color:#F4F4F6;padding:9px 8px;font-size:13px;outline:0}
+.customgrid select:focus{border-color:#FF6B2B}
+
+body{font-family:"GoogleSansFlex","Noto Sans Arabic","Noto Sans Devanagari","Noto Sans CJK JP","Noto Sans CJK KR","Noto Sans CJK SC","Noto Nastaliq Urdu","Noto Sans Bengali",system-ui,sans-serif}
+
+button,input,select,textarea{font-family:inherit}
+/* PC-fix27 (items 14/15/17): subtle hover on every card/section/row,
+   12px card spacing, one compact button scale, no scroll shutter.
+   Hover changes colour only (inset overlay + border) — never size,
+   padding or transform, so nothing shifts under the pointer. */
+html{overflow-y:scroll;scrollbar-gutter:stable;scroll-behavior:auto}
+body{overscroll-behavior-y:none}
+button,select,input[type="text"],input[type="url"],input[type="search"],input[type="password"]{min-height:32px;border-radius:8px}
+button{transition:background-color .1s ease-out,color .1s ease-out,box-shadow .1s ease-out}
+button:not(:disabled):hover{box-shadow:inset 0 0 0 999px color-mix(in srgb,currentColor 6%,transparent)}
+button:not(:disabled):active{box-shadow:inset 0 0 0 999px color-mix(in srgb,currentColor 10%,transparent)}
+button:disabled{cursor:default;opacity:.38}
+select{min-height:32px;border-radius:8px}
+button:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid #FF6B2B;outline-offset:2px}
+.fav img,.favBox img,#favBox img{width:18px;height:18px;object-fit:contain;flex:none;display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+.card,.rows li,.never li,.hashrow,.burnrow,.customgrid label,#readout>div{transition:box-shadow .1s ease-out}
+.card:hover,.rows li:hover,.never li:hover,.hashrow:hover,.burnrow:hover,.customgrid label:hover,#readout>div:hover{box-shadow:inset 0 0 0 999px color-mix(in srgb,currentColor 6%,transparent)}
+main{gap:12px}.stack{gap:12px}.primary{min-height:36px;padding:0 16px}.ghost,.burn{min-height:32px;padding:0 12px}.segmented button{min-height:32px}.remove{width:32px;height:32px;min-height:32px}select,input{min-height:36px}.card{backdrop-filter:none}
+/* Deep-research: 32px select trigger, min-180. */
+select{min-width:180px;max-width:360px}
+/* Chrome press grammar: darker fill only (active rule above),
+   never scale; toggle thumb 80ms. */
+button:not(:disabled):active{transform:none}
+.switch span,.switch i,.toggle i,.toggle-wrap i,.switch span::after,.toggle-wrap i::after{transition:all .08s linear}
+@media (hover:none){button:hover{box-shadow:none}}

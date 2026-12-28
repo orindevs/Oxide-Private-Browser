@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reader — Oxide</title>
+<link rel="icon" href="oxide-logo.svg">
+<link rel="stylesheet" href="reader.css"></head>
+<body data-theme="dark">
+<div id="progress"></div>
+
+<!-- Browser chrome strip: Reader / Translate / Listen live in the address bar -->
+<header class="chrome">
+  <button class="icon-btn" id="btn-back" aria-label="Back" title="Back"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+  <button class="icon-btn" id="btn-forward" aria-label="Forward" title="Forward"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+  <div class="address">
+    <svg class="lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    <span class="addr-text">Reader view</span><span class="addr-sep">·</span>
+    <span class="addr-dim" id="addr-source">no article loaded yet</span>
+    <span class="addr-actions">
+      <button class="addr-btn active" id="btn-translate" aria-label="Translate this page" title="Translate this page">
+        <svg viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+      </button>
+      <button class="addr-btn active" id="btn-reader" aria-label="Reader view" title="Reader view on">
+        <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      </button>
+    </span>
+  </div>
+  <button class="icon-btn" id="btn-listen-top" aria-label="Listen to article" title="Listen">
+    <svg viewBox="0 0 24 24"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M21 14h-3a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2z"/><path d="M3 14v-3a9 9 0 0 1 18 0v3"/></svg>
+  </button>
+  <button class="icon-btn wide" id="btn-aa" aria-label="Reader appearance" title="Appearance">Aa</button>
+  <button class="icon-btn" id="btn-close-reader" aria-label="Close reader" title="Close reader"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+</header>
+
+<div class="layout">
+  <main class="article-wrap">
+    <div class="gated-note" id="gated-note" hidden>
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+      <p><strong>Part of this article is behind the site's sign-in wall.</strong>
+      Reader shows only what the page actually loaded — nothing is unlocked or invented.</p>
+      <button id="gated-dismiss" aria-label="Dismiss" title="Dismiss"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+
+    <article id="article">
+      <div id="reader-empty">
+        <p class="kicker">Oxide Reader</p>
+        <h1>Nothing to read yet</h1>
+        <p class="standfirst">Open an article in a tab, then tap the Reader
+        button in the toolbar — or read the page you were last looking at.
+        Reader shows only what the page actually loaded; nothing is
+        unlocked or invented.</p>
+        <button class="btn-primary" id="btn-extract" type="button">Read current page</button>
+        <p class="listen-note" id="extract-status" role="status"></p>
+      </div>
+      <div id="reader-body" hidden>
+        <p class="kicker" id="art-host"></p>
+        <h1 id="art-title"></h1>
+        <p class="standfirst" id="art-standfirst" hidden></p>
+        <div class="byline">
+          <span class="avatar"><img src="oxide-logo.svg" alt=""></span>
+          <div><strong id="art-byline"></strong><span id="art-meta"></span></div>
+        </div>
+        <div id="art-blocks"></div>
+        <footer class="article-foot">
+          <span>🍍 Made in Love with Pineapple</span>
+          <span>© 2026 Orin Developers</span>
+        </footer>
+      </div>
+    </article>
+  </main>
+
+  <!-- Translate + appearance panel (ember glass, solid article beneath) -->
+  <aside class="panel" id="panel">
+    <section class="panel-card" id="translate-card">
+      <div class="panel-head">
+        <h2><svg viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+        Translate page</h2>
+        <span class="badge badge-offline">Online</span>
+      </div>
+
+      <div class="lang-row">
+        <label>From
+          <select id="lang-from" aria-label="Translate from"><option value="auto">Auto-detect</option><option value="en">English</option><option value="ar">Arabic</option><option value="ur">Urdu</option><option value="es">Spanish</option></select>
+        </label>
+        <button class="swap" id="lang-swap" aria-label="Swap languages" title="Swap languages">
+          <svg viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>
+        </button>
+        <label>To
+          <select id="lang-to" aria-label="Translate to"><option value="ur">Urdu</option><option value="ar">Arabic</option><option value="es">Spanish</option><option value="en">English</option></select>
+        </label>
+      </div>
+
+      <div class="engine" role="radiogroup" aria-label="Translation engine">
+        <label class="engine-opt" id="engine-offline">
+          <input type="radio" name="engine" value="offline">
+          <span class="engine-text"><strong>Offline · Bergamot</strong>
+          <small>Language packs live on this device. Page text never leaves it.</small></span>
+          <span class="pack">Built-in translator</span>
+        </label>
+        <label class="engine-opt selected" id="engine-google">
+          <input type="radio" name="engine" value="google" checked>
+          <span class="engine-text"><strong>Google Translate</strong>
+          <small>On by default in normal windows. Sends page text to Google when you translate.</small></span>
+          <span class="pack pack-dim">Default</span>
+        </label>
+      </div>
+
+      <p class="guard-note">
+        <svg viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
+        Never in Private or Tor tabs — translation stays off there, even if it's on here.
+      </p>
+
+      <div class="panel-actions">
+        <button class="btn-primary" id="btn-do-translate">Translate</button>
+        <button class="btn-ghost" id="btn-original" hidden>Show original</button>
+      </div>
+      <p class="listen-note" id="translate-status" role="status"></p>
+    </section>
+
+    <section class="panel-card" id="appearance-card">
+      <div class="panel-head"><h2>Reader appearance</h2></div>
+      <div class="themes" role="radiogroup" aria-label="Reader theme">
+        <button class="theme-swatch" data-set-theme="light"><span class="sw sw-light">Aa</span>Light</button>
+        <button class="theme-swatch" data-set-theme="sepia"><span class="sw sw-sepia">Aa</span>Sepia</button>
+        <button class="theme-swatch selected" data-set-theme="dark"><span class="sw sw-dark">Aa</span>Dark</button>
+        <button class="theme-swatch" data-set-theme="black"><span class="sw sw-black">Aa</span>Black</button>
+      </div>
+      <div class="control-row">
+        <span>Text size</span>
+        <div class="stepper">
+          <button id="font-down" aria-label="Smaller text">A−</button>
+          <span id="font-size-label">19</span>
+          <button id="font-up" aria-label="Larger text">A+</button>
+        </div>
+      </div>
+      <div class="control-row">
+        <span>Font</span>
+        <div class="segmented" id="font-seg">
+          <button data-font="serif" class="selected">Serif</button>
+          <button data-font="sans">Sans</button>
+        </div>
+      </div>
+      <div class="control-row">
+        <span>Column width</span>
+        <input type="range" id="width-range" min="560" max="820" step="20" value="680">
+      </div>
+      <div class="control-row">
+        <span>Line spacing</span>
+        <input type="range" id="leading-range" min="140" max="200" step="5" value="170">
+      </div>
+    </section>
+
+    <section class="panel-card listen-card">
+      <button class="listen-btn" id="btn-listen">
+        <svg viewBox="0 0 24 24" id="listen-icon"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+        <span id="listen-label">Listen to this article</span>
+      </button>
+      <label class="speed">Speed
+        <select id="listen-speed" aria-label="Listening speed" title="Listening speed — applies when listening starts"><option>0.75×</option><option selected>1×</option><option>1.25×</option><option>1.5×</option><option>2×</option></select>
+      </label>
+      <p class="listen-note">Read aloud on this device. Stops when you leave the tab.</p>
+    </section>
+  </aside>
+</div>
+
+<script src="reader.js"></script>
+</body></html>

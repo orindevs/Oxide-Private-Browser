@@ -1,0 +1,372 @@
+/* Android font everywhere in chrome (Qasim polish3): bundled
+   GoogleSansFlex in profile/chrome/fonts (shipped template). */
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-Medium.ttf") format("truetype");font-weight:500;font-display:swap}
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-SemiBold.ttf") format("truetype");font-weight:600;font-display:swap}
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+#navigator-toolbox,#TabsToolbar,#nav-bar,#PersonalToolbar,menupopup,panel,tooltip,findbar,
+#notification-popup,#identity-popup,#downloadsPanel,#editBookmarkPanel,#protections-popup,
+#permission-popup,.urlbarView,notification-message{font-family:"GoogleSansFlex","Noto Sans Arabic","Noto Sans Devanagari","Noto Sans CJK JP","Noto Sans CJK KR","Noto Sans CJK SC","Noto Nastaliq Urdu","Noto Sans Bengali",system-ui,sans-serif!important}
+.tab-label,#urlbar-input,.toolbarbutton-text,.subviewbutton,menuitem,menu,.urlbarView-row{font-family:inherit!important}
+/* Oxide ember glass chrome over Firefox ESR — slice 1.
+   Verified in a real window (Xvfb, compiled ESR 153.9.0) 2026-12-26:
+   see TEST-REPORT.md. Colours match Oxide Home #121214/#1C1C1F/#FF6B2B/#F4F4F6. */
+:root{
+  --oxide-ember:#FF6B2B;--oxide-bg:#121214;--oxide-surface:#17171A;--oxide-raised:#1C1C1F;--oxide-border:#2C2C32;--oxide-text:#F4F4F6;
+  --toolbar-bgcolor:var(--oxide-bg)!important;
+  --toolbar-color:var(--oxide-text)!important;
+  --lwt-accent-color:var(--oxide-bg)!important;
+  --lwt-text-color:var(--oxide-text)!important;
+  --tab-selected-bgcolor:var(--oxide-surface)!important;
+  --tab-selected-textcolor:var(--oxide-text)!important;
+  --toolbar-field-background-color:var(--oxide-surface)!important;
+  --toolbar-field-color:var(--oxide-text)!important;
+  --toolbar-field-border-color:rgba(255,107,43,.3)!important;
+  --toolbar-field-focus-border-color:var(--oxide-ember)!important;
+  --toolbarbutton-hover-background:rgba(255,107,43,.18)!important;
+  --toolbarbutton-active-background:rgba(255,107,43,.28)!important;
+  --chrome-content-separator-color:rgba(255,107,43,.25)!important;
+}
+#navigator-toolbox{background:var(--oxide-bg)!important;color:var(--oxide-text)!important;
+  border-bottom:1px solid rgba(255,107,43,.25)!important}
+#TabsToolbar{background:transparent!important;color:var(--oxide-text)!important}
+.tabbrowser-tab{color:rgba(244,244,246,.72)!important}
+.tabbrowser-tab[selected]{color:var(--oxide-text)!important}
+.tabbrowser-tab .tab-background{border-radius:12px 12px 0 0!important;margin-block:4px 0!important}
+.tabbrowser-tab[selected] .tab-background{background:var(--oxide-surface)!important;
+  box-shadow:inset 0 2px 0 var(--oxide-ember)!important}
+.tabbrowser-tab:hover .tab-background{background:rgba(255,107,43,.10)!important}
+#nav-bar{background:var(--oxide-bg)!important;box-shadow:none!important;
+  color:var(--oxide-text)!important;padding-block:4px!important}
+#urlbar,#searchbar{color:var(--oxide-text)!important}
+#urlbar-background,.urlbar-background{background:var(--oxide-surface)!important;
+  background-image:none!important;
+  border:1px solid rgba(255,107,43,.3)!important;border-radius:999px!important}
+/* Remote-control cue: no stock red diagonal stripes (reads as
+   loading); robot icon + ember outline remain. */
+:root[remotecontrol] #urlbar-background,
+:root[remotecontrol] .urlbar-background{background-image:none!important;
+  border-color:rgba(255,107,43,.55)!important;
+  box-shadow:inset 0 0 0 1px rgba(255,107,43,.28)!important}
+#urlbar[focused] #urlbar-background{border-color:var(--oxide-ember)!important}
+#urlbar-input::placeholder{color:rgba(244,244,246,.55)!important}
+.toolbarbutton-1{color:var(--oxide-text)!important}
+/* Header icons explicit colour both themes (never stock-theme
+   dark-on-dark); light override below wins in Light. */
+#nav-bar{--toolbarbutton-icon-fill:#E8E8EC!important}
+#nav-bar .toolbarbutton-1{color:#E8E8EC!important;margin:0 1px;
+  --toolbarbutton-icon-fill:#E8E8EC!important;fill:#E8E8EC!important}
+:root.ox-light #nav-bar{--toolbarbutton-icon-fill:#3C3C44!important}
+:root.ox-light #nav-bar .toolbarbutton-1{color:#3C3C44!important;
+  --toolbarbutton-icon-fill:#3C3C44!important;fill:#3C3C44!important}
+#nav-bar .toolbarbutton-1>.toolbarbutton-icon,
+#nav-bar .toolbarbutton-1>.toolbarbutton-badge-stack>.toolbarbutton-icon{
+  -moz-context-properties:fill!important;fill:#E8E8EC!important}
+:root.ox-light #nav-bar .toolbarbutton-1>.toolbarbutton-icon,
+:root.ox-light #nav-bar .toolbarbutton-1>.toolbarbutton-badge-stack>.toolbarbutton-icon{
+  fill:#3C3C44!important}
+#nav-bar .toolbarbutton-1{min-width:36px!important;-moz-context-properties:fill!important}
+#nav-bar .toolbarbutton-1>.toolbarbutton-icon{box-sizing:content-box!important}
+.toolbarbutton-1:hover>.toolbarbutton-icon,
+.toolbarbutton-1:hover>.toolbarbutton-badge-stack{
+  background:rgba(255,107,43,.18)!important;border-radius:10px!important}
+.toolbarbutton-1[disabled]{opacity:.38!important}
+#PersonalToolbar{background:var(--oxide-bg)!important;color:var(--oxide-text)!important}
+/* No Firefox-account / Firefox-View entry points in Oxide chrome
+   (also disabled by prefs in profile/user.js; this is belt-and-braces). */
+#fxa-toolbar-menu-button,#firefox-view-button{display:none!important}
+panelview,.PanelUI-subView{background:var(--oxide-surface)!important;color:var(--oxide-text)!important}
+/* Flat menus (Qasim 2026-12-26): one surface, rows transparent —
+   no thick pill/card background per row. Hover row only. */
+/* Chrome-quality rounded menus: popup itself carries the opaque
+   Oxide surface (transparent popup = native grey + black corners
+   without an alpha compositor; real ESR capture 2026-12-27). */
+menupopup{-moz-appearance:none!important;appearance:none!important;
+  --panel-background:var(--oxide-surface);--panel-background-color:var(--oxide-surface);--panel-text-color:var(--oxide-text);--panel-padding:8px;--arrowpanel-background:var(--oxide-surface);
+  --panel-border-color:#34343B;--arrowpanel-border-color:#34343B;
+  --panel-border-radius:14px;--panel-box-shadow-margin:0px;
+  background:var(--oxide-surface)!important;color:var(--oxide-text)!important;
+  border:1px solid #34343B!important;border-radius:14px!important;padding:0!important;
+  box-shadow:none!important}
+menupopup::part(arrowscrollbox){background:var(--oxide-surface)!important;
+  color:var(--oxide-text)!important;border:1px solid #34343B!important;
+  border-radius:14px!important;padding:8px!important;margin:0!important;
+  box-shadow:0 12px 36px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4)!important}
+@media (-moz-platform: linux) and (not (-moz-gtk-csd-transparency-available)){
+  menupopup,menupopup::part(arrowscrollbox){border-radius:0!important}}
+menupopup menuitem,menupopup menu{background:transparent!important;border:0!important;
+  margin:0!important;box-shadow:none!important;border-radius:8px!important;
+  color:var(--oxide-text)!important;padding:7px 12px 7px 10px!important;min-height:34px!important}
+menupopup menuitem:hover,menupopup menu:hover,
+menupopup menuitem[_moz-menuactive="true"],menupopup menu[_moz-menuactive="true"]{
+  background:#2A2A2E!important}
+menupopup menuseparator{border-top:1px solid #2C2C32!important;margin:6px 8px!important}
+#appMenu-popup{background:transparent!important;border:0!important;box-shadow:none!important}
+#appMenu-popup .panel-arrow{display:none!important}
+#appMenu-popup .panel-arrowcontent{background:var(--oxide-surface)!important;
+  border:1px solid #34343B!important;border-radius:16px!important;
+  box-shadow:0 12px 36px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4)!important}
+.subviewbutton{background:transparent!important;border:0!important;margin:0!important;
+  box-shadow:none!important;border-radius:8px!important;color:var(--oxide-text)!important}
+.subviewbutton:hover{background:#2A2A2E!important}
+/* Empty bookmarks bar: hide stock placeholder + cyan link */
+#PersonalToolbar #PlacesToolbarEmpty,#personal-toolbar-empty{display:none!important}
+/* Notification bars (e.g. sandbox warning) in Oxide colours — styled, never hidden. */
+notification-message,.notificationbox-stack notification{
+  background:var(--oxide-surface)!important;color:var(--oxide-text)!important;
+  border-inline-start:3px solid var(--oxide-ember)!important}
+/* Extension toolbar icons: force square 16px (SVG icons otherwise squeeze). */
+[id$="-browser-action"] .toolbarbutton-icon{width:16px!important;height:16px!important}
+/* New-tab extension identity chip label ("Extension (Oxide Home)") is Firefox
+   wording; keep the identity icon, drop the label. Fork should remove both. */
+#identity-icon-label{display:none!important}
+#trust-icon-container{display:none!important}
+/* No stock icon left of lock (remote robot/identity/tracking): Oxide logo + lock only. */
+#remote-control-box,#remote-control-icon,#identity-box,#identity-icon-box,#tracking-protection-icon-container,#identity-permission-box{display:none!important}
+/* Oxide internal pages (oxide://bookmarks etc., see build/autoconfig/
+   oxide.cfg): identity chip reads "Oxide", never Extension/Firefox. */
+#urlbar[oxide-internal="true"] #identity-icon-label{display:block!important;color:var(--oxide-ember)!important;font-weight:600!important}
+
+/* Chrome three-dot menu button */
+#PanelUI-menu-button .toolbarbutton-icon{
+  list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='%23F4F4F6'%3E%3Ccircle cx='12' cy='5' r='1.9'/%3E%3Ccircle cx='12' cy='12' r='1.9'/%3E%3Ccircle cx='12' cy='19' r='1.9'/%3E%3C/svg%3E")!important;
+  width:20px!important;height:20px!important}
+
+/* Light mode chrome (class set by oxide-native applyAppearance) */
+:root.ox-light{--oxide-bg:#F4F4F6;--oxide-surface:#FFFFFF;--oxide-raised:#F0F0F3;--oxide-border:#D8D8E0;--oxide-text:#17171A;
+  --toolbar-field-background-color:#F0F0F3!important;
+  --toolbar-field-border-color:#D8D8E0!important;
+  --toolbarbutton-hover-background:rgba(23,23,26,.08)!important;
+  --toolbarbutton-active-background:rgba(23,23,26,.14)!important;
+  --chrome-content-separator-color:#D8D8E0!important}
+:root.ox-light #navigator-toolbox{border-bottom-color:#D8D8E0!important}
+:root.ox-light .tabbrowser-tab{color:#4A4A55!important}
+:root.ox-light #urlbar-background{background:#F0F0F3!important;border-color:#D8D8E0!important}
+:root.ox-light #urlbar-input::placeholder{color:#767682!important}
+:root.ox-light .toolbarbutton-1:hover>.toolbarbutton-icon{background:rgba(23,23,26,.08)!important}
+:root.ox-light menupopup{--panel-background:#FFFFFF;--panel-background-color:#FFFFFF;--panel-text-color:#17171A;--arrowpanel-background:#FFFFFF;background:#FFFFFF!important;border-color:#D8D8E0!important}
+:root.ox-light menupopup::part(arrowscrollbox){background:#FFFFFF!important;border-color:#D8D8E0!important;box-shadow:0 12px 36px rgba(23,23,26,.18)!important}
+:root.ox-light menupopup menuitem:hover,:root.ox-light menupopup menu:hover{background:#ECECF0!important}
+:root.ox-light menupopup menuseparator{border-top-color:#E2E2E8!important}
+:root.ox-light #appMenu-popup .panel-arrowcontent{border-color:#D8D8E0!important;box-shadow:0 12px 36px rgba(23,23,26,.18)!important}
+:root.ox-light .subviewbutton:hover{background:#ECECF0!important}
+:root.ox-light #PanelUI-menu-button .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='%233C3C44'%3E%3Ccircle cx='12' cy='5' r='1.9'/%3E%3Ccircle cx='12' cy='12' r='1.9'/%3E%3Ccircle cx='12' cy='19' r='1.9'/%3E%3C/svg%3E")!important}
+
+:root.ox-obsidian{--oxide-bg:#000000;--oxide-surface:#050505;--oxide-raised:#0A0A0B;--oxide-border:#1E1E22}
+:root.ox-obsidian #nav-bar{background:#000000!important}
+:root.ox-obsidian #urlbar-background{background:#050505!important;border-color:#26262B!important}
+
+/* Oxide Inspect/DevTools (Qasim 2026-12-26): ember/obsidian over
+   stock Photon blue/grey. userChrome applies to DevTools chrome
+   documents too; devtools.theme is synced by oxide-native.js. */
+:root.theme-dark{
+  --theme-body-background:#121214!important;
+  --theme-sidebar-background:#0D0D0F!important;
+  --theme-tab-toolbar-background:#0D0D0F!important;
+  --theme-toolbar-background:#1C1C1F!important;
+  --theme-toolbar-alternate-background:#121214!important;
+  --theme-toolbar-color:#C9C9D1!important;
+  --theme-toolbar-selected-color:#FF6B2B!important;
+  --theme-toolbar-hover:#242428!important;
+  --theme-toolbar-separator:rgba(255,107,43,.25)!important;
+  --theme-selection-background:#FF6B2B!important;
+  --theme-selection-color:#FFFFFF!important;
+  --theme-focus-outline-color:#FF6B2B!important;
+  --blue-50:#FF6B2B!important;--blue-40:#FF8A50!important;
+}
+:root.theme-light{
+  --theme-toolbar-selected-color:#C2410C!important;
+  --theme-selection-background:#FF6B2B!important;
+  --theme-selection-color:#FFFFFF!important;
+  --theme-focus-outline-color:#C2410C!important;
+  --blue-50:#E55A1F!important;--blue-60:#C2410C!important;
+}
+/* Fuller DevTools vars (oxide-native paintDevTools injects the same
+   palette, accent-following and Obsidian true-black, into toolbox
+   documents userChrome cannot reach). */
+:root.theme-dark{
+  --theme-body-color:#F4F4F6!important;--theme-text-color:#F4F4F6!important;
+  --theme-comment:#C9C9D1!important;--theme-splitter-color:#34343B!important;
+  --theme-contrast-background:#121214!important;
+  --theme-contrast-color:#F4F4F6!important;
+  --theme-highlight-blue:#FF8A50!important;
+  --theme-highlight-purple:#FF8A50!important;
+  --blue-60:#E04F16!important;
+  font-family:"GoogleSansFlex",system-ui,sans-serif!important;
+}
+:root.theme-light{
+  --theme-body-background:#FFFFFF!important;
+  --theme-sidebar-background:#F4F4F6!important;
+  --theme-tab-toolbar-background:#F4F4F6!important;
+  --theme-toolbar-background:#ECECF0!important;
+  --theme-toolbar-alternate-background:#F4F4F6!important;
+  --theme-toolbar-color:#4A4A55!important;
+  --theme-toolbar-hover:#E2E2E8!important;
+  --theme-toolbar-separator:#D8D8E0!important;
+  --theme-body-color:#17171A!important;--theme-text-color:#17171A!important;
+  --theme-comment:#4A4A55!important;--theme-splitter-color:#D8D8E0!important;
+  font-family:"GoogleSansFlex",system-ui,sans-serif!important;
+}
+#local-mode-options{display:none!important}
+
+/* Spaces panel (Qasim 2026-12-27): RIGHT side, floating rounded
+   card like the Settings sidebar — 14px gap on every side, 16px
+   radius, own border + shadow, never square/full-height. The
+   stock header is hidden for Spaces (the panel has its own
+   header + close button); other sidebars keep theirs. */
+#sidebar-box{width:300px;background:#17171A!important;color:#F4F4F6!important;
+ margin:14px!important;border:1px solid #2C2C32!important;border-radius:16px!important;
+ box-shadow:0 12px 36px rgba(0,0,0,.45)!important;overflow:hidden!important}
+#sidebar-box[sidebarcommand="spaces_oxide_orin-sidebar-action"]>#sidebar-header{display:none!important}
+/* Spaces floating popup: overlay the page, transparent gap — no
+   grey sidebar column behind the card (Qasim 2026-12-27). */
+#browser{position:relative!important;background:transparent!important}
+#sidebar-box[sidebarcommand="spaces_oxide_orin-sidebar-action"]{
+ position:absolute!important;top:14px!important;bottom:14px!important;
+ right:14px!important;margin:0!important;z-index:50!important;
+ height:auto!important;max-height:none!important}
+#sidebar-box[sidebarcommand="spaces_oxide_orin-sidebar-action"]:not([sidebar-positionend]){
+ right:auto!important;left:14px!important}
+#browser:has(>#sidebar-box[sidebarcommand="spaces_oxide_orin-sidebar-action"]:not([hidden]))>#sidebar-splitter{display:none!important}
+#sidebar-header{background:#17171A!important;color:#F4F4F6!important;
+ border-bottom:1px solid #2C2C32!important;font-family:"GoogleSansFlex",system-ui,sans-serif!important}
+#sidebar-header .sidebar-title{font-weight:700!important}
+#sidebar-splitter{background:transparent!important;border:0!important;width:0!important;min-width:0!important}
+#sidebar-splitter:hover{background:rgba(255,107,43,.55)!important}
+:root.ox-light #sidebar-box{background:#FFFFFF!important;color:#17171A!important;border-color:#DDDDE3!important;
+ box-shadow:0 12px 36px rgba(23,23,26,.18)!important}
+:root.ox-light #sidebar-header{background:#FFFFFF!important;color:#17171A!important;border-bottom-color:#DDDDE3!important}
+:root.ox-obsidian #sidebar-box{background:#050505!important;border-color:#1E1E22!important}
+:root.ox-obsidian #sidebar-header{background:#050505!important;border-bottom-color:#1E1E22!important}
+/* Chrome-style tab groups (Qasim 2026-12-27): coloured rounded
+   pill chip (dot when unnamed), group-colour underline on grouped
+   tabs (engine), flat Oxide group editor. Mirrors the native
+   layer CSS so the shipped profile matches. */
+.tab-group-label{border-radius:999px!important;padding:2px 11px!important;
+  font-size:12.5px!important;font-weight:650!important;min-width:22px;text-align:center}
+.tab-group-label-hover-highlight{border-radius:999px!important}
+/* Paint every layer, not only the variables: the panel body kept
+   the stock grey canvas (theme vars, not this element's). */
+.tab-group-editor-panel{background:#17171A!important;color:#F4F4F6!important;
+  --panel-background-color:#17171A!important;--panel-background:#17171A!important;--background-color-canvas:#17171A!important;--background-color-box:#17171A!important;--panel-color:#F4F4F6!important;
+  --arrowpanel-background:#17171A!important;--arrowpanel-color:#F4F4F6!important;
+  --arrowpanel-border-color:#2C2C32!important;--panel-border-color:#2C2C32!important;
+  --button-background-color-primary:#FF6B2B;
+  --button-background-color-primary-hover:#E55A1F;
+  --button-text-color-primary:#17171A;--color-accent-primary:#FF6B2B;
+  --focus-outline-color:#FF6B2B}
+#tab-group-name{background:#121214!important;color:#F4F4F6!important;
+  border:1px solid #34343B!important;border-radius:10px!important;padding:8px 11px!important}
+#tab-group-name:focus{border-color:#FF6B2B!important;outline:none!important}
+.tab-group-editor-swatch{border-radius:50%!important;width:19px!important;height:19px!important}
+.tab-group-editor-panel .subviewbutton{border-radius:8px!important;padding:7px 10px!important}
+.tab-group-editor-panel .subviewbutton:hover{background:#242428!important}
+.tab-group-editor-panel::part(content){background:#17171A!important;color:#F4F4F6!important;border:1px solid #2C2C32!important;border-radius:14px!important}
+.tab-group-editor-panel .panel-view-body,.tab-group-editor-panel .panel-subview-body,.tab-group-editor-panel .panel-header,.tab-group-editor-panel .tab-group-editor-actions{background:#17171A!important;color:#F4F4F6!important}
+:root.ox-light .tab-group-editor-panel{background:#FFFFFF!important;color:#17171A!important;--panel-background:#FFFFFF!important;--panel-background-color:#FFFFFF!important;--background-color-canvas:#FFFFFF!important;--background-color-box:#FFFFFF!important;--panel-color:#17171A!important;--arrowpanel-background:#FFFFFF!important;--arrowpanel-color:#17171A!important;--arrowpanel-border-color:#E2E2E8!important;--panel-border-color:#E2E2E8!important}
+:root.ox-light .tab-group-editor-panel::part(content),:root.ox-light .tab-group-editor-panel .panel-view-body,:root.ox-light .tab-group-editor-panel .panel-subview-body,:root.ox-light .tab-group-editor-panel .panel-header{background:#FFFFFF!important;color:#17171A!important;border-color:#E2E2E8!important}
+:root.ox-obsidian .tab-group-editor-panel{background:#050505!important;--panel-background:#050505!important;--panel-background-color:#050505!important;--background-color-canvas:#050505!important;--background-color-box:#050505!important;--arrowpanel-background:#050505!important;--arrowpanel-border-color:#1E1E22!important;--panel-border-color:#1E1E22!important}
+:root.ox-obsidian .tab-group-editor-panel::part(content),:root.ox-obsidian .tab-group-editor-panel .panel-view-body,:root.ox-obsidian .tab-group-editor-panel .panel-subview-body,:root.ox-obsidian .tab-group-editor-panel .panel-header{background:#050505!important;border-color:#1E1E22!important}
+:root.ox-light #tab-group-name{background:#F4F4F6!important;color:#17171A!important;border-color:#D8D8E0!important}
+:root.ox-light .tab-group-editor-panel .subviewbutton:hover{background:#ECECF0!important}
+
+/* Chrome polish (2026-12-27, mirrors oxide-native.js): selected
+   tab merges into nav bar, no red tab outline, ember toolbar
+   hover/active (ESR 153 vars), suggestions without Firefox
+   Suggest/search pill, print preview without grey line. */
+:root{--toolbarbutton-background-color-hover:rgba(255,107,43,.16)!important;
+  --toolbarbutton-background-color-active:rgba(255,107,43,.26)!important;
+  --button-background-color-hover:rgba(255,107,43,.16)!important;
+  --button-background-color-active:rgba(255,107,43,.26)!important}
+#TabsToolbar{background:var(--oxide-bg)!important;border-bottom:0!important}
+#nav-bar{background:var(--oxide-surface)!important;border-top:0!important;box-shadow:none!important}
+.tabbrowser-tab,.tabbrowser-tab .tab-background,
+.tabbrowser-tab[selected] .tab-background{outline:none!important;box-shadow:none!important}
+.tabbrowser-tab[selected] .tab-background{background:var(--oxide-surface)!important;
+  border:0!important;border-radius:12px 12px 0 0!important;margin-bottom:-1px!important}
+#nav-bar .toolbarbutton-1:active>.toolbarbutton-icon,
+#nav-bar .toolbarbutton-1[open="true"]>.toolbarbutton-icon{
+  background:rgba(255,107,43,.26)!important;border-radius:10px!important}
+.urlbarView-row[type="sponsored"],.urlbarView-row[type="quickSuggest"],
+.urlbarView .search-one-offs,#urlbar-one-offs,
+#urlbar-search-mode-indicator,.searchmode-switcher,
+#searchmode-switcher,.urlbarView-action{display:none!important}
+.urlbarView{padding:6px!important;overflow:hidden!important}
+.urlbarView-row-inner{display:flex!important;align-items:center!important;
+  gap:10px!important;padding:8px 10px!important;min-width:0!important}
+.urlbarView-title,.urlbarView-url{white-space:nowrap!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important}
+.tabDialogBox,.tab-modal-dialog,.dialogBox{background:var(--oxide-bg)!important;
+  border:0!important;border-top:0!important;box-shadow:none!important}
+
+/* ALL popups solid surface, no transparency (Qasim 2026-12-27):
+   lock site sheet + every sheet/menu/panel opaque in all themes;
+   glass applies only to in-page cards/sidebar, never popups. */
+#oxide-site-sheet,#oxide-shield-sheet,#oxide-menu-sheet,#oxide-main-menu,
+#oxide-context-menu,#oxide-cert-pop,#oxide-toast,#oxide-vault-pop,.urlbarView,
+menupopup,menupopup::part(arrowscrollbox),#appMenu-popup .panel-arrowcontent,
+panel[type="arrow"] .panel-arrowcontent,.tab-group-editor-panel,
+.tab-group-editor-panel::part(content),panelview,.PanelUI-subView{
+  background:#1C1C1F!important;background-image:none!important;
+  backdrop-filter:none!important;opacity:1!important}
+:root.ox-light #oxide-site-sheet,:root.ox-light #oxide-shield-sheet,
+:root.ox-light #oxide-menu-sheet,:root.ox-light #oxide-main-menu,
+:root.ox-light #oxide-context-menu,:root.ox-light #oxide-cert-pop,
+:root.ox-light #oxide-toast,:root.ox-light #oxide-vault-pop,
+:root.ox-light .urlbarView,:root.ox-light menupopup,
+:root.ox-light menupopup::part(arrowscrollbox),
+:root.ox-light #appMenu-popup .panel-arrowcontent,
+:root.ox-light panel[type="arrow"] .panel-arrowcontent,
+:root.ox-light .tab-group-editor-panel,
+:root.ox-light .tab-group-editor-panel::part(content),
+:root.ox-light panelview,:root.ox-light .PanelUI-subView{
+  background:#FFFFFF!important;background-image:none!important;
+  backdrop-filter:none!important;opacity:1!important}
+:root.ox-obsidian #oxide-site-sheet,:root.ox-obsidian #oxide-shield-sheet,
+:root.ox-obsidian #oxide-menu-sheet,:root.ox-obsidian #oxide-main-menu,
+:root.ox-obsidian #oxide-context-menu,:root.ox-obsidian #oxide-cert-pop,
+:root.ox-obsidian #oxide-toast,:root.ox-obsidian #oxide-vault-pop,
+:root.ox-obsidian .urlbarView,:root.ox-obsidian menupopup,
+:root.ox-obsidian menupopup::part(arrowscrollbox),
+:root.ox-obsidian #appMenu-popup .panel-arrowcontent,
+:root.ox-obsidian panel[type="arrow"] .panel-arrowcontent,
+:root.ox-obsidian .tab-group-editor-panel,
+:root.ox-obsidian .tab-group-editor-panel::part(content),
+:root.ox-obsidian panelview,:root.ox-obsidian .PanelUI-subView{
+  background:#0A0A0B!important;background-image:none!important;
+  backdrop-filter:none!important;opacity:1!important}
+
+/* ---- Motion layer (Animation agent, 2026-12-27; mirrors
+   oxide-native.js) ---- hover ~110ms ease-out, press dip,
+   reduced-motion stills movement, colour feedback stays. */
+:root{--ox-motion-hover:110ms;--ox-ease-out:cubic-bezier(0,0,.2,1)}
+#nav-bar .toolbarbutton-1>.toolbarbutton-icon,
+#nav-bar .toolbarbutton-1>.toolbarbutton-badge-stack,
+.tabbrowser-tab .tab-background,#PersonalToolbar .bookmark-item,
+menupopup menuitem,menupopup menu,.subviewbutton,.urlbarView-row{
+  transition:background-color var(--ox-motion-hover) var(--ox-ease-out),
+    color var(--ox-motion-hover) var(--ox-ease-out)}
+#nav-bar .toolbarbutton-1>.toolbarbutton-icon{
+  transition:background-color var(--ox-motion-hover) var(--ox-ease-out),
+    transform 70ms var(--ox-ease-out)}
+#nav-bar .toolbarbutton-1:active>.toolbarbutton-icon{transform:scale(.92)}
+@media (prefers-reduced-motion:reduce){
+  #nav-bar .toolbarbutton-1>.toolbarbutton-icon,
+  #nav-bar .toolbarbutton-1>.toolbarbutton-badge-stack,
+  .tabbrowser-tab .tab-background,menupopup menuitem,menupopup menu,
+  .subviewbutton,.urlbarView-row{transition:none !important;animation:none !important}
+  #nav-bar .toolbarbutton-1:active>.toolbarbutton-icon{transform:none}
+}
+
+/* No-flash new tab (Qasim PC flash; Chrome/Brave/Firefox/Edge
+   behaviour): the area behind a not-yet-painted tab is the Oxide
+   theme colour from the first frame, never stock white. Tab strip
+   keeps Firefox's native 100ms ease-out width transition (Chromium
+   family is ~125ms class); no content fade is added. Reduced
+   motion stills the tab transition too (upstream gap). */
+#browser,#appcontent,#tabbrowser-tabbox,tabpanels,.browserStack,
+.browserContainer{background:var(--oxide-bg)!important}
+.tabbrowser-tab:not([pinned]){transition:min-width 100ms ease-out,max-width 100ms ease-out}
+@media (prefers-reduced-motion:reduce){
+  .tabbrowser-tab:not([pinned]){transition:none!important}
+}

@@ -1,0 +1,39 @@
+{
+  "manifest_version": 2,
+  "name": "Oxide Sync",
+  "version": "0.3.0",
+  "description": "Oxide same-Wi-Fi sync: direct encrypted pairing between your devices and encrypted export/import. No account, no server.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "sync@oxide.orin"
+    }
+  },
+  "options_ui": {
+    "page": "sync.html",
+    "open_in_tab": true
+  },
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  },
+  "browser_action": {
+    "default_icon": "icon.svg",
+    "default_title": "Sync"
+  },
+  "background": {
+    "scripts": [
+      "sync-core.js",
+      "sync-transport.js",
+      "background.js"
+    ]
+  },
+  "permissions": [
+    "management",
+    "storage",
+    "bookmarks",
+    "history",
+    "tabs",
+    "contextualIdentities"
+  ],
+  "content_security_policy": "script-src 'self'; object-src 'self'"
+}

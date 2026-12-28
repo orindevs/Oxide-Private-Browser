@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Passwords &amp; Vault — Oxide</title>
+<link rel="icon" href="oxide-logo.svg"><link rel="stylesheet" href="vault.css"></head>
+<body>
+<aside>
+  <div class="brand"><img src="oxide-logo.svg" alt=""><span>Oxide</span></div>
+  <p class="side-label">Settings → Passwords &amp; autofill</p>
+  <div class="side-note">
+    <svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>
+    <p><strong>Nothing leaves this device</strong> unless you choose Bitwarden fetch-on-tap.</p>
+  </div>
+  <footer>🍍 Made in Love with Pineapple<br>© 2026 Orin Developers</footer>
+</aside>
+
+<main>
+  <header>
+    <div><h1>Passwords &amp; Vault</h1>
+    <p>Choose where logins come from. Oxide never stores your Bitwarden master password.</p></div>
+    <span class="chip" id="statusChip">Checking…</span>
+  </header>
+
+  <h2><i></i>Password provider</h2>
+  <section class="card providers" role="radiogroup" aria-label="Password provider">
+    <button class="provider selected" data-provider="oxide" role="radio" aria-checked="true">
+      <span class="icon"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+      <span class="grow"><strong>Oxide vault</strong><small>Logins stay on this computer, encrypted locally. Works offline.</small></span>
+      <span class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+    </button>
+    <button class="provider" data-provider="bitwarden" role="radio" aria-checked="false">
+      <span class="icon"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 4l3 3M14 7l2 2"/></svg></span>
+      <span class="grow"><strong>Bitwarden / Vaultwarden</strong><small>Your cloud or your own server. Fetched on tap, nothing stored in Oxide.</small></span>
+      <span class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+    </button>
+    <button class="provider" data-provider="external" role="radio" aria-checked="false">
+      <span class="icon"><svg viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-7 7M19 14v5H5V5h5"/></svg></span>
+      <span class="grow"><strong>External password manager</strong><small>Another app or extension fills logins. Oxide stores and fills nothing.</small></span>
+      <span class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+    </button>
+  </section>
+  <div id="providerBanner" class="banner" role="alert" hidden>
+    <span id="providerBannerText"></span>
+    <button class="ghost" id="providerRetry" type="button">Try again</button>
+  </div>
+
+  <div id="externalPanel" hidden>
+    <h2><i></i>External password manager</h2>
+    <section class="card rows">
+      <div class="row"><span class="icon"><svg viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-7 7M19 14v5H5V5h5"/></svg></span>
+        <span class="grow"><strong>Your other app fills logins</strong>
+        <small>Oxide stores nothing, fills nothing, and never asks to save a login. Install your manager (for example 1Password, Bitwarden or KeePassXC) as an extension, or use its desktop app with copy and paste. The Oxide fill button stays off on login pages.</small></span></div>
+      <div class="row"><span class="grow"><strong>Switch back any time</strong>
+        <small>Your Oxide vault and Bitwarden setup stay saved as they were — choosing them above brings them back. Nothing is deleted by choosing External.</small></span></div>
+    </section>
+  </div>
+
+  <div id="bitwardenPanel" hidden>
+    <h2><i></i>Bitwarden / Vaultwarden</h2>
+    <section class="card rows">
+      <label class="row"><span class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg></span>
+        <span class="grow"><strong>Server</strong><small>Bitwarden cloud, or your Vaultwarden address.</small></span>
+        <input id="server" type="url" value="https://vault.bitwarden.com" spellcheck="false"></label>
+      <label class="row"><span class="icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+        <span class="grow"><strong>Account email</strong><small>The email you sign in with. No password is asked for here.</small></span>
+        <input id="email" type="email" placeholder="Not set" spellcheck="false"></label>
+      <div class="row how"><span class="icon"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
+        <span class="grow"><strong>How fetch-on-tap works</strong>
+        <small>On a login page, tap <b>Oxide fill</b>. It opens this page — your master password is only ever typed here, never on a website. Fetch, go back to the login tab, and tap the login to fill. It fills once and is wiped from memory.</small></span>
+        <button class="ghost" id="testBtn" type="button">Check server</button></div>
+      <div class="row" id="bwIdleRow"><span class="grow">
+        <strong>No site is waiting for a login</strong>
+        <small>That is normal here. Open the login page, tap <b>Oxide fill</b>, and this page will ask for your Bitwarden master password for that site only.</small></span></div>
+      <div class="row" id="bwFetchRow" hidden><span class="grow">
+        <strong id="bwFetchTitle">Fetch login</strong>
+        <small id="bwFetchSub">Enter your Bitwarden master password here, on the Oxide Vault page.</small></span>
+        <input id="bwMasterPw" class="pw-input" type="password" placeholder="Master password" autocomplete="current-password">
+        <select id="bwTfaProvider" aria-label="Two-factor type" hidden>
+          <option value="0">Authenticator app</option>
+          <option value="1">Email code</option>
+          <option value="3">YubiKey code</option>
+        </select>
+        <input id="bwTfa" type="text" placeholder="2FA code (only if asked)" autocomplete="one-time-code">
+        <button class="primary" id="bwFetchBtn" type="button">Fetch for this site</button></div>
+      <p class="hint" id="hint" role="status"></p>
+    </section>
+  </div>
+  <div id="fillBanner" hidden>
+    <section class="card rows"><div class="row">
+      <span class="grow"><strong id="fillTitle"></strong>
+      <small id="fillSub"></small></span>
+    </div></section>
+  </div>
+
+  <!-- Save-password bubble (Chrome grammar, findings 15-17): anchored,
+       non-modal card — the page behind it is never dimmed and ignoring
+       it keeps the pending save until it expires. It lives on this
+       trusted vault page, never in a web page: the pending password
+       is only sent here on an explicit eye tap while unlocked. -->
+  <div id="pendingReminder" hidden>
+    <section class="card rows"><div class="row">
+      <span class="grow"><strong id="pendingReminderTitle"></strong>
+      <small>Held in memory only. Nothing is saved until you choose Save.</small></span>
+      <button class="ghost" id="pendingReview" type="button">Review</button>
+    </div></section>
+  </div>
+  <div id="pendingSave" hidden>
+    <section class="card save-bubble" role="dialog" aria-labelledby="pendingTitle">
+      <div class="save-head">
+        <span class="icon big"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 4l3 3M14 7l2 2"/></svg></span>
+        <span class="grow"><strong id="pendingTitle">Save password?</strong>
+        <small id="pendingSub"></small></span>
+        <button class="icon-btn" id="pendingDismiss" type="button"
+          aria-label="Not now — keep this save prompt for later">
+          <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <label class="save-field"><span>Username</span>
+        <span class="save-input-wrap">
+          <input id="pendingUsername" list="pendingUsernames" autocomplete="off"
+            spellcheck="false" placeholder="No username">
+          <button class="icon-btn chevron" id="pendingUsernameChevron" type="button"
+            aria-label="Choose a saved username for this site">
+            <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+        </span>
+        <datalist id="pendingUsernames"></datalist>
+      </label>
+      <label class="save-field"><span>Password</span>
+        <span class="save-input-wrap">
+          <input id="pendingPassword" type="password" readonly value=""
+            placeholder="••••••••••" autocomplete="off"
+            aria-label="Password to save, hidden">
+          <button class="icon-btn" id="pendingEye" type="button"
+            aria-label="Show password" aria-pressed="false">
+            <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        </span>
+      </label>
+      <p class="hint" id="pendingHint" role="status"></p>
+      <div class="save-actions">
+        <button class="text-btn" id="pendingNever" type="button">Never</button>
+        <button class="primary" id="pendingConfirm" type="button">Save</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="oxidePanel">
+    <h2><i></i>Oxide vault</h2>
+    <section class="card rows" id="vaultLockedCard">
+      <div class="row">
+        <span class="icon big"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+        <span class="grow"><strong id="lockTitle">Vault is locked</strong>
+        <small id="lockSub">Enter your master password to see saved logins. It is never stored.</small></span>
+        <input id="masterPw" class="pw-input" type="password" placeholder="Master password" autocomplete="current-password">
+        <input id="masterPwConfirm" class="pw-input" type="password" placeholder="Repeat master password" autocomplete="new-password" hidden>
+        <button class="primary" id="unlockBtn" type="button">Unlock</button>
+      </div>
+      <p class="hint show" id="recoveryNote">Desktop unlocks with your master password only — no fingerprint or Windows Hello. If you forget it, Oxide cannot recover the vault or reset it for you.</p>
+      <p class="hint" id="lockHint" role="status"></p>
+    </section>
+
+    <section class="card rows" id="vaultOpenCard" hidden>
+      <div class="row">
+        <span class="grow"><strong id="vaultCount">Vault unlocked</strong>
+        <small>Encrypted on this computer with your master password (AES-GCM). Nothing is uploaded.</small></span>
+        <input id="vaultSearch" type="search" placeholder="Search passwords" aria-label="Search passwords" autocomplete="off">
+        <button class="ghost" id="lockBtn" type="button">Lock</button>
+        <button class="primary" id="addBtn" type="button">Add login</button>
+      </div>
+      <div id="loginList"></div>
+      <form id="loginForm" hidden>
+        <div class="row form-grid">
+          <input id="fTitle" placeholder="Name (e.g. GitHub)" autocomplete="off">
+          <input id="fUrl" placeholder="Site (https://…)" autocomplete="off">
+          <input id="fUser" placeholder="Username" autocomplete="off">
+          <span class="pw-wrap"><input id="fPw" type="password" placeholder="Password" autocomplete="new-password">
+          <button class="ghost" id="genBtn" type="button">Generate</button></span>
+          <input id="fNotes" placeholder="Notes (optional)" autocomplete="off">
+          <input id="fTotp" type="password" placeholder="2FA setup key or otpauth:// link (optional)" autocomplete="off">
+        </div>
+        <div class="row" id="removeTotpRow" hidden><span class="grow">
+          <strong>2FA is saved for this login</strong>
+          <small>The setup key is never shown again. Leave the 2FA field blank to keep it, paste a new key to replace it, or remove it below.</small></span>
+          <label class="checkline"><input id="removeTotp" type="checkbox"> Remove saved 2FA</label></div>
+        <div class="row form-actions">
+          <button class="ghost" id="formCancel" type="button">Cancel</button>
+          <button class="primary" id="formSave" type="submit">Save login</button>
+        </div>
+      </form>
+      <p class="hint" id="vaultHint" role="status"></p>
+    </section>
+
+    <section class="card rows">
+      <div class="row"><span class="grow"><strong>Backup &amp; import</strong>
+        <small>Export is the encrypted vault file — it still needs your master password to open. CSV import accepts Chrome / Bitwarden exports.</small></span>
+        <input id="importPw" class="pw-input" type="password" placeholder="Backup master password (import only)" autocomplete="current-password">
+        <button class="ghost" id="exportBtn" type="button">Export backup</button>
+        <button class="ghost" id="importBackupBtn" type="button">Import backup…</button>
+        <button class="ghost" id="importCsvBtn" type="button">Import CSV…</button>
+        <input id="fileInput" type="file" hidden>
+      </div>
+      <p class="hint show" id="backupHint">Export and CSV import need the vault unlocked first. Importing a backup needs that backup's master password in the field above.</p>
+      <div class="row"><span class="grow"><strong>Auto-lock</strong>
+        <small>Lock the vault after this much inactivity.</small></span>
+        <select id="autoLock"><option value="0">Never</option><option value="5">5 minutes</option>
+        <option value="15">15 minutes</option><option value="30">30 minutes</option>
+        <option value="60">1 hour</option></select></div>
+      <div class="row"><span class="grow"><strong>Master password only</strong>
+        <small>On desktop the vault unlocks with your master password only — no fingerprint, no Windows Hello, nothing to set up. Android Oxide can also use fingerprint. If you forget the master password, the vault cannot be recovered.</small></span></div>
+      <div class="row"><span class="grow"><strong>Change master password</strong>
+        <small>Re-encrypts the vault. Unlock first, then set the new password.</small></span>
+        <input id="newMasterPw" class="pw-input" type="password" placeholder="New master password" autocomplete="new-password">
+        <input id="newMasterPwConfirm" class="pw-input" type="password" placeholder="Repeat new password" autocomplete="new-password">
+        <button class="ghost" id="changePwBtn" type="button">Change</button></div>
+    </section>
+  </div>
+
+  <h2><i></i>Saving</h2>
+  <section class="card rows">
+    <div class="row"><span class="grow"><strong>Offer to save passwords</strong><small id="saveModeSub">Ask before saving a new login. Nothing is saved until you choose Save, and Never adds the site to Never Saved below.</small></span>
+      <select id="saveMode" aria-label="Offer to save passwords"><option>Ask</option><option>Always</option><option>Never</option></select></div>
+    <div class="row"><span class="grow"><strong>Never Saved</strong><small id="neverSub">Sites where Oxide never offers to save a login, one per line.</small><small id="neverEmpty">Sites which never save passwords will appear here.</small></span>
+      <textarea id="neverSites" rows="2" placeholder="example.com" spellcheck="false"></textarea></div>
+    <div class="row"><span class="grow"><strong>Auto sign-in</strong>
+      <small>Fills a site only when it has exactly one saved login. Never on private or Tor tabs. Never submits a form.</small></span>
+      <button class="toggle" id="autoSignin" role="switch" aria-checked="false" aria-label="Auto sign-in"><span></span></button></div>
+  </section>
+  <p class="fine">Private and Tor tabs never autofill silently — you always tap to fill.</p>
+</main>
+<script src="vault.js"></script></body></html>

@@ -1,0 +1,58 @@
+{
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "browser_action": {
+    "default_icon": "toolbar-tools.svg",
+    "default_title": "Oxide Tools"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "tools@oxide.orin",
+      "strict_min_version": "128.0"
+    }
+  },
+  "commands": {
+    "open-palette": {
+      "description": "Open the Oxide command palette",
+      "suggested_key": {
+        "default": "Alt+Shift+K",
+        "mac": "Alt+Shift+K"
+      }
+    },
+    "open-tools": {
+      "description": "Open Oxide Tools",
+      "suggested_key": {
+        "default": "Alt+Shift+T",
+        "mac": "Alt+Shift+T"
+      }
+    }
+  },
+  "description": "Translate, media queue, PDF tools, extensions, userscripts and command palette for Oxide Browser.",
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  },
+  "manifest_version": 2,
+  "name": "Oxide Tools",
+  "options_ui": {
+    "open_in_tab": true,
+    "page": "tools.html"
+  },
+  "permissions": [
+    "tabs",
+    "storage",
+    "downloads",
+    "management",
+    "webRequest",
+    "contextMenus",
+    "find",
+    "clipboardWrite",
+    "<all_urls>",
+    "contextualIdentities"
+  ],
+  "version": "0.1.0",
+  "content_security_policy": "script-src 'self'; object-src 'self'"
+}

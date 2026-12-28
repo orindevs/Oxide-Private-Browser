@@ -1,0 +1,204 @@
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-Medium.ttf") format("truetype");font-weight:500;font-display:swap}
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-SemiBold.ttf") format("truetype");font-weight:600;font-display:swap}
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+/* Oxide Reader + Translate — slice 8. Ember glass chrome/panel, solid article. */
+*{box-sizing:border-box}
+:root{
+  --ember:#FF6B2B;--ember-deep:#e04f16;--bg:#121214;--surface:#1C1C1F;
+  --text:#F4F4F6;--muted:#9E9EA8;--line:rgba(255,107,43,.28);
+  --article-bg:#121214;--article-text:#E4E4E7;--article-muted:#9E9EA8;
+  --font-size:19px;--leading:1.7;--col:680px;
+  --serif:Georgia,"Times New Roman",serif;
+  --sans:"GoogleSansFlex","Noto Sans Arabic","Noto Sans Devanagari","Noto Sans CJK JP","Noto Sans CJK KR","Noto Sans CJK SC","Noto Nastaliq Urdu","Noto Sans Bengali",system-ui,sans-serif;
+}
+body[data-theme="light"]{--article-bg:#F4F4F6;--article-text:#242428;--article-muted:#686873}
+body[data-theme="sepia"]{--article-bg:#E4E4E7;--article-text:#2C2C32;--article-muted:#9E9EA8}
+body[data-theme="black"]{--article-bg:#000;--article-text:#E4E4E7;--article-muted:#686873}
+html,body{margin:0;min-height:100%}
+body{font-family:var(--sans);background:var(--bg);color:var(--text)}
+button{font-family:inherit;cursor:pointer}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+#progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--ember-deep),var(--ember));z-index:50}
+
+/* ---- chrome strip ---- */
+.chrome{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;
+  padding:10px 16px;background:rgba(18,18,20,.88);backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--line)}
+.icon-btn{width:38px;height:38px;border:0;border-radius:11px;background:transparent;
+  color:var(--muted);display:grid;place-items:center;font-size:15px;font-weight:700}
+.icon-btn svg{width:19px;height:19px}
+.icon-btn:hover{background:rgba(255,107,43,.08);color:var(--text)}
+.address{flex:1;display:flex;align-items:center;gap:8px;height:42px;padding:0 8px 0 16px;
+  border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:14px}
+.address .lock{width:15px;height:15px;color:var(--ember)}
+.addr-text{font-weight:650}.addr-sep,.addr-dim{color:var(--muted)}
+.addr-actions{margin-left:auto;display:flex;gap:4px}
+.addr-btn{width:34px;height:34px;border:0;border-radius:999px;background:transparent;color:var(--muted);display:grid;place-items:center}
+.addr-btn svg{width:18px;height:18px}
+.addr-btn:hover{background:rgba(255,107,43,.08);color:var(--text)}
+.addr-btn.active{background:rgba(255,107,43,.22);color:var(--ember)}
+
+/* ---- layout ---- */
+.layout{display:flex;gap:28px;align-items:flex-start;justify-content:center;
+  padding:30px 32px 56px;max-width:1240px;margin:0 auto}
+.article-wrap{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
+#article{width:min(var(--col),100%);background:var(--article-bg);color:var(--article-text);
+  border:1px solid rgba(255,255,255,.07);border-radius:24px;padding:48px 56px 36px;
+  font-family:var(--serif);font-size:var(--font-size);line-height:var(--leading);
+  transition:none} /* theme swap instant, no whole-article fade */
+#article.sans{font-family:var(--sans)}
+#article[dir="rtl"]{text-align:right}
+.kicker{font-family:var(--sans);font-size:12.5px;font-weight:750;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--ember);margin:0 0 14px}
+h1{font-size:2.35em;line-height:1.12;letter-spacing:-.015em;margin:0 0 18px;font-weight:750}
+.standfirst{font-size:1.12em;line-height:1.55;color:var(--article-muted);margin:0 0 26px}
+.byline{display:flex;align-items:center;gap:12px;font-family:var(--sans);font-size:13.5px;
+  padding:16px 0;border-top:1px solid rgba(158,158,168,.28);border-bottom:1px solid rgba(158,158,168,.28);margin-bottom:28px}
+.avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none;
+  background:linear-gradient(135deg,var(--ember),var(--ember-deep));color:#1C1C1F;font-weight:800}
+.byline strong{display:block;font-size:14px}
+.byline span{color:var(--article-muted)}
+.chip{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;
+  padding:6px 11px;border-radius:999px;border:1px solid rgba(74,222,128,.4);color:#4ade80;background:rgba(74,222,128,.08)}
+.chip svg{width:13px;height:13px}
+#article p{margin:0 0 1.15em}
+#article h2{font-size:1.45em;margin:1.4em 0 .6em;line-height:1.25}
+blockquote{margin:1.5em 0;padding:4px 0 4px 22px;border-left:3px solid var(--ember);
+  font-size:1.22em;line-height:1.45;font-style:italic}
+#article[dir="rtl"] blockquote{border-left:0;border-right:3px solid var(--ember);padding:4px 22px 4px 0}
+.article-foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  font-family:var(--sans);font-size:12.5px;color:var(--article-muted);
+  border-top:1px solid rgba(158,158,168,.28);padding-top:18px;margin-top:34px}
+
+.gated-note{width:min(var(--col),100%);display:flex;gap:12px;align-items:flex-start;
+  background:rgba(255,107,43,.09);border:1px solid var(--line);border-radius:16px;
+  padding:14px 16px;margin-bottom:18px;font-size:13.5px;line-height:1.5;color:#D4D4D8}
+.gated-note svg{width:18px;height:18px;color:var(--ember);flex:none;margin-top:1px}
+.gated-note p{margin:0;flex:1}
+.gated-note button{background:none;border:0;color:var(--muted);font-size:13px;padding:2px}
+
+/* ---- side panel ---- */
+.panel{width:348px;flex:none;display:flex;flex-direction:column;gap:16px;position:sticky;top:82px}
+.panel-card{background:rgba(28,28,31,.72);border:1px solid var(--line);border-radius:12px;
+  padding:14px 16px;backdrop-filter:blur(18px);box-shadow:0 18px 44px rgba(0,0,0,.4)}
+.panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.panel-head h2{font-size:15px;margin:0;display:flex;align-items:center;gap:9px}
+.panel-head h2 svg{width:19px;height:19px;color:var(--ember)}
+.badge{font-size:11px;font-weight:750;letter-spacing:.05em;text-transform:uppercase;
+  padding:4px 9px;border-radius:999px}
+.badge-offline{background:rgba(74,222,128,.13);color:#4ade80;border:1px solid rgba(74,222,128,.35)}
+
+.lang-row{display:flex;align-items:flex-end;gap:8px}
+.lang-row label{flex:1;font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+select{width:100%;margin-top:6px;height:40px;border-radius:12px;padding:0 10px;font-size:14px;
+  background:rgba(255,255,255,.06);color:var(--text);border:1px solid rgba(255,255,255,.14);outline:0}
+select:focus{border-color:var(--ember)}
+.swap{width:36px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.14);
+  background:rgba(255,255,255,.05);color:var(--muted);display:grid;place-items:center}
+.swap svg{width:16px;height:16px}.swap:hover{color:var(--ember);border-color:var(--line)}
+
+.engine{display:flex;flex-direction:column;gap:9px;margin-top:16px}
+.engine-opt{display:flex;gap:11px;align-items:flex-start;padding:13px 14px;border-radius:15px;
+  border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);cursor:pointer}
+.engine-opt.selected{border-color:var(--ember);background:rgba(255,107,43,.09)}
+.engine-opt input{margin-top:3px;accent-color:var(--ember)}
+.engine-text{flex:1}.engine-text strong{display:block;font-size:14px}
+.engine-text small{display:block;color:var(--muted);font-size:12.5px;line-height:1.45;margin-top:2px}
+.pack{font-size:11px;font-weight:650;color:#4ade80;text-align:right;max-width:86px;line-height:1.4}
+.pack-dim{color:var(--muted)}
+
+.guard-note{display:flex;gap:9px;font-size:12.5px;line-height:1.5;color:var(--muted);
+  background:rgba(255,255,255,.04);border-radius:13px;padding:11px 13px;margin:14px 0 0}
+.guard-note svg{width:16px;height:16px;color:var(--ember);flex:none;margin-top:1px}
+
+.panel-actions{display:flex;gap:9px;margin-top:16px}
+.btn-primary{flex:1;height:44px;border:0;border-radius:13px;background:var(--ember);
+  color:#1C1C1F;font-size:15px;font-weight:750}
+.btn-primary:hover{background:#FF8533}
+.btn-ghost{height:44px;padding:0 16px;border-radius:13px;background:transparent;
+  border:1px solid rgba(255,255,255,.18);color:var(--text);font-size:14px;font-weight:650}
+.check{display:flex;gap:9px;align-items:center;font-size:13.5px;color:var(--muted);margin-top:14px;cursor:pointer}
+.check input{accent-color:var(--ember);width:16px;height:16px}
+
+.themes{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:18px}
+.theme-swatch{background:none;border:0;color:var(--muted);font-size:12px;font-weight:650;
+  display:flex;flex-direction:column;align-items:center;gap:7px;padding:0}
+.sw{width:100%;height:46px;border-radius:13px;display:grid;place-items:center;font-family:var(--serif);
+  font-size:17px;border:2px solid rgba(255,255,255,.14)}
+.theme-swatch.selected{color:var(--text)}
+.theme-swatch.selected .sw{border-color:var(--ember)}
+.sw-light{background:#F4F4F6;color:#242428}.sw-sepia{background:#E4E4E7;color:#2C2C32}
+.sw-dark{background:#242428;color:#E4E4E7}.sw-black{background:#000;color:#E4E4E7}
+
+.control-row{display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:11px 16px;margin-inline:-16px;border-top:1px solid rgba(255,255,255,.07);font-size:14px}
+.stepper{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:3px}
+.stepper button{border:0;background:transparent;color:var(--text);font-weight:700;
+  width:38px;height:30px;border-radius:999px}
+.stepper button:hover{background:rgba(255,107,43,.08)}
+.stepper span{min-width:30px;text-align:center;font-size:13.5px;color:var(--muted)}
+.segmented{display:flex;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
+  border-radius:999px;padding:3px}
+.segmented button{border:0;background:transparent;color:var(--muted);font-weight:650;
+  padding:6px 16px;border-radius:999px;font-size:13.5px}
+.segmented button.selected{background:var(--ember);color:#1C1C1F}
+input[type="range"]{width:150px;accent-color:var(--ember)}
+
+.listen-card{display:flex;flex-direction:column;gap:12px}
+.listen-btn{display:flex;align-items:center;gap:11px;height:48px;border-radius:14px;border:0;
+  background:linear-gradient(135deg,var(--ember),var(--ember-deep));color:#1C1C1F;
+  font-size:15px;font-weight:750;padding:0 18px}
+.listen-btn svg{width:19px;height:19px;fill:currentColor;stroke:none}
+.speed{display:flex;align-items:center;gap:12px;font-size:13.5px;color:var(--muted)}
+.speed select{width:auto;margin:0;height:36px}
+.listen-note{margin:0;font-size:12.5px;color:var(--muted);line-height:1.5}
+
+@media (max-width:980px){
+  .layout{flex-direction:column;align-items:center;padding:22px 16px 44px}
+  .panel{width:min(560px,100%);position:static}
+  #article{padding:34px 26px 28px}
+  .addr-dim,.addr-sep{display:none}
+}
+.avatar img{width:24px;height:24px}
+#gated-dismiss{display:grid;place-items:center}#gated-dismiss svg{width:16px;height:16px}
+.listen-btn svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+body{font-family:"GoogleSansFlex","Noto Sans Arabic","Noto Sans Devanagari","Noto Sans CJK JP","Noto Sans CJK KR","Noto Sans CJK SC","Noto Nastaliq Urdu","Noto Sans Bengali",system-ui,sans-serif}
+
+[hidden]{display:none!important}
+
+button,input,select,textarea{font-family:inherit}
+/* PC-fix27 (items 14/15/17): subtle hover on every card/section/row,
+   12px card spacing, one compact button scale, no scroll shutter.
+   Hover changes colour only (inset overlay + border) — never size,
+   padding or transform, so nothing shifts under the pointer. */
+html{overflow-y:scroll;scrollbar-gutter:stable;scroll-behavior:auto}
+body{overscroll-behavior-y:none}
+button,select,input[type="text"],input[type="url"],input[type="search"],input[type="password"]{min-height:32px;border-radius:8px}
+button{transition:background-color .1s ease-out,color .1s ease-out,box-shadow .1s ease-out}
+button:not(:disabled):hover{box-shadow:inset 0 0 0 999px color-mix(in srgb,currentColor 6%,transparent)}
+button:not(:disabled):active{box-shadow:inset 0 0 0 999px color-mix(in srgb,currentColor 10%,transparent)}
+button:disabled{cursor:default;opacity:.38}
+select{min-height:32px;border-radius:8px}
+button:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid #FF6B2B;outline-offset:2px}
+.fav img,.favBox img,#favBox img{width:18px;height:18px;object-fit:contain;flex:none;display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+.panel-card,.control-row,.engine-opt,.theme-swatch,.gated-note{transition:box-shadow .1s ease-out}
+.panel-card:hover,.control-row:hover,.engine-opt:hover,.theme-swatch:hover,.gated-note:hover{box-shadow:inset 0 0 0 999px color-mix(in srgb,currentColor 6%,transparent)}
+.panel{gap:12px}.panel-card{backdrop-filter:none}.btn-primary{height:36px;min-height:36px}.btn-ghost{height:32px;min-height:32px}.listen-btn{height:44px;min-height:44px}.icon-btn{width:34px;height:34px;min-height:34px}.addr-btn{width:32px;height:32px;min-height:32px}.segmented button,.stepper button{min-height:32px}select{height:32px;min-height:32px}.chrome{backdrop-filter:none}
+#progress{width:100%;transform:scaleX(0);transform-origin:left;will-change:transform}
+/* Deep-research: 360px side drawer/panel, 16px padding. */
+.panel{width:360px}.panel-card{padding:16px}
+/* Chrome press grammar: darker fill only (active rule above),
+   never scale; toggle thumb 80ms. */
+button:not(:disabled):active{transform:none}
+.switch span,.switch i,.toggle i,.toggle-wrap i,.switch span::after,.toggle-wrap i::after{transition:all .08s linear}
+@media (hover:none){button:hover{box-shadow:none}}
+/* Finding 9 (Chrome study): flat, unmistakable text selection.
+   Same accent-at-45% grammar as Settings (settings.css ::selection)
+   so selection looks identical across Oxide surfaces and stays
+   readable on Light/Sepia/Dark/Black article themes. */
+::selection{background:color-mix(in srgb,var(--ember) 45%,transparent);color:inherit}

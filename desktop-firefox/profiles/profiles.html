@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Profiles — Oxide</title>
+<link rel="icon" href="oxide-logo.svg"><link rel="stylesheet" href="profiles.css"></head>
+<body>
+<div class="shell">
+  <aside>
+    <div class="brand"><img src="oxide-logo.svg" alt=""><span>Oxide</span></div>
+    <p class="rail-label">Profiles</p>
+    <nav aria-label="Profiles">
+      <a href="#containers" data-route="containers"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Profiles &amp; containers</a>
+      <a href="#split" data-route="split"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg>Split view</a>
+    </nav>
+    <p class="side-note">Own logins and cookies per profile. Nothing leaks between them.</p>
+    <p class="sig">&#127821; Made in Love with Pineapple<br>&copy; 2026 Orin Developers</p>
+  </aside>
+
+  <main>
+    <!-- ================= Containers / profiles ================= -->
+    <section data-screen="containers">
+      <h1>Profiles &amp; containers</h1>
+      <p class="sub">Sign in to the same site twice — once as you, once for work — without the two ever seeing each other. The corner switcher in the toolbar jumps between <b>Personal</b> and <b>Work</b>.</p>
+
+      <div class="profile-cards">
+        <div class="pcard personal">
+          <div class="head">
+            <span class="badge"><svg viewBox="0 0 24 24"><path d="m3 10.5 9-7 9 7"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></span>
+            <div><h2>Personal</h2><div class="meta" id="personalMeta">Checking…</div></div>
+            <span class="chip ember" style="margin-left:auto">Home</span>
+          </div>
+          <p>Your everyday browsing: mail, social, shopping — with its own cookies and logins.</p>
+          <div class="actions"><button class="btn ember" id="openPersonal">New Personal tab</button></div>
+        </div>
+        <div class="pcard work">
+          <div class="head">
+            <span class="badge"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg></span>
+            <div><h2>Work</h2><div class="meta" id="workMeta">Checking…</div></div>
+            <span class="chip" style="margin-left:auto;color:#93C5FD;border-color:rgba(96,165,250,.5)">Briefcase</span>
+          </div>
+          <p>Work accounts stay signed in here, separate from Personal — same sites, different you.</p>
+          <div class="actions"><button class="btn" id="openWork">New Work tab</button></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>All containers</h2>
+        <p class="desc">Real containers on this device. Tab counts are live.</p>
+        <div id="containerList"><div class="empty">Loading containers…</div></div>
+      </div>
+
+      <div class="grid2">
+        <div class="card" id="newContainerCard">
+          <h2>New container</h2>
+          <p class="desc">For banking, shopping, or anything you want walled off.</p>
+          <div class="form-row">
+            <input type="text" id="newName" placeholder="Name your profile, e.g. Banking" maxlength="40" aria-label="Container name">
+            <select id="newIcon" aria-label="Icon">
+              <option value="circle">Circle</option><option value="briefcase">Briefcase</option>
+              <option value="fingerprint">Fingerprint</option><option value="dollar">Money</option>
+              <option value="cart">Cart</option><option value="gift">Gift</option>
+              <option value="vacation">Travel</option><option value="food">Food</option>
+              <option value="pet">Pet</option><option value="tree">Tree</option>
+            </select>
+            <button class="btn ember" id="createBtn">Create</button>
+          </div>
+          <p class="pick-label" id="pickColourLabel">Pick a theme colour</p>
+          <div class="swatches" id="newColorSwatches" role="radiogroup" aria-labelledby="pickColourLabel"></div>
+          <div class="create-preview" aria-live="polite">
+            <span class="preview-dot" aria-hidden="true"></span>
+            <span class="preview-name" id="newPreviewName">New profile</span>
+            <span class="preview-colour" id="newPreviewColour">Ember</span>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Always open a site in…</h2>
+          <p class="desc">Send a site to its container automatically, every time.</p>
+          <div class="form-row">
+            <input type="text" id="assignSite" placeholder="example.com" aria-label="Site">
+            <select id="assignContainer" aria-label="Container"></select>
+            <button class="btn" id="assignBtn">Assign</button>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <div class="tx"><strong>Auto-open assigned sites</strong>
+            <span>Off by default. When on, an assigned site reopens in its container.</span></div>
+            <label class="switch"><input type="checkbox" id="autoOpen"><i></i></label>
+          </div>
+          <div id="assignList"></div>
+        </div>
+      </div>
+      <p class="note"><b>Honest limit:</b> Personal and Work here are containers — separate cookies and logins inside one browser profile. A fully separate browser profile (own history, own settings) needs the Oxide launcher; an extension cannot switch profiles.</p>
+      <p class="status" id="containersStatus" role="status"></p>
+    </section>
+
+    <!-- ================= Split view ================= -->
+    <section data-screen="split" hidden>
+      <h1>Split view</h1>
+      <p class="sub">Two real tabs, side by side in their own windows — so every site works, signed in, with no framing tricks.</p>
+
+      <div class="card">
+        <h2>Choose two open tabs</h2>
+        <p class="desc" id="splitDesc">Pick a tab for each side, then arrange.</p>
+        <div class="form-row" style="align-items:flex-end;margin-bottom:16px">
+          <div class="field"><label for="leftTab">Left</label><select id="leftTab"></select></div>
+          <button class="btn" id="swapBtn" title="Swap sides"><svg viewBox="0 0 24 24"><path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"/></svg>Swap</button>
+          <div class="field"><label for="rightTab">Right</label><select id="rightTab"></select></div>
+        </div>
+
+        <div class="split-preview" id="splitPreview">
+          <div class="pane left" id="paneLeft">
+            <span class="side">Left window</span><span class="t">—</span><span class="u"></span>
+            <div class="fill">The real page, in its own window</div>
+          </div>
+          <div class="pane right" id="paneRight">
+            <span class="side">Right window</span><span class="t">—</span><span class="u"></span>
+            <div class="fill">The real page, in its own window</div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="tx"><strong>Layout</strong><span>Side by side, or one above the other.</span></div>
+          <div class="seg" id="layoutSeg" role="group" aria-label="Layout">
+            <button data-layout="side" class="on">Side by side</button>
+            <button data-layout="stacked">Stacked</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="tx"><strong>Balance</strong><span id="ratioLabel">50 / 50</span></div>
+          <input type="range" id="ratio" min="30" max="70" value="50" aria-label="Split balance">
+        </div>
+        <div class="actions" style="margin-top:16px">
+          <button class="btn ember" id="arrangeBtn"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg>Arrange split view</button>
+          <button class="btn" id="restoreBtn">Bring tabs back together</button>
+        </div>
+        <p class="note">Arranging moves the right tab into a new window and sizes both windows to fill the screen. Nothing is reloaded and no site is framed — logins, video and extensions keep working. Some window managers may refuse exact placement; then drag the edges once and Oxide remembers nothing about it.</p>
+      </div>
+      <p class="status" id="splitStatus" role="status"></p>
+    </section>
+  </main>
+</div>
+<script src="profiles.js"></script>
+</body></html>

@@ -1,0 +1,234 @@
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-Medium.ttf") format("truetype");font-weight:500;font-display:swap}
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-SemiBold.ttf") format("truetype");font-weight:600;font-display:swap}
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+/* Private + Tor landing fallback (Qasim 2026-12-27): premium
+   minimal, uncrowded, one centred column -- mirrors the native
+   landings. Distinct bundled wallpaper per mode under a heavy
+   scrim: Private = Desert Stars dimmed to matte near-black,
+   Tor = Lavender Valley dimmed to violet-black. No cards,
+   compare, header or bottom menu. */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+/* No visible scrollbar on either landing (Qasim 0.1.2 defect 24):
+   the column is centred and fits; on short windows wheel/touch
+   scrolling still works, the bar itself never shows. */
+html{scrollbar-width:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
+html,body{margin:0;height:100%;overflow-x:hidden}
+body{
+  --ember:#FF6B2B; --violet:#9B6DFF;
+  --text:#F4F4F6; --muted:#C9C9D1; --faint:#8E8E99;
+  font-family:"GoogleSansFlex","Noto Sans Arabic","Noto Sans Devanagari","Noto Sans CJK JP","Noto Sans CJK KR","Noto Sans CJK SC","Noto Nastaliq Urdu","Noto Sans Bengali",system-ui,sans-serif;
+  color:var(--text);background-color:#0A0614;
+  background-image:
+    linear-gradient(180deg,rgba(10,6,20,.86),rgba(18,11,34,.74) 46%,rgba(8,5,16,.92)),
+    url(wallpapers/tor-lavender-valley.jpg);
+  background-position:center;background-size:cover;background-repeat:no-repeat;
+}
+body[data-mode="private"]{
+  background-color:#000;
+  background-image:
+    linear-gradient(180deg,rgba(0,0,0,.84),rgba(0,0,0,.66) 46%,rgba(0,0,0,.9)),
+    url(wallpapers/private-desert-stars.jpg);
+}
+main{min-height:100dvh;display:flex;align-items:center;justify-content:center;
+  padding:28px 24px}
+.hero{width:min(560px,100%);text-align:center;margin:auto}
+.emblem{width:68px;height:68px;margin:0 auto;border-radius:50%;
+  background:rgba(10,10,14,.42);border:1px solid rgba(167,139,250,.45);
+  backdrop-filter:blur(10px);display:flex;align-items:center;
+  justify-content:center;position:relative}
+body[data-mode="private"] .emblem{border-color:rgba(255,255,255,.16)}
+.emblem img{width:38px;height:38px;display:block}
+.mode-badge{position:absolute;right:-2px;bottom:-2px;width:24px;height:24px;
+  border-radius:50%;background:#171126;border:1px solid rgba(255,255,255,.18);
+  display:flex;align-items:center;justify-content:center;color:#C4B5FD}
+body[data-mode="private"] .mode-badge{background:#141419;color:#F4F4F6}
+.mode-badge svg{width:14px;height:14px;fill:none;stroke:currentColor;
+  stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h1{margin:26px 0 0;font-size:34px;font-weight:650;letter-spacing:-.02em}
+.sub{margin:14px auto 0;max-width:470px;color:var(--muted);
+  font-size:15.5px;line-height:1.6}
+.status{display:flex;align-items:center;justify-content:center;gap:8px;
+  margin-top:24px;color:var(--muted);font-size:13.5px;font-weight:550}
+.dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--violet)}
+body[data-mode="private"] .dot{background:#4ADE80}
+.honest{margin:12px auto 0;max-width:460px;color:#A7A7B3;
+  font-size:13px;line-height:1.55}
+.progress{height:6px;border-radius:3px;max-width:300px;margin:16px auto 0;
+  background:rgba(255,255,255,.14);overflow:hidden}
+.progress span{display:block;height:100%;width:0;border-radius:3px;
+  background:var(--violet);transition:width .4s ease}
+.primary{margin-top:24px;height:40px;padding:0 34px;border-radius:999px;
+  border:0;background:#7C4DDB;color:#fff;font:inherit;font-size:15px;
+  font-weight:650;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.primary:hover{background:#8B5CF0}
+.primary:disabled{opacity:.55;cursor:wait}
+body[data-mode="private"] .primary{background:var(--ember);color:#1A0E06}
+body[data-mode="private"] .primary:hover{background:#FF7D42}
+.disconnect{margin-left:6px}
+#search{display:flex;align-items:center;gap:10px;max-width:520px;
+  margin:32px auto 0;padding:6px 6px 6px 20px;border-radius:999px;
+  background:rgba(12,12,16,.55);border:1px solid rgba(255,255,255,.18);
+  backdrop-filter:blur(14px);text-align:left}
+#search:focus-within{border-color:rgba(255,107,43,.75)}
+.search-icon{flex:none;width:18px;height:18px;fill:none;stroke:#9A9AA6;
+  stroke-width:2;stroke-linecap:round}
+#q{flex:1;background:none;border:0;outline:0;color:var(--text);
+  font:inherit;font-size:15px;min-width:0;height:40px}
+#q::placeholder{color:#9A9AA6}
+#search button{flex:none;width:40px;height:40px;border:0;border-radius:50%;
+  cursor:pointer;display:grid;place-items:center;
+  background:var(--ember);color:#1A0E06}
+#search button svg{width:18px;height:18px;fill:none;stroke:currentColor;
+  stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.engine{color:var(--faint);font-size:12.5px;margin:12px 0 0}
+.facts{display:flex;align-items:center;justify-content:center;gap:10px;
+  flex-wrap:wrap;color:#B9B9C4;font-size:12.5px;margin-top:26px}
+.facts svg{width:15px;height:15px;fill:none;stroke:#8E8E99;stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round}
+.controls{display:flex;align-items:center;justify-content:center;gap:8px;
+  flex-wrap:wrap;margin-top:28px;color:var(--faint);font-size:13px}
+.controls .sep{color:#55555F}
+.textbtn{background:transparent;border:0;color:#D8D8E0;font:inherit;
+  font-size:13px;font-weight:550;cursor:pointer;padding:6px 8px;
+  display:inline-flex;align-items:center;gap:6px;border-radius:8px}
+.textbtn:hover{color:#fff}
+.textbtn:disabled{opacity:.4;cursor:not-allowed}
+.textbtn svg{width:14px;height:14px;fill:none;stroke:currentColor;
+  stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.manual{display:inline-flex;align-items:center;gap:7px;cursor:pointer;
+  padding:6px 4px;color:#D8D8E0;font-size:13px;font-weight:550}
+.manual input{width:15px;height:15px;margin:0;accent-color:var(--violet);
+  cursor:pointer}
+footer{margin-top:24px;color:rgba(255,255,255,.42);font-size:11px;
+  line-height:1.6}
+button,input{font-family:inherit}
+@media (max-width:560px){
+  main{padding:28px 18px} h1{font-size:30px}
+}
+/* Short windows: tighten so the whole landing fits without
+   scrolling at common laptop heights. */
+@media (max-height:760px){
+  main{padding:18px 24px}
+  .emblem{width:56px;height:56px} .emblem img{width:32px;height:32px}
+  h1{margin-top:16px;font-size:29px}
+  .sub{margin-top:9px} .status{margin-top:15px}
+  .primary{margin-top:16px;height:44px}
+  #search{margin-top:20px} .facts{margin-top:16px}
+  .controls{margin-top:16px} footer{margin-top:14px}
+}
+
+/* Connect primary + Configure secondary, Connection Assist,
+   Configure panel (UIUX handover §5). Oxide identity: violet
+   Tor accent + ember, no Tor Browser branding/artwork. */
+.actions{display:flex;align-items:center;justify-content:center;gap:12px;
+  flex-wrap:wrap;margin-top:24px}
+.actions .primary{margin-top:0}
+.secondary-btn{height:40px;padding:0 22px;border-radius:999px;cursor:pointer;
+  background:rgba(16,12,28,.5);border:1px solid rgba(167,139,250,.5);
+  color:#D8C8FF;font:inherit;font-size:14px;font-weight:600}
+.secondary-btn:hover{border-color:rgba(167,139,250,.85);color:#fff}
+.stage{color:#B9A8E8;font-size:12.5px;margin:12px 0 0}
+.assist,.configure{max-width:520px;margin:20px auto 0;text-align:left;
+  background:rgba(12,12,18,.62);border:1px solid rgba(255,255,255,.16);
+  border-radius:16px;padding:16px 18px;backdrop-filter:blur(14px)}
+.assist strong{font-size:14.5px}
+.assist p,.cfg-desc{color:#B9B9C4;font-size:13px;line-height:1.55;margin:8px 0 0}
+.assist-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.assist-actions .secondary-btn{height:32px;padding:0 16px;font-size:13px}
+.details pre{white-space:pre-wrap;word-break:break-word;color:#A7A7B3;
+  font-size:12px;line-height:1.6;margin:12px 0 4px;max-height:140px;overflow-y:auto;
+  scrollbar-width:none}
+.details pre::-webkit-scrollbar{display:none}
+.cfg-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cfg-label{font-size:13px;font-weight:650;color:#E8E8F0}
+.levels{display:inline-flex;gap:2px;background:rgba(255,255,255,.06);
+  border-radius:999px;padding:3px}
+.levels button{border:0;background:transparent;color:#B9B9C4;font:inherit;
+  font-size:13px;cursor:pointer;padding:0 14px;height:26px;border-radius:999px}
+.levels button.sel{background:rgba(124,77,219,.45);color:#fff;font-weight:650}
+.configure .cfg-label{display:block;margin-top:16px}
+.configure .cfg-row .cfg-label{margin-top:0}
+#bridges{width:100%;margin-top:10px;box-sizing:border-box;resize:vertical;
+  background:rgba(0,0,0,.35);color:#F4F4F6;border:1px solid rgba(255,255,255,.18);
+  border-radius:10px;padding:10px;font:12px ui-monospace,monospace}
+.configure .manual{margin-top:14px}
+@media (max-height:760px){ .actions{margin-top:16px} }
+
+/* Staged breadcrumbs Connect -> Assist -> Configure (deep
+   research §3): 32px row, current stage lit, prior stages are
+   buttons back to that stage. */
+.crumbs{display:flex;align-items:center;justify-content:center;gap:4px;
+  height:32px;margin-top:16px;color:#8E8E99;font-size:12.5px}
+.crumbs button{background:transparent;border:0;color:inherit;font:inherit;
+  cursor:pointer;padding:4px 8px;border-radius:999px}
+.crumbs button.cur{color:#fff;background:rgba(124,77,219,.35);font-weight:650}
+.crumbs .arr{color:#55555F}
+
+body.configuring #search,body.configuring .engine,
+body.configuring .facts,body.configuring .controls,
+body.configuring footer{display:none}
+body.configuring .emblem{width:52px;height:52px}
+body.configuring .emblem img{width:30px;height:30px}
+body.configuring h1{margin-top:14px;font-size:28px}
+
+body.assisting .facts,body.assisting .controls,
+body.assisting footer{display:none}
+body.configuring .sub{display:none}
+body.configuring .status{margin-top:14px}
+body.configuring .actions{margin-top:14px}
+body.configuring .configure{margin-top:12px;padding:14px 18px}
+body.configuring #bridges{height:52px}
+body.configuring .cfg-desc{margin-top:6px}
+body.configuring .configure .cfg-label{margin-top:12px}
+body.configuring .configure .manual{margin-top:10px}
+
+/* Chrome grammar: hover faint fill, press darker only, no scale/lift;
+   panels/dialogs final size first frame. Tor progress width is
+   determinate geometry, kept. */
+button{transition:background-color .1s ease-out,color .1s ease-out,border-color .1s ease-out,box-shadow .1s ease-out}
+.textbtn:hover,.levels button:hover,.crumbs button:hover{background:rgba(255,255,255,.07)}
+.secondary-btn:hover{box-shadow:inset 0 0 0 999px rgba(255,255,255,.06)}
+button:not(:disabled):active{box-shadow:inset 0 0 0 999px rgba(0,0,0,.14);transform:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+/* Finding 25: persistent mode label + two-column saved/not-saved.
+   The label is this slice's element on the landing; the toolbar
+   label and bookmarks-bar presence are native chrome. */
+.mode-label{position:fixed;top:16px;left:16px;z-index:5;display:inline-flex;
+ align-items:center;gap:8px;padding:7px 14px 7px 11px;border-radius:999px;
+ background:rgba(12,12,16,.55);border:1px solid rgba(255,255,255,.2);
+ backdrop-filter:blur(12px);font-size:13.5px;font-weight:650;color:#F4F4F6}
+.mode-label svg{width:16px;height:16px;fill:none;stroke:currentColor;
+ stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body[data-mode="tor"] .mode-label{color:#D8C8FF;border-color:rgba(167,139,250,.55)}
+.saved-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 28px;
+ max-width:540px;margin:26px auto 0;text-align:left;align-items:start}
+.saved-col h2{display:flex;align-items:center;gap:7px;margin:0 0 8px;
+ font-size:13px;font-weight:700;letter-spacing:.02em;color:#E8E8F0}
+.saved-col h2 svg{width:15px;height:15px;fill:none;stroke:#9A9AA6;
+ stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.saved-col ul{margin:0;padding:0;list-style:none}
+.saved-col li{position:relative;padding:3px 0 3px 15px;color:#B9B9C4;
+ font-size:12.5px;line-height:1.5}
+.saved-col li::before{content:"";position:absolute;left:1px;top:11px;
+ width:5px;height:5px;border-radius:50%;background:#686873}
+@media (max-width:560px){.saved-grid{grid-template-columns:1fr;gap:12px}}
+@media (max-height:760px){.saved-grid{margin-top:16px;gap:10px 24px}
+ .saved-col li{padding-top:2px;padding-bottom:2px}}
+/* Short windows: two-column explanation must not push the
+   controls off-screen (finding 25 layout check, 1024x640). */
+@media (max-height:760px){
+  .emblem{width:48px;height:48px}.emblem img{width:27px;height:27px}
+  h1{margin-top:12px;font-size:26px}
+  .sub{margin-top:7px;font-size:14px;line-height:1.45}
+  .status{margin-top:11px}.honest{margin-top:7px}
+  .actions{margin-top:12px}.primary,.secondary-btn{height:38px}
+  #search{margin-top:16px}.engine{margin-top:8px}
+  .saved-grid{margin-top:14px}
+  .saved-col h2{margin-bottom:5px}
+  .saved-col li{font-size:12px;line-height:1.4}
+  .controls{margin-top:12px}footer{margin-top:10px}
+}

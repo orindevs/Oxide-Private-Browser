@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Oxide — Tor</title>
+<link rel="icon" href="oxide-logo.svg"><link rel="stylesheet" href="private-tor.css"></head>
+<body data-mode="tor">
+<main>
+  <!-- Persistent mode label (finding 25), slice-owned element:
+       always on this landing, replacing any profile slot here.
+       The toolbar/tab-strip label is native chrome's job. No
+       sign-in prompt, no account — ever, in either mode. -->
+  <div class="mode-label" id="mode-label" role="status"></div>
+  <section class="hero">
+    <div class="emblem" aria-hidden="true">
+      <img src="oxide-logo.svg" alt="">
+      <span class="mode-badge" id="medallion"></span>
+    </div>
+    <h1 id="title">Browse with Tor</h1>
+    <p class="sub" id="sub">Once Tor connects, sites can&rsquo;t see your
+      IP address, and .onion sites open here.</p>
+
+    <div class="status" id="status">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="status-text" id="status-text">Tor is not connected yet</span>
+    </div>
+    <p class="honest" id="honest">Until Tor connects, pages here stay
+      blocked &mdash; they never load over your normal connection.</p>
+    <div class="progress" id="progress" hidden role="progressbar"
+      aria-label="Tor connection progress" aria-valuemin="0"
+      aria-valuemax="100" aria-valuenow="0">
+      <span id="progress-bar"></span>
+    </div>
+
+    <div class="actions">
+      <button class="primary" id="primary">Connect Tor</button>
+      <button class="secondary-btn" id="configure" aria-expanded="false"
+        aria-controls="configure-panel">Configure connection</button>
+      <button class="textbtn disconnect" id="disconnect" hidden>Disconnect Tor</button>
+    </div>
+    <p class="stage" id="stage" hidden></p>
+    <nav class="crumbs" id="crumbs" hidden aria-label="Tor connection steps">
+      <button data-crumb="connect">Connect</button><span class="arr">&rsaquo;</span>
+      <button data-crumb="assist">Connection Assist</button><span class="arr">&rsaquo;</span>
+      <button data-crumb="configure">Configure</button>
+    </nav>
+
+    <div class="assist" id="assist" hidden>
+      <strong>Tor may be blocked on this network.</strong>
+      <p>Pages here stay blocked until Tor connects &mdash; they never
+        load over your normal connection. A bridge can help Tor
+        connect where it is blocked. Oxide does not look up your
+        location to choose one.</p>
+      <div class="assist-actions">
+        <button class="secondary-btn" id="try-bridge">Try a bridge</button>
+        <button class="textbtn" id="assist-retry">Retry</button>
+        <button class="textbtn" id="details-toggle" aria-expanded="false">Details</button>
+      </div>
+      <div class="details" id="details" hidden>
+        <pre id="details-log"></pre>
+        <button class="textbtn" id="details-copy">Copy details</button>
+      </div>
+    </div>
+
+    <div class="configure" id="configure-panel" hidden>
+      <div class="cfg-row">
+        <span class="cfg-label">Security level</span>
+        <div class="levels" id="levels" role="group" aria-label="Tor security level">
+          <button data-level="standard">Standard</button>
+          <button data-level="safer">Safer</button>
+          <button data-level="safest">Safest</button>
+        </div>
+      </div>
+      <p class="cfg-desc" id="level-desc"></p>
+      <label class="cfg-label" for="bridges">Bridges</label>
+      <p class="cfg-desc">Paste bridge lines from bridges.torproject.org,
+        one per line. Built-in bridges are not included in this version
+        yet. Lines are kept only on this computer and used the next
+        time Tor connects.</p>
+      <textarea id="bridges" rows="3" spellcheck="false"
+        placeholder="obfs4 192.0.2.1:443 FINGERPRINT cert=&hellip; iat-mode=0"></textarea>
+      <div class="assist-actions">
+        <button class="secondary-btn" id="bridges-save">Save bridges</button>
+        <button class="textbtn" id="bridges-clear">Clear</button>
+        <span class="cfg-desc" id="bridges-note"></span>
+      </div>
+      <label class="manual" id="manualRow"
+        title="Route this window through the Tor you already run on this computer. If Tor is not running, pages stay blocked.">
+        <input type="checkbox" id="manualTor">
+        <span>I already run Tor on this computer</span>
+      </label>
+    </div>
+
+    <form id="search">
+      <svg class="search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="q" autocomplete="off" spellcheck="false"
+        placeholder="Search with DuckDuckGo Onion or enter an .onion address">
+      <button aria-label="Search"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
+    </form>
+    <p class="engine"><span id="engine-name">DuckDuckGo Onion</span></p>
+
+    <div class="facts saved-grid" id="facts"></div>
+
+    <div class="controls">
+      <button class="textbtn" id="new-circuit" disabled
+        title="Fresh route for this tab. Keeps you signed in. Available once Tor is connected.">
+        <span>New circuit for this tab</span></button>
+      <span class="sep" id="circuit-sep">&middot;</span>
+      <button class="textbtn" id="secondary" disabled
+        title="Clears Tor cookies and uses fresh circuits. Available once Tor is connected.">
+        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+        <span id="secondary-label">New identity</span></button>
+      <span class="sep">&middot;</span>
+      <button class="textbtn" id="switch-mode">Open Private window</button>
+    </div>
+
+    <footer>
+      <span class="sig">&#127821; Made in Love with Pineapple<br>&copy; 2026 Orin Developers</span>
+    </footer>
+  </section>
+</main>
+<script src="private-tor.js"></script></body></html>

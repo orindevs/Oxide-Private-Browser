@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Oxide Shield</title>
+<link rel="icon" href="oxide-logo.svg"><link rel="stylesheet" href="shield.css"></head>
+<body>
+<main class="panel" id="panel">
+  <header>
+    <div class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></div>
+    <div class="titles"><h1>Oxide Shield</h1><p id="site">Open a website to see its protections</p></div>
+    <span class="pill" id="statusPill"><i></i>On</span>
+  </header>
+
+  <section class="master">
+    <div><strong>Shield for this site</strong><span>Ads, trackers &amp; fingerprinting</span></div>
+    <label class="switch"><input type="checkbox" id="master" checked aria-label="Shield for this site" title="Shield for this site"><span></span></label>
+  </section>
+
+  <section class="stats" aria-label="Blocked on this page">
+    <div><b id="statAds">&mdash;</b><span>Blocked on this tab</span></div>
+    <div><b id="statFp">&mdash;</b><span>HTTPS upgrades</span></div>
+    <div><b id="statCookies">&mdash;</b><span>Third-party cookies stopped</span></div>
+  </section>
+  <p class="note" id="statsNote">Counts are for this tab since it loaded. Reload to apply changes to this page.</p>
+
+  <section class="rows" id="rows">
+    <div class="row"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg></span>
+      <div><strong>Ad &amp; tracker blocking</strong><span>Built-in list, on by default; uBlock Origin adds full lists</span></div>
+      <label class="switch"><input type="checkbox" data-key="adblock" checked aria-label="Ad and tracker blocking" title="Ad and tracker blocking"><span></span></label></div>
+    <div class="row"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg></span>
+      <div><strong>Tracking protection</strong><span>Blocks known trackers &amp; social trackers</span></div>
+      <label class="switch"><input type="checkbox" data-key="tracking" checked aria-label="Tracking protection" title="Tracking protection"><span></span></label></div>
+    <div class="row"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg></span>
+      <div><strong>Fingerprint protection</strong><span>Makes this browser harder to single out</span></div>
+      <label class="switch"><input type="checkbox" data-key="fingerprint" checked aria-label="Fingerprint protection" title="Fingerprint protection"><span></span></label></div>
+    <div class="row"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+      <div><strong>HTTPS-only mode</strong><span>Upgrades connections where possible</span></div>
+      <label class="switch"><input type="checkbox" data-key="https" checked aria-label="HTTPS-only mode" title="HTTPS-only mode"><span></span></label></div>
+    <div class="row"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5"/><path d="M8.5 8.5v.01"/><path d="M16 15.5v.01"/><path d="M12 12v.01"/><path d="M11 17v.01"/><path d="M7 14v.01"/></svg></span>
+      <div><strong>Cookie protection</strong><span>Limits third-party cookies</span></div>
+      <label class="switch"><input type="checkbox" data-key="cookies" checked aria-label="Cookie protection" title="Cookie protection"><span></span></label></div>
+    <div class="row"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg></span>
+      <div><strong>Global Privacy Control</strong><span>Tells sites not to sell or share data</span></div>
+      <label class="switch"><input type="checkbox" data-key="gpc" checked aria-label="Global Privacy Control" title="Global Privacy Control"><span></span></label></div>
+  </section>
+
+  <button class="settings" id="fixSiteBtn" type="button">
+    <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.21 1.21 0 0 0 1.72 0L21.64 5.36a1.21 1.21 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/></svg></span>
+    <span>Site not working? Fix it</span>
+    <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+  </button>
+
+  <button class="settings" id="settingsBtn" type="button">
+    <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M2 14h4"/><path d="M10 8h4"/><path d="M18 16h4"/></svg></span>
+    <span>Shield settings</span>
+    <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+  </button>
+
+  <p class="note">The top switch is for this site only. The rest apply everywhere and take effect straight away.</p>
+  <footer>&#127821; Made in Love with Pineapple</footer>
+</main>
+<script src="shield.js"></script></body></html>

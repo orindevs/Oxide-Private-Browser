@@ -1,0 +1,104 @@
+[
+  {
+    "id": "burn@oxide.orin",
+    "name": "Oxide Burn",
+    "version": "0.1.0",
+    "signed": false
+  },
+  {
+    "id": "downloads@oxide.orin",
+    "name": "Oxide Downloads",
+    "version": "0.1.0",
+    "signed": false
+  },
+  {
+    "id": "home@oxide.orin",
+    "name": "Oxide Home",
+    "version": "0.2.0",
+    "signed": false
+  },
+  {
+    "id": "identity@oxide.orin",
+    "name": "Oxide Identity Shield",
+    "version": "0.2.0",
+    "signed": false
+  },
+  {
+    "id": "library@oxide.orin",
+    "name": "Oxide Library",
+    "version": "0.2.0",
+    "signed": false
+  },
+  {
+    "id": "onboarding@oxide.orin",
+    "name": "Oxide Onboarding",
+    "version": "0.2.0",
+    "signed": false
+  },
+  {
+    "id": "private-tor@oxide.orin",
+    "name": "Oxide Private / Tor",
+    "version": "0.3.0",
+    "signed": false
+  },
+  {
+    "id": "profiles@oxide.orin",
+    "name": "Oxide Profiles",
+    "version": "0.1.0",
+    "signed": false
+  },
+  {
+    "id": "reader@oxide.orin",
+    "name": "Oxide Reader",
+    "version": "0.2.0",
+    "signed": false
+  },
+  {
+    "id": "settings@oxide.orin",
+    "name": "Oxide Settings",
+    "version": "0.3.0",
+    "signed": false
+  },
+  {
+    "id": "shield@oxide.orin",
+    "name": "Oxide Shield",
+    "version": "0.2.0",
+    "signed": false
+  },
+  {
+    "id": "site@oxide.orin",
+    "name": "Oxide Site",
+    "version": "0.1.0",
+    "signed": false
+  },
+  {
+    "id": "spaces@oxide.orin",
+    "name": "Oxide Spaces",
+    "version": "0.2.0",
+    "signed": false
+  },
+  {
+    "id": "sync@oxide.orin",
+    "name": "Oxide Sync",
+    "version": "0.3.0",
+    "signed": false
+  },
+  {
+    "id": "tabs@oxide.orin",
+    "name": "Oxide Tabs",
+    "version": "0.1.0",
+    "signed": false
+  },
+  {
+    "id": "tools@oxide.orin",
+    "name": "Oxide Tools",
+    "version": "0.1.0",
+    "signed": false
+  },
+  {
+    "id": "vault@oxide.orin",
+    "name": "Oxide Vault",
+    "version": "0.3.0",
+    "signed": false
+  }
+]

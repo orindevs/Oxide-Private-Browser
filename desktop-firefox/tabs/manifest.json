@@ -1,0 +1,37 @@
+{
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "browser_action": {
+    "default_icon": "toolbar-tabs.svg",
+    "default_title": "Tabs"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "tabs@oxide.orin"
+    }
+  },
+  "description": "Tab groups, sleeping tabs and inactive tabs for Oxide Browser.",
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  },
+  "manifest_version": 2,
+  "name": "Oxide Tabs",
+  "options_ui": {
+    "open_in_tab": true,
+    "page": "tabs.html"
+  },
+  "permissions": [
+    "management",
+    "tabs",
+    "tabGroups",
+    "storage",
+    "alarms",
+    "contextualIdentities"
+  ],
+  "version": "0.1.0",
+  "content_security_policy": "script-src 'self'; object-src 'self'"
+}

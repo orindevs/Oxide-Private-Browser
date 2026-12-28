@@ -1,0 +1,42 @@
+{
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "settings@oxide.orin"
+    }
+  },
+  "description": "Oxide Settings \u2014 one window for general, appearance, search, home, tabs, history, bookmarks, privacy, passwords, downloads, extensions, sync and about. Everything opens inside this window.",
+  "manifest_version": 2,
+  "name": "Oxide Settings",
+  "options_ui": {
+    "open_in_tab": true,
+    "page": "settings.html"
+  },
+  "permissions": [
+    "storage",
+    "search",
+    "browsingData",
+    "management",
+    "tabs",
+    "history",
+    "bookmarks",
+    "downloads",
+    "contextualIdentities",
+    "cookies",
+    "browserSettings"
+  ],
+  "version": "0.3.1",
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  },
+  "browser_action": {
+    "default_icon": "icon.svg",
+    "default_title": "Oxide Settings"
+  },
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "content_security_policy": "script-src 'self'; object-src 'self'"
+}

@@ -1,0 +1,44 @@
+{
+  "browser_action": {
+    "default_icon": {
+      "16": "toolbar-shield.svg",
+      "32": "toolbar-shield.svg"
+    },
+    "default_popup": "shield.html",
+    "default_title": "Oxide Shield"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "shield@oxide.orin"
+    }
+  },
+  "description": "Oxide Shield: ad, tracker and fingerprint protection controls.",
+  "manifest_version": 2,
+  "name": "Oxide Shield",
+  "permissions": [
+    "management",
+    "storage",
+    "tabs",
+    "privacy",
+    "webRequest",
+    "webRequestBlocking",
+    "<all_urls>",
+    "alarms"
+  ],
+  "version": "0.2.0",
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  },
+  "options_ui": {
+    "page": "shield.html",
+    "open_in_tab": true
+  },
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "incognito": "spanning",
+  "content_security_policy": "script-src 'self'; object-src 'self'"
+}

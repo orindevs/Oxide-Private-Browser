@@ -1,0 +1,44 @@
+{
+  "manifest_version": 2,
+  "name": "Oxide Private / Tor",
+  "version": "0.3.0",
+  "description": "Oxide Private and Tor: real private windows and isolated Tor tabs routed through Tor, fail-closed.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "private-tor@oxide.orin"
+    }
+  },
+  "options_ui": {
+    "page": "private-tor.html",
+    "open_in_tab": true
+  },
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  },
+  "browser_action": {
+    "default_icon": "icon.svg",
+    "default_title": "Private / Tor"
+  },
+  "background": {
+    "scripts": [
+      "tor-core.js",
+      "background.js"
+    ]
+  },
+  "permissions": [
+    "management",
+    "storage",
+    "tabs",
+    "proxy",
+    "webRequest",
+    "webRequestBlocking",
+    "contextualIdentities",
+    "cookies",
+    "nativeMessaging",
+    "*://*.onion/*",
+    "privacy",
+    "<all_urls>"
+  ],
+  "content_security_policy": "script-src 'self'; object-src 'self'"
+}

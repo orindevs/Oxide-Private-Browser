@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Identity Shield — Oxide</title>
+<link rel="icon" href="oxide-logo.svg"><link rel="stylesheet" href="identity.css"></head>
+<body>
+<header>
+  <img src="oxide-logo.svg" alt=""><div><h1>Identity Shield</h1><p>What sites can see about this device — and what Oxide changes</p></div>
+  <span class="chip on" id="statusChip"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>Choices saved on device</span>
+</header>
+
+<main>
+  <!-- Live readout: every value below is read from this browser, never invented -->
+  <section class="card readout">
+    <div class="cardhead"><h2>What sites can see now</h2><button class="ghost" id="recheck">Re-check</button></div>
+    <dl id="readout"></dl>
+    <div class="hashrow"><span>Canvas fingerprint</span><code id="canvasHash">checking…</code></div>
+    <p class="note">Read live from this browser. Oxide never fakes your IP address, cookies, network or mouse movement — see “Never mocked”.</p>
+  </section>
+
+  <section class="card">
+    <div class="cardhead"><h2>Fingerprint protections</h2>
+      <div class="segmented" id="level" role="tablist">
+        <button data-level="balanced" class="sel">Balanced</button><button data-level="maximum">Maximum</button><button data-level="custom">Custom</button>
+      </div></div>
+    <ul class="rows" id="protections"></ul>
+  </section>
+
+
+
+  <div class="stack">
+  <section class="card" id="customCard">
+    <div class="cardhead"><h2>Custom identity</h2><span class="site-mode">PC profile</span></div>
+    <div class="customgrid" id="customGrid"></div>
+    <p class="note">Used by the Custom preset. Maximum uses uniform common values; Balanced keeps your real screen, timezone and language to avoid breaking sites. Changes apply to new page loads.</p>
+  </section>
+
+    <section class="card">
+      <div class="cardhead"><h2>Per-site controls</h2></div>
+      <form id="addSite"><input id="siteInput" placeholder="example.com" autocomplete="off" spellcheck="false">
+        <select id="siteMode"><option value="maximum">Maximum</option><option value="balanced">Balanced</option><option value="custom">Custom</option><option value="off">Off for this site</option></select>
+        <button class="primary" type="submit">Add</button></form>
+      <ul class="rows" id="siteList"></ul>
+      <p class="empty" id="siteEmpty">No site exceptions yet. Every site gets the preset chosen above.</p>
+    </section>
+
+    <section class="card honest">
+      <div class="cardhead"><h2>Never mocked</h2></div>
+      <ul class="never">
+        <li><b>IP address</b><span>Use a Private or Tor tab to change it</span></li>
+        <li><b>Cookies</b><span>Cleared by Burn, never faked</span></li>
+        <li><b>Network</b><span>Your real connection type</span></li>
+        <li><b>Mouse movement</b><span>Your real pointer, always</span></li>
+      </ul>
+      <div class="burnrow">
+        <div><b>Identity seed</b><code id="seed">—</code><small>Rotating it changes every shielded fingerprint at once.</small></div>
+        <button class="burn" id="burnSeed">Burn identity</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer><span>Settings are stored on this device only · No account · No telemetry</span>
+<span>🍍 Made in Love with Pineapple</span></footer>
+<script src="identity.js"></script></body></html>

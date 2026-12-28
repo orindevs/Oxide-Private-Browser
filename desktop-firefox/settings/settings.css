@@ -1,0 +1,345 @@
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-Medium.ttf") format("truetype");font-weight:500;font-display:swap}
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-SemiBold.ttf") format("truetype");font-weight:600;font-display:swap}
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+:root{--accent:#ff6b2b;--accent-text:#ff8533;--accent-deep:#e04f16;--on-accent:#fff;
+ --bg:#121214;--surface:#1C1C1F;--surface2:#242428;--text:#F4F4F6;--muted:#9E9EA8;
+ --line:rgba(255,255,255,.09)}
+*{box-sizing:border-box}html,body{margin:0}
+body{font-family:Inter,system-ui,"Segoe UI",Roboto,"Noto Sans",sans-serif;background:var(--bg);color:var(--text)}
+.shell{display:flex;min-height:100vh}
+aside{width:248px;flex:0 0 248px;padding:20px 14px;display:flex;flex-direction:column;gap:22px;
+ background:linear-gradient(180deg,rgba(255,255,255,.03),transparent 45%),var(--surface);
+ border-inline-end:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:700;padding-inline:8px}
+.brand img{width:28px;height:28px}
+nav a{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;
+ color:var(--text);text-decoration:none;font-weight:500;font-size:13px;line-height:18px;
+ background:color-mix(in srgb,var(--accent) 16%,transparent);
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)}
+nav svg{width:19px;height:19px;fill:none;stroke:var(--accent-text);stroke-width:2;stroke-linecap:round}
+.side-note{margin-top:auto;color:var(--muted);font-size:13px;line-height:1.55;padding-inline:8px}
+.sig{color:var(--muted);font-size:12.5px;line-height:1.6;padding-inline:8px;margin:0}
+main{flex:1;max-width:760px;padding:24px 32px}
+h1{font-size:22px;line-height:28px;margin:0;letter-spacing:-.4px}
+.sub{color:var(--accent-text);font-weight:600;margin:4px 0 16px;font-size:13px;line-height:20px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;
+ padding:14px 16px;margin-bottom:12px}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+h2{font-size:15px;line-height:20px;margin:0 0 5px}
+.card-head p{color:var(--muted);font-size:13.5px;margin:0;line-height:1.5;max-width:560px}
+.pill{flex:0 0 auto;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:999px;
+ color:var(--accent-text);border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);
+ background:color-mix(in srgb,var(--accent) 13%,transparent)}
+.lang-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.lang{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:start;
+ padding:12px 14px;border-radius:13px;cursor:pointer;font:inherit;font-size:14.5px;font-weight:600;
+ color:var(--text);background:var(--surface2);border:1px solid var(--line)}
+.lang small{color:var(--muted);font-weight:600;font-size:11px;letter-spacing:.4px}
+.lang:hover{border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+.lang.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,var(--surface2));
+ box-shadow:inset 0 0 0 1px var(--accent)}
+.lang.on small{color:var(--accent-text)}
+.honest{color:var(--muted);font-size:12.5px;margin:14px 0 0}
+.toggle-wrap{display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:600;cursor:pointer}
+.toggle-wrap input{position:absolute;opacity:0}
+.toggle-wrap i{width:40px;height:22px;border-radius:999px;background:#34343B;position:relative;flex:0 0 auto}
+.toggle-wrap i::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:16px;height:16px;
+ border-radius:50%;background:#F4F4F6}
+.toggle-wrap input:checked+i{background:var(--accent)}
+.toggle-wrap input:checked+i::after{transform:translateX(18px)}
+[dir="rtl"] .toggle-wrap input:checked+i::after{transform:translateX(-18px)}
+.toggle-wrap input:focus-visible+i{outline:2px solid var(--accent-text);outline-offset:2px}
+.accent-row{display:flex;flex-wrap:wrap;gap:10px}
+.swatch{display:flex;flex-direction:column;align-items:center;gap:8px;width:92px;padding:14px 6px 11px;
+ border-radius:15px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;color:var(--text);
+ background:var(--surface2);border:1px solid var(--line)}
+.swatch i{width:34px;height:34px;border-radius:50%;background:var(--sw);position:relative;
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.swatch.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);
+ background:color-mix(in srgb,var(--accent) 13%,var(--surface2))}
+.swatch.on i::after{content:"";position:absolute;inset:0;display:grid;place-items:center;
+ background:no-repeat center/16px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E")}
+.swatch[data-accent="white"].on i::after,.swatch[data-accent="monochrome"].on i::after{
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23121214' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E")}
+.custom-row[hidden]{display:none}
+.custom-row{display:flex;align-items:center;gap:14px;margin-top:16px;font-size:14px;font-weight:600}
+.custom-row input{width:52px;height:36px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);padding:3px;cursor:pointer}
+.custom-row code{color:var(--muted)}
+.preview{display:flex;align-items:center;gap:10px;margin-top:18px;padding:12px 14px;border-radius:14px;
+ background:#121214;border:1px solid var(--line)}
+.pv-tab{font-size:13px;font-weight:600;color:var(--muted);padding:7px 13px;border-radius:9px 9px 0 0}
+.pv-tab.on{color:var(--text);background:var(--surface2);box-shadow:inset 0 2px 0 var(--accent)}
+.pv-url{flex:1;font-size:13px;color:var(--muted);padding:9px 16px;border-radius:999px;
+ border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);background:rgba(255,255,255,.04)}
+.pv-btn{font:inherit;font-size:13.5px;font-weight:700;border:0;border-radius:999px;padding:10px 20px;
+ background:var(--accent);color:var(--on-accent);cursor:pointer}
+.saved{color:var(--accent-text);font-size:13px;font-weight:600;min-height:18px;margin:2px 4px}
+@media(max-width:900px){aside{width:200px;flex-basis:200px}.lang-grid{grid-template-columns:repeat(2,1fr)}main{padding:28px 22px}}
+
+body{font-family:"GoogleSansFlex","Noto Sans Arabic","Noto Sans Devanagari","Noto Sans CJK JP","Noto Sans CJK KR","Noto Sans CJK SC","Noto Nastaliq Urdu","Noto Sans Bengali",system-ui,sans-serif}
+
+/* One Settings (Chrome/Brave/Firefox-style): left nav + search + panels */
+aside{position:sticky;top:0;height:100vh;overflow:auto}
+.side-label{color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin:0;padding-inline:13px}
+nav{display:flex;flex-direction:column;gap:2px}
+nav a{background:transparent;box-shadow:none;color:var(--muted)}
+nav a:hover{background:rgba(255,255,255,.05);color:var(--text)}
+nav a.on{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--text);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)}
+main{max-width:920px}
+.settings-search{display:flex;align-items:center;gap:10px;width:min(640px,100%);margin:0 auto 20px;padding:12px 16px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
+.settings-search svg{width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round}
+.settings-search input{flex:1;background:none;border:0;outline:0;color:var(--text);font:inherit;font-size:15px}
+.panel-title{font-size:20px;margin:22px 2px 14px}
+.row{display:flex;align-items:center;gap:16px;padding:15px 2px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.row b{font-size:15px}.row span{color:var(--muted);font-size:13px;line-height:1.5}
+.btn{font:inherit;font-size:13.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:9px 18px;background:var(--surface2);color:var(--text);cursor:pointer;flex:0 0 auto}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.btn.danger{background:#b91c1c;color:#fff;border-color:transparent}
+select,input[type=text],input[type=url]{font:inherit;font-size:14px;color:var(--text);background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.pick{display:flex;align-items:center;gap:14px;width:100%;text-align:start;padding:13px 14px;margin-bottom:8px;border-radius:13px;cursor:pointer;font:inherit;color:var(--text);background:var(--surface2);border:1px solid var(--line)}
+.pick.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.pick .glyph{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:700;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent-text)}
+.pick small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.pick .tag{margin-inline-start:auto;font-size:11px;font-weight:700;color:var(--accent-text)}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.check{display:flex;gap:11px;align-items:flex-start;padding:13px 14px;border:1px solid var(--line);border-radius:13px;background:var(--surface2);cursor:pointer}
+.check small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;line-height:1.45}
+.check input{margin-top:3px;accent-color:var(--accent);width:17px;height:17px}
+.actions{display:flex;justify-content:flex-end;margin-top:16px}
+.add-row{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0 4px}
+.sc{display:flex;align-items:center;gap:12px;padding:11px 2px;border-top:1px solid var(--line)}
+.sc .mono{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:700;background:var(--surface2);color:var(--accent-text)}
+.sc .grow{flex:1;min-width:0}.sc small{display:block;color:var(--muted);font-size:12.5px}
+.icon-btn{border:1px solid var(--line);background:var(--surface2);color:var(--text);border-radius:9px;width:32px;height:32px;cursor:pointer;font-size:15px}
+[hidden]{display:none!important}
+/* Navigation rows (Shield, Identity, Vault, Sync...): the whole row is
+   the link, like Chrome/Brave/Firefox settings sub-pages — no Open
+   button. Chevron is the only affordance; click navigates this tab. */
+.row.nav-row{cursor:pointer;margin-inline:-12px;padding-inline:14px;border-radius:12px}
+.row.nav-row:hover{background:rgba(255,255,255,.045)}
+.row.nav-row:hover .chev{color:var(--accent-text)}
+.row.nav-row:focus-visible{outline:2px solid var(--accent-text);outline-offset:-2px}
+.row .chev{flex:0 0 auto;color:var(--muted);font-size:24px;line-height:1;font-weight:400}
+[dir="rtl"] .row .chev{transform:scaleX(-1)}
+
+/* In-window subpanels (Chrome/Brave/Firefox pattern): History, Shield,
+   Burn etc. swap into the right-hand content area; the Settings left
+   nav and window never change. No separate HTML page is opened. */
+.sub-head{display:flex;align-items:center;gap:14px;margin:22px 2px 14px}
+.sub-head h2{font-size:20px;margin:0}
+.sub-head p{color:var(--muted);font-size:13px;margin:3px 0 0}
+.back-btn{flex:0 0 auto;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);
+ background:var(--surface2);color:var(--text);font-size:20px;cursor:pointer;line-height:1}
+.back-btn:hover{border-color:var(--accent);color:var(--accent-text)}
+.sub-search{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:11px 16px;
+ border-radius:999px;background:var(--surface);border:1px solid var(--line)}
+.sub-search input{flex:1;background:none;border:0;outline:0;color:var(--text);font:inherit;font-size:14.5px}
+.item{display:flex;align-items:center;gap:13px;padding:12px 2px;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item .mono{flex:0 0 auto;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+ font-weight:700;background:var(--surface2);color:var(--accent-text)}
+.item .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.item b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item span,.item small{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item a{color:inherit;text-decoration:none}
+.item a:hover b{color:var(--accent-text)}
+.empty{color:var(--muted);font-size:14px;padding:18px 2px}
+.seg{display:flex;gap:6px;background:var(--surface2);border:1px solid var(--line);
+ border-radius:999px;padding:4px;width:fit-content;margin-bottom:16px;flex-wrap:wrap}
+.seg button{font:inherit;font-size:13.5px;font-weight:700;border:0;border-radius:999px;
+ padding:8px 18px;background:transparent;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--accent);color:var(--on-accent)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+
+/* Inside a Settings panel (Shield, History, Burn…): the side menu
+   collapses to an icon rail and expands again automatically when the
+   mouse moves over it (or it takes keyboard focus); the "Settings"
+   heading and Search settings bar belong to the main Settings screen
+   only and hide here (Qasim 2026-12-26). The rail overlays content
+   when expanded, so the panel underneath never shifts. */
+aside{transition:none} /* rail expand: final size instantly, no slide */
+body.in-subpanel main>h1{display:none} /* universal search stays on top in sub-panels too */
+body.in-subpanel main{margin-inline-start:76px;padding-top:30px}
+body.in-subpanel .sub-head{margin-top:4px}
+body.in-subpanel .saved:empty{display:none}
+body.in-subpanel aside{position:fixed;inset-block:0;inset-inline-start:0;z-index:30;
+ width:76px;padding-inline:12px;overflow:hidden}
+body.in-subpanel aside .brand,body.in-subpanel aside nav a,body.in-subpanel aside .side-label{white-space:nowrap}
+body.in-subpanel aside:hover,body.in-subpanel aside:focus-within{
+ width:264px;padding-inline:20px;overflow-y:auto;
+ box-shadow:18px 0 42px rgba(0,0,0,.45)}
+[dir="rtl"] body.in-subpanel aside:hover,[dir="rtl"] body.in-subpanel aside:focus-within{
+ box-shadow:-18px 0 42px rgba(0,0,0,.45)}
+body.in-subpanel aside .brand span,body.in-subpanel aside .side-label,
+body.in-subpanel aside nav a span,body.in-subpanel aside .side-note,
+body.in-subpanel aside .sig{display:none}
+body.in-subpanel aside:hover .brand span,body.in-subpanel aside:focus-within .brand span,
+body.in-subpanel aside:hover .side-label,body.in-subpanel aside:focus-within .side-label,
+body.in-subpanel aside:hover nav a span,body.in-subpanel aside:focus-within nav a span,
+body.in-subpanel aside:hover .side-note,body.in-subpanel aside:focus-within .side-note,
+body.in-subpanel aside:hover .sig,body.in-subpanel aside:focus-within .sig{
+ display:block}
+body.in-subpanel aside:hover .brand span,body.in-subpanel aside:focus-within .brand span,
+body.in-subpanel aside:hover nav a span,body.in-subpanel aside:focus-within nav a span{
+ display:inline}
+body.in-subpanel aside .brand{justify-content:center;padding-inline:0}
+body.in-subpanel aside:hover .brand,body.in-subpanel aside:focus-within .brand{
+ justify-content:flex-start;padding-inline:8px}
+body.in-subpanel aside nav a{justify-content:center;padding-inline:0}
+body.in-subpanel aside nav a svg{flex:0 0 auto}
+body.in-subpanel aside:hover nav a,body.in-subpanel aside:focus-within nav a{
+ justify-content:flex-start;padding-inline:13px}
+@media(prefers-reduced-motion:reduce){aside{transition:none}}
+
+/* Keep-sidebar-open pin (Qasim 2026-12-26): pin button in the sidebar
+   header. Pinned = the side menu stays fully open inside sub-panels
+   too (no icon-rail collapse); heading/search stay main-screen only.
+   Unpinned = collapse to the rail + hover/focus expand, as above.
+   In the collapsed rail the pin stacks under the logo so it stays
+   visible and tappable. Ember accent while pinned. */
+.pin-btn{margin-inline-start:auto;flex:0 0 auto;width:34px;height:34px;padding:0;
+ display:grid;place-items:center;border-radius:10px;cursor:pointer;
+ border:1px solid var(--line);background:var(--surface2);color:var(--muted)}
+.pin-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;
+ stroke-linecap:round;stroke-linejoin:round}
+.pin-btn:hover{border-color:var(--accent);color:var(--text)}
+.pin-btn:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
+.pin-btn[aria-pressed="true"]{color:var(--accent-text);border-color:var(--accent);
+ background:color-mix(in srgb,var(--accent) 16%,transparent);
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)}
+.pin-btn[aria-pressed="true"] svg{
+ fill:color-mix(in srgb,var(--accent) 35%,transparent)}
+body.in-subpanel:not(.sidebar-pinned) aside:not(:hover):not(:focus-within) .brand{
+ flex-direction:column;gap:10px}
+body.in-subpanel:not(.sidebar-pinned) aside:not(:hover):not(:focus-within) .pin-btn{
+ margin-inline-start:0}
+body.in-subpanel.sidebar-pinned main{margin-inline-start:0}
+body.in-subpanel.sidebar-pinned aside{position:sticky;top:0;height:100vh;
+ width:264px;flex:0 0 264px;padding-inline:20px;overflow-y:auto;box-shadow:none}
+body.in-subpanel.sidebar-pinned aside .side-label,
+body.in-subpanel.sidebar-pinned aside .side-note,
+body.in-subpanel.sidebar-pinned aside .sig{display:block}
+body.in-subpanel.sidebar-pinned aside .brand span,
+body.in-subpanel.sidebar-pinned aside nav a span{display:inline}
+body.in-subpanel.sidebar-pinned aside .brand{
+ justify-content:flex-start;padding-inline:8px}
+body.in-subpanel.sidebar-pinned aside nav a{
+ justify-content:flex-start;padding-inline:13px}
+@media(max-width:900px){
+ body.in-subpanel.sidebar-pinned aside{width:200px;flex-basis:200px}}
+
+/* Oxide Shield merged panel: Shield section, then Identity Shield
+   section in the same panel (oxide://identity scrolls to it). */
+#shield-section .panel-title{margin-top:4px}
+#identity-section{margin-top:30px;scroll-margin-top:24px}
+
+button,input,select,textarea{font-family:inherit}
+
+/* ---- Slice D PC-defect fixes (2026-12-27): Brave compact scale,
+   whole-page scroll, no sticky headings, hover grey rows, accent
+   everywhere, theme/density/corner/font/sidebar choices apply. ---- */
+html{overflow-y:scroll} /* whole screen scrolls, like Chrome/Firefox */
+.panel-title,.sub-head,h1{position:static} /* headings never sticky */
+aside{width:240px;flex-basis:240px;padding:18px 14px;gap:14px}
+body.in-subpanel aside{overflow-y:auto;scrollbar-width:none} /* unpinned rail scrollable */
+body.in-subpanel aside::-webkit-scrollbar{display:none}
+body.in-subpanel aside:hover,body.in-subpanel aside:focus-within{width:240px;padding-inline:14px}
+body.in-subpanel.sidebar-pinned aside{width:240px;flex-basis:240px;padding-inline:14px}
+.brand{font-size:17px}.brand img{width:28px;height:28px}
+nav a{padding:8px 11px;font-size:13.5px;border-radius:9px}
+nav svg{width:17px;height:17px}
+main{max-width:860px;padding:22px 30px 26px}
+h1{font-size:22px}
+.settings-search{padding:9px 14px;margin-bottom:14px}
+.settings-search input{font-size:13.5px}
+.panel-title{font-size:16px;margin:16px 2px 10px}
+.card{border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.card-head{margin-bottom:10px}
+h2{font-size:14.5px}
+.card-head p{font-size:12.5px}
+.row{padding:10px 16px;margin-inline:-16px;gap:12px} /* hover bleeds to card edges */
+.row b{font-size:13.5px}.row span{font-size:12px}
+.row:hover,.item:hover,.sc:hover{background:color-mix(in srgb,currentColor 6%,transparent)} /* faint full-row hover */
+.check:hover,.pick:hover,.lang:hover,.swatch:hover{background:color-mix(in srgb,currentColor 6%,transparent)}
+.btn{font-size:12.5px;padding:7px 14px}
+select,input[type=text],input[type=url],input[type=password]{font-size:13px;padding:7px 10px;border-radius:8px}
+.lang{padding:9px 11px;font-size:13px;border-radius:10px}
+.swatch{width:80px;padding:10px 4px 8px;font-size:11.5px}
+.swatch i{width:28px;height:28px}
+.pick{padding:10px 12px;border-radius:10px}
+.pick .glyph img,.sc .mono img,.item .mono img{border-radius:5px;display:block}
+.toggle-wrap i{width:40px;height:22px}
+.toggle-wrap i::after{width:16px;height:16px}
+.toggle-wrap input:checked+i::after{transform:translateX(18px)}
+[dir="rtl"] .toggle-wrap input:checked+i::after{transform:translateX(-18px)}
+input[type=checkbox]{accent-color:var(--accent)}
+a{color:var(--accent-text)}
+:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
+::selection{background:color-mix(in srgb,var(--accent) 45%,transparent)}
+/* Theme choices */
+body[data-theme="obsidian"]{--bg:#000;--surface:#0a0a0c;--surface2:#141417}
+body[data-theme="light"]{--bg:#f4f4f6;--surface:#fff;--surface2:#ececf0;--text:#1c1c1f;--muted:#5c5c66;--line:rgba(0,0,0,.1)}
+body[data-theme="light"] .preview{background:#ececf0}
+/* Density / corner / font / sidebar side / motion / contrast */
+body[data-density="comfortable"] .row{padding-block:15px}
+body[data-density="comfortable"] .card{padding:18px 20px}
+body[data-corner="small"] .card,body[data-corner="small"] .btn{border-radius:6px}
+body[data-corner="large"] .card{border-radius:22px}
+body[data-font="system"]{font-family:system-ui,"Segoe UI",Roboto,sans-serif}
+body[data-font="serif"]{font-family:Georgia,"Times New Roman",serif}
+body[data-sidebar="end"] .shell{flex-direction:row-reverse}
+body[data-sidebar="end"] aside{border-inline-end:0;border-inline-start:1px solid var(--line)}
+body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{transition:none!important;animation:none!important}
+body.high-contrast{--muted:#c9c9d4;--line:rgba(255,255,255,.28)}
+body[data-theme="light"].high-contrast{--muted:#33333c;--line:rgba(0,0,0,.32)}
+body.in-subpanel:not(.sidebar-pinned) aside{width:76px;flex-basis:76px}
+body.in-subpanel main{margin-inline-start:76px}
+body.in-subpanel.sidebar-pinned main{margin-inline-start:0}
+input[type=password]{background:var(--surface2);color:var(--text);border:1px solid var(--line)}
+/* PC-fix27 (items 14/15/17): subtle hover on every card/section/row,
+   12px card spacing, one compact button scale, no scroll shutter.
+   Hover changes colour only (inset overlay + border) — never size,
+   padding or transform, so nothing shifts under the pointer. */
+html{overflow-y:scroll;scrollbar-gutter:stable;scroll-behavior:auto}
+body{overscroll-behavior-y:none}
+button,select,input[type="text"],input[type="url"],input[type="search"],input[type="password"]{min-height:32px;border-radius:8px}
+button{transition:background-color .1s ease-out,color .1s ease-out,box-shadow .1s ease-out}
+button:not(:disabled):hover{box-shadow:inset 0 0 0 999px color-mix(in srgb,currentColor 6%,transparent)}
+button:not(:disabled):active{box-shadow:inset 0 0 0 999px color-mix(in srgb,currentColor 10%,transparent)}
+button:disabled{cursor:default;opacity:.38}
+select{min-height:32px;border-radius:8px}
+button:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid #FF6B2B;outline-offset:2px}
+.fav img,.favBox img,#favBox img{width:18px;height:18px;object-fit:contain;flex:none;display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+.card,.item,.sc,.pick,.lang,.preview{transition:box-shadow .1s ease-out}
+.card:hover,.item:hover,.sc:hover,.pick:hover,.lang:hover,.preview:hover{box-shadow:inset 0 0 0 999px color-mix(in srgb,currentColor 6%,transparent)}
+.card{margin-bottom:12px}.grid2{gap:12px}.grid2>.card{margin-bottom:0}.btn{min-height:32px;padding:0 12px}.btn.primary,.btn.ember{min-height:36px;padding:0 16px}.icon-btn{width:32px;height:32px;min-height:32px}.seg button,.segmented button{min-height:32px}select{min-height:32px}.item .mono img,.sc .mono img{width:20px;height:20px;object-fit:contain}
+/* UIUX handover tokens: 260 sidebar, labels always >1100px, no
+   hover-expand (shutter), centred content, faint row hover. */
+.row:hover,.item:hover,.sc:hover{background:color-mix(in srgb,currentColor 6%,transparent)}
+.check:hover,.pick:hover,.lang:hover,.swatch:hover{background:color-mix(in srgb,currentColor 6%,transparent)}
+main{margin-inline:auto}
+@media(min-width:1101px){
+ aside,body.in-subpanel aside,body.in-subpanel aside:hover,body.in-subpanel aside:focus-within,
+ body.in-subpanel.sidebar-pinned aside{width:260px;flex:0 0 260px;padding-inline:14px;
+  position:sticky;top:0;height:100vh;overflow-y:auto;box-shadow:none;transition:none}
+ body.in-subpanel main{margin-inline-start:0}
+ body.in-subpanel aside .side-label,body.in-subpanel aside .side-note,
+ body.in-subpanel aside .sig{display:block}
+ body.in-subpanel aside .brand span,body.in-subpanel aside nav a span{display:inline}
+ body.in-subpanel aside .brand{justify-content:flex-start;padding-inline:8px;flex-direction:row}
+ body.in-subpanel aside nav a{justify-content:flex-start;padding-inline:11px;min-height:32px}
+ body.in-subpanel aside .pin-btn{margin-inline-start:auto}
+}
+/* Deep-research: capped 720 column centred, select trigger 32/min-180. */
+main{max-width:720px;margin-inline:auto;padding:24px}select{min-width:180px;max-width:320px}
+/* Chrome press grammar: darker fill only (active rule above),
+   never scale; toggle thumb 80ms. */
+button:not(:disabled):active{transform:none}
+.switch span,.switch i,.toggle i,.toggle-wrap i,.switch span::after,.toggle-wrap i::after{transition:all .08s linear}
+@media (hover:none){button:hover{box-shadow:none}}

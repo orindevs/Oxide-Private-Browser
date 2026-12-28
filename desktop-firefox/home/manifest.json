@@ -1,0 +1,42 @@
+{
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "home@oxide.orin"
+    }
+  },
+  "chrome_url_overrides": {
+    "newtab": "home.html"
+  },
+  "description": "Oxide Browser home and new tab page.",
+  "manifest_version": 2,
+  "name": "Oxide Home",
+  "version": "0.2.1",
+  "browser_action": {
+    "default_icon": {
+      "16": "toolbar-home.svg",
+      "32": "toolbar-home.svg"
+    },
+    "default_title": "Oxide Home"
+  },
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "icons": {
+    "16": "oxide-logo.svg",
+    "32": "oxide-logo.svg",
+    "48": "oxide-logo.svg",
+    "96": "oxide-logo.svg"
+  },
+  "permissions": [
+    "storage",
+    "search",
+    "tabs",
+    "topSites",
+    "https://api.open-meteo.com/*",
+    "https://geocoding-api.open-meteo.com/*",
+    "history"
+  ],
+  "content_security_policy": "script-src 'self'; object-src 'self'"
+}

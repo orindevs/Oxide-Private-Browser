@@ -1,0 +1,36 @@
+{
+  "manifest_version": 2,
+  "name": "Oxide Reader",
+  "version": "0.2.0",
+  "description": "Oxide Reader and Translate page.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "reader@oxide.orin"
+    }
+  },
+  "options_ui": {
+    "page": "reader.html",
+    "open_in_tab": true
+  },
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  },
+  "browser_action": {
+    "default_icon": "icon.svg",
+    "default_title": "Reader"
+  },
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "permissions": [
+    "management",
+    "storage",
+    "tabs",
+    "<all_urls>",
+    "contextualIdentities"
+  ],
+  "content_security_policy": "script-src 'self'; object-src 'self'"
+}

@@ -1,0 +1,7 @@
+{
+  "name": "oxide_tor",
+  "description": "Oxide Tor helper: starts the bundled Tor process for Oxide Private/Tor tabs.",
+  "path": "/ABSOLUTE/PATH/TO/oxide-tor-host.py",
+  "type": "stdio",
+  "allowed_extensions": ["private-tor@oxide.orin"]
+}

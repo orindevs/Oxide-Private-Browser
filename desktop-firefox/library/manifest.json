@@ -1,0 +1,46 @@
+{
+  "background": {
+    "scripts": [
+      "oxide-encrypted-store.js",
+      "oxide-library-store.js",
+      "library-core.js",
+      "background.js"
+    ]
+  },
+  "browser_action": {
+    "default_icon": "toolbar-library.svg",
+    "default_title": "Library"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "library@oxide.orin"
+    }
+  },
+  "description": "Bookmarks with tags, history, reading list, page watch and RSS feeds for Oxide Browser. Stored on this device.",
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  },
+  "manifest_version": 2,
+  "name": "Oxide Library",
+  "optional_permissions": [
+    "<all_urls>"
+  ],
+  "options_ui": {
+    "open_in_tab": true,
+    "page": "library.html"
+  },
+  "permissions": [
+    "management",
+    "bookmarks",
+    "history",
+    "tabs",
+    "storage",
+    "contextMenus",
+    "alarms",
+    "notifications",
+    "contextualIdentities"
+  ],
+  "version": "0.2.0",
+  "content_security_policy": "script-src 'self'; object-src 'self'"
+}

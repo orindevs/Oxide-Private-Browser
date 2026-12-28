@@ -1,0 +1,59 @@
+/* Oxide error pages (Qasim polish3): cert/offline/DNS/reset/
+   timeout/crash — obsidian/ember, Oxide logo, no fox. Text
+   replacement is done by oxide-native.js frame script; this
+   covers first paint so the fox never flashes. */
+@-moz-document url-prefix("chrome://global/content/aboutNetError"),
+  url-prefix("chrome://global/content/aboutCertError"),
+  url-prefix("chrome://global/content/netError"),
+  url-prefix("chrome://global/content/aboutTabCrashed"),
+  url-prefix("chrome://browser/content/aboutSessionRestore"),
+  url-prefix("about:neterror"),url-prefix("about:certerror"),
+  url-prefix("about:tabcrashed"),url-prefix("about:sessionrestore"),
+  url-prefix("about:blocked"),url-prefix("about:insecureauth"),
+  url-prefix("about:support"),url-prefix("about:profiles"),
+  url-prefix("about:crashes"),url-prefix("about:certificate"),
+  url-prefix("about:logins"),url-prefix("about:preferences"),
+  url-prefix("about:addons"),url-prefix("about:translations"),
+  url-prefix("about:protections"),url-prefix("about:privatebrowsing"),url-prefix("about:home"),
+  url-prefix("about:newtab"),url-prefix("about:welcome") {
+  html,body{background:#121214!important;color-scheme:dark;color:#F4F4F6!important;
+    font-family:"GoogleSansFlex","Noto Sans Arabic","Noto Sans Devanagari",system-ui,sans-serif!important}
+  .title-image,img[src*="fox"],img[src*="firefox"],img[src*="nightly"],
+  .brand,.logo{display:none!important}
+  .title-image,#errorIllustration,.illustration,[class*="illustration"],
+  [id*="illustration"]{display:none!important;background-image:none!important}
+  body{background-image:none!important}
+  #errorPageContainer::before{content:"";display:block;width:72px;height:72px;
+    margin-bottom:18px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke-width='24'%3E%3Cpath d='M33.2 88A60 60 0 0 1 150.8 88' stroke='%23FF6B2B'/%3E%3Cpath d='M49.2 112A60 60 0 0 0 166.8 112' stroke='%23E04F16'/%3E%3C/g%3E%3C/svg%3E") no-repeat center/contain}
+  h1,.title{color:#F4F4F6!important}
+  p,li,span,div{color:#C9C9D1}
+  button{background:#242428!important;color:#F4F4F6!important;
+    border:1px solid #34343B!important;border-radius:10px!important;
+    padding:10px 18px!important;font-family:inherit!important}
+  #advancedButton,#returnButton,#neterrorTryAgainButton,.primary{
+    background:#FF6B2B!important;color:#1C1C1F!important;
+    border-color:#FF6B2B!important;font-weight:700!important}
+  a{color:#FF8A4D!important}
+}
+
+@media (prefers-color-scheme: light){
+@-moz-document url-prefix("chrome://global/content/aboutNetError"),
+  url-prefix("chrome://global/content/aboutCertError"),
+  url-prefix("chrome://global/content/netError"),
+  url-prefix("chrome://global/content/aboutTabCrashed"),
+  url-prefix("chrome://browser/content/aboutSessionRestore"),
+  url-prefix("about:neterror"),url-prefix("about:certerror"),
+  url-prefix("about:tabcrashed"),url-prefix("about:sessionrestore"),
+  url-prefix("about:blocked"),url-prefix("about:insecureauth"),
+  url-prefix("about:support"),url-prefix("about:profiles"),
+  url-prefix("about:crashes"),url-prefix("about:certificate"),
+  url-prefix("about:logins"),url-prefix("about:preferences"),
+  url-prefix("about:addons"),url-prefix("about:translations"),
+  url-prefix("about:protections"),url-prefix("about:privatebrowsing"),url-prefix("about:home"),
+  url-prefix("about:newtab"),url-prefix("about:welcome") {
+  html,body{background:#F4F4F6!important;color-scheme:light;color:#17171A!important}
+  h1,.title{color:#17171A!important}
+  p,li,span,div{color:#3C3C44}
+  button{background:#FFFFFF!important;color:#17171A!important;border-color:#D8D8E0!important}
+  a{color:#B34700!important}
+}}

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Downloads — Oxide</title>
+<link rel="icon" href="oxide-logo.svg"><link rel="stylesheet" href="downloads.css"></head>
+<body>
+<header>
+  <img src="oxide-logo.svg" alt=""><span class="brand">Oxide</span>
+  <span class="sep"></span><h1 id="page-title">Downloads</h1>
+  <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+    <input id="filter" type="search" placeholder="Search downloads" autocomplete="off"></label>
+  <button id="clear" class="ghost" disabled title="Remove completed downloads from this list — files stay on this device">Clear completed</button>
+</header>
+<div class="shell">
+  <nav aria-label="Downloads sections">
+    <button class="nav active" data-panel="downloads"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Downloads</button>
+    <button class="nav" data-panel="pdf"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6M9 11h2"/></svg>PDF viewer</button>
+    <div class="nav-foot">Private and Tor downloads<br>are never saved to this list.</div>
+  </nav>
+  <main>
+    <section id="panel-downloads" class="panel active">
+      <div class="strip card">
+        <div><strong>Save files to</strong><span>Set the folder and “Ask where to save each file” in Settings, under Downloads settings.</span><span id="dl-prefs"></span></div>
+      </div>
+      <div id="list"></div>
+      <div id="empty" class="empty card">
+        <div class="empty-icon"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg></div>
+        <h2>No downloads yet</h2>
+        <p>Files you download will appear here, with pause, resume<br>and show-in-folder controls.</p>
+      </div>
+    </section>
+
+    <section id="panel-pdf" class="panel">
+      <div class="card settings">
+        <p>PDF choices live in Settings: opening PDFs in Oxide is under Downloads settings, and PDF zoom is under Translate &amp; PDF.</p>
+      </div>
+    </section>
+    <footer><span>Downloads stay on this device</span><span>&#127821; Made in Love with Pineapple</span></footer>
+  </main>
+</div>
+<script src="downloads.js"></script></body></html>

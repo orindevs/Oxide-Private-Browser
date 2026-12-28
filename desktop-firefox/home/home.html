@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en" style="background:#1A100D;color-scheme:dark"><head><meta charset="utf-8"><meta name="color-scheme" content="dark"><title>Oxide</title>
+<!-- No-flash first frame (Chrome/Brave/Edge NTP + Firefox bug 1859350
+     lesson): theme colour is synchronous in the document, never
+     applied by JS/CSS after a white paint. Home is warm-dark in
+     every Oxide theme. Wallpaper preload = decoded before paint,
+     swapped instantly, never faded in (Brave reverse-flash). -->
+<style>html,body{background:#1A100D;color:#F7EFE6}</style>
+<link rel="preload" as="image" href="wallpapers/ember_wallpaper.jpg">
+<link rel="preload" as="font" type="font/ttf" href="fonts/GoogleSansFlex-Regular.ttf" crossorigin>
+<link rel="icon" type="image/svg+xml" sizes="any" href="oxide-logo.svg">
+<link rel="shortcut icon" type="image/svg+xml" href="oxide-logo.svg"><link rel="stylesheet" href="home.css"></head>
+<body>
+<main>
+  <header>
+    <span class="brand"><img src="oxide-logo.svg" alt=""><span>Oxide</span></span>
+    <nav>
+      <button type="button" class="chip" id="shield-chip" title="Oxide Shield — open Shield settings" aria-label="Oxide Shield. Open Shield settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span id="shield-chip-text">Shield on</span></button>
+    </nav>
+  </header>
+
+  <div class="column">
+    <div class="clock-widget" id="clock-widget">
+    <div id="clock">--:--</div>
+    <div class="clock-meta">
+    <div id="greeting">Welcome</div>
+    <div class="date-row">
+      <span id="date"></span>
+      <button class="weather-pill" id="weather-pill" type="button"
+        aria-label="Weather is off. Add your city."><span id="weather-pill-icon"></span><span id="weather-pill-text">--&deg;</span></button>
+    </div>
+    </div>
+    </div>
+
+    <form id="search"><button type="button" id="engine-btn" aria-haspopup="menu" aria-expanded="false" title="Search engine"><img id="engine-icon" src="engine-logos/duckduckgo.png" alt=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="q" autocomplete="off" spellcheck="false" placeholder="Search or enter address" autofocus>
+      <button type="submit" id="search-submit" aria-label="Search" title="Search" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button></form>
+
+    <div id="sections">
+    <section class="home-section" data-section="shortcuts" aria-label="Shortcuts">
+      <div class="tiles" id="tiles"></div>
+      <div class="page-dots" id="tile-dots" hidden></div>
+    </section>
+
+    <section class="home-section" data-section="weather" aria-label="Weather">
+    <button class="card weather-card" id="weather-card" type="button" title="Weather — tap to add your city">
+      <span class="weather-off" id="weather-off">
+        <span class="weather-icon" id="weather-off-icon"></span>
+        <span class="card-text"><span class="card-title">Weather is off</span><span class="card-sub">Tap to add your city</span></span>
+        <span class="weather-deg">--&deg;</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </span>
+      <span class="weather-on" id="weather-on" hidden>
+        <span class="weather-main">
+          <span class="weather-temp-row"><span class="weather-icon" id="weather-on-icon"></span><span class="weather-temp" id="weather-temp"></span></span>
+          <span class="weather-cond" id="weather-cond"></span>
+          <span class="weather-hl" id="weather-hl"></span>
+        </span>
+        <span class="weather-chart" id="weather-chart"></span>
+      </span>
+    </button>
+    </section>
+
+    <section class="home-section" data-section="nowPlaying" aria-label="Now Playing">
+    <section class="card nowplaying" id="now-playing">
+      <button class="np-art" id="np-art" type="button" aria-label="Open playing tab" disabled></button>
+      <span class="np-body">
+        <span class="np-title-row">
+          <span class="card-title" id="np-title">Nothing playing</span>
+          <button type="button" class="np-queue-btn" id="np-queue-btn" aria-label="Open media queue" title="Media queue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg></button>
+        </span>
+        <span class="card-sub" id="np-host">Media from your tabs appears here</span>
+        <span class="np-seek-row" id="np-seek-row" hidden>
+          <input type="range" id="np-seek" min="0" max="1000" value="0" aria-label="Seek">
+          <span class="np-times"><span id="np-pos">0:00</span><span id="np-dur">0:00</span></span>
+        </span>
+        <span class="np-progress" id="np-progress"><span id="np-progress-fill"></span></span>
+        <span class="np-controls">
+          <button type="button" id="np-prev" aria-label="Previous track" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9.5 12z"/></svg></button>
+          <button type="button" id="np-toggle" aria-label="Play or pause" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="np-toggle-icon" d="M8 5v14l11-7z"/></svg></button>
+          <button type="button" id="np-next" aria-label="Next track" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z"/></svg></button>
+        </span>
+      </span>
+    </section>
+    <div class="np-queue" id="np-queue" hidden></div>
+    </section>
+
+    <section class="home-section" data-section="focus" aria-label="Focus">
+    <button class="card focus-card" id="focus-card" type="button"
+      aria-label="Focus. Tap to start or pause. Right-click for daily goal." title="Focus — tap to start or pause, right-click for daily goal">
+      <span class="focus-head">
+        <span class="focus-ring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
+        <span class="focus-label">Focus</span>
+        <span class="focus-percent" id="focus-percent">0%</span>
+      </span>
+      <span class="focus-body">
+        <span class="focus-state" id="focus-state">Start a focus session</span>
+        <span class="focus-today" id="focus-today">0m today</span>
+        <span class="focus-progress"><span id="focus-progress-fill"></span></span>
+      </span>
+    </button>
+    </section>
+
+    <section class="home-section below" data-section="shield" aria-label="Privacy Shield">
+    <button class="card shield-card" id="shield-card" type="button" title="Privacy Shield — tap for Shield settings">
+      <span class="shield-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+        <span class="shield-title">Privacy Shield</span>
+        <span class="shield-active" id="shield-active"><span class="dot"></span>Active</span>
+      </span>
+      <span class="shield-stats">
+        <span class="shield-stat"><b id="shield-blocked">0</b><span>Requests blocked</span></span>
+        <span class="shield-stat"><b id="shield-upgraded">0</b><span>HTTPS upgraded</span></span>
+        <span class="shield-stat"><b id="shield-cookies">0</b><span>Tracker cookies blocked</span></span>
+      </span>
+      <span class="shield-note" id="shield-note">Real counts from this device. Tap for Shield settings.</span>
+    </button>
+    </section>
+
+    <section class="home-section below" data-section="jump" aria-label="Jump back in">
+      <h2 class="section-head">JUMP BACK IN</h2>
+      <div class="jump-list" id="jump-list"></div>
+    </section>
+
+    <section class="home-section below" data-section="topSites" aria-label="Top Sites">
+      <h2 class="section-head">TOP SITES</h2>
+      <div class="tiles top-tiles" id="top-tiles"></div>
+    </section>
+    </div>
+  </div>
+
+  <footer>
+    <span class="signature"><span>Made in Love with Pineapple &#127821;</span><span>&copy; 2026 Orin Developers</span></span>
+  </footer>
+</main>
+
+<!-- Customize pill, bottom-right (Chrome NTP grammar, finding 5);
+     shifts left of the panel while it is open, never under it. -->
+<button class="customize" id="customize" type="button" aria-label="Customize Home" title="Customize Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10"/><path d="M18 6h2"/><circle cx="16" cy="6" r="2"/><path d="M4 12h4"/><path d="M12 12h8"/><circle cx="10" cy="12" r="2"/><path d="M4 18h12"/><path d="M20 18h0"/><circle cx="18" cy="18" r="2"/></svg><span class="customize-label">Customize</span></button>
+
+<div class="sheet-backdrop" id="sheet-backdrop" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="sheet-title" id="sheet-title"></div>
+    <div class="sheet-sub" id="sheet-sub"></div>
+    <div id="sheet-body"></div>
+  </div>
+</div>
+<div class="tile-menu" id="tile-menu" hidden role="menu"></div>
+
+<script src="home.js"></script></body></html>

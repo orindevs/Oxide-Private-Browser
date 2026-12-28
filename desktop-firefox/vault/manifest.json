@@ -1,0 +1,60 @@
+{
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "vault@oxide.orin"
+    }
+  },
+  "description": "Oxide passwords and vault: local encrypted vault with autofill, Bitwarden/Vaultwarden fetch-on-tap, or an external password manager.",
+  "manifest_version": 2,
+  "name": "Oxide Vault",
+  "options_ui": {
+    "open_in_tab": true,
+    "page": "vault.html"
+  },
+  "permissions": [
+    "management",
+    "storage",
+    "tabs",
+    "notifications",
+    "nativeMessaging",
+    "contextualIdentities"
+  ],
+  "optional_permissions": [
+    "https://*/*",
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*/*",
+        "http://*/*"
+      ],
+      "js": [
+        "otp-detect.js",
+        "content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "version": "0.3.0",
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  },
+  "browser_action": {
+    "default_icon": "icon.svg",
+    "default_title": "Passwords & Vault"
+  },
+  "background": {
+    "scripts": [
+      "vault-core.js",
+      "argon2.js",
+      "bitwarden.js",
+      "keychain.js",
+      "background.js"
+    ]
+  },
+  "content_security_policy": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+}

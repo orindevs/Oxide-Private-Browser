@@ -1,0 +1,128 @@
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-Medium.ttf") format("truetype");font-weight:500;font-display:swap}
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-SemiBold.ttf") format("truetype");font-weight:600;font-display:swap}
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}
+body{font-family:Inter,system-ui,"Segoe UI",Roboto,sans-serif;color:#F4F4F6;background:#121214}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+header{display:flex;align-items:center;gap:12px;padding:18px 32px;border-bottom:1px solid rgba(255,107,43,.22);
+ background:rgba(28,28,31,.72);backdrop-filter:blur(18px);position:sticky;top:0;z-index:2}
+header img{width:32px;height:32px}.brand{font-weight:700;font-size:19px}
+.sep{width:1px;height:24px;background:rgba(255,255,255,.16)}
+h1{font-size:19px;margin:0;font-weight:650}
+.search{margin-left:auto;display:flex;align-items:center;gap:8px;width:300px;padding:9px 14px;border-radius:999px;
+ background:rgba(255,255,255,.06);border:1px solid rgba(255,107,43,.3)}
+.search:focus-within{border-color:#FF6B2B}.search svg{width:17px;height:17px;color:#9E9EA8}
+.search input{flex:1;background:none;border:0;outline:0;color:#F4F4F6;font-size:14px}
+.search input::placeholder{color:#9E9EA8}
+button{font:inherit;cursor:pointer}
+.ghost{padding:9px 16px;border-radius:999px;background:transparent;color:#F4F4F6;border:1px solid rgba(255,255,255,.22)}
+.ghost:disabled{opacity:.38;cursor:default}.ghost:not(:disabled):hover{border-color:#FF6B2B}
+.shell{display:flex;max-width:1180px;margin:0 auto;padding:28px 32px 20px;gap:28px}
+nav{width:222px;flex:none;display:flex;flex-direction:column;gap:4px}
+.nav{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border:0;border-radius:14px;
+ background:transparent;color:#D4D4D8;font-size:15px;font-weight:550}
+.nav svg{width:20px;height:20px}.nav:hover{background:rgba(255,255,255,.05);color:#F4F4F6}
+.nav.active{background:rgba(255,107,43,.14);color:#FF6B2B;box-shadow:inset 0 0 0 1px rgba(255,107,43,.35)}
+.nav-foot{margin-top:18px;padding:14px;font-size:12.5px;line-height:1.55;color:#9E9EA8;
+ border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(28,28,31,.55)}
+main{flex:1;min-width:0}.panel{display:none}.panel.active{display:block}
+.card{background:rgba(28,28,31,.78);border:1px solid rgba(255,255,255,.1);border-radius:12px;
+ box-shadow:0 14px 40px rgba(0,0,0,.32)}
+.strip{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 16px;margin-bottom:12px}
+.strip strong{display:block;font-size:15.5px}.strip span{color:#9E9EA8;font-size:13.5px}
+.row-toggle{display:flex;align-items:center;gap:12px;font-size:14px;color:#D4D4D8;cursor:pointer}
+.toggle{position:absolute;opacity:0;pointer-events:none}
+.toggle+span{width:46px;height:27px;flex:none;border-radius:999px;background:rgba(255,255,255,.16);position:relative;transition:.15s}
+.toggle+span::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#F4F4F6;transition:.15s}
+.toggle:checked+span{background:#FF6B2B}.toggle:checked+span::after{left:22px;background:#1C1C1F}
+.toggle:disabled+span{opacity:.55}
+.empty{text-align:center;padding:52px 24px 46px;margin-bottom:16px}
+.empty-icon{width:72px;height:72px;margin:0 auto 18px;border-radius:22px;display:grid;place-items:center;
+ background:rgba(255,107,43,.13);border:1px solid rgba(255,107,43,.35);color:#FF6B2B}
+.empty-icon svg{width:34px;height:34px}
+.empty h2{margin:0 0 10px;font-size:22px}.empty p{margin:0;color:#9E9EA8;line-height:1.6;font-size:14.5px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mini{padding:14px 16px}.mini-head{display:flex;align-items:center;gap:11px}
+.mini-head svg{width:22px;height:22px;color:#FF6B2B}.mini h3{margin:0;font-size:16.5px}
+.mini-head .row-toggle{margin-left:auto}
+.mini p{color:#9E9EA8;line-height:1.6;font-size:14px;margin:12px 0 14px}
+.linklike{background:none;border:0;padding:0;color:#FF6B2B;font-weight:650;font-size:14px}
+.linklike:hover{text-decoration:underline}
+.settings{padding:4px 16px;margin-bottom:12px}
+.setting{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:18px 16px;margin-inline:-16px;cursor:pointer}
+.setting+.setting{border-top:1px solid rgba(255,255,255,.08)}
+.setting strong{display:block;font-size:15.5px;margin-bottom:4px}
+.setting small{color:#9E9EA8;font-size:13.5px;line-height:1.5}
+.primary{padding:10px 18px;border-radius:999px;background:#FF6B2B;color:#1C1C1F;font-weight:700;text-decoration:none;font-size:14px}
+.item{display:flex;align-items:center;gap:14px;padding:16px 20px;margin-bottom:10px}
+.item .meta{flex:1;min-width:0}.item .name{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .sub{color:#9E9EA8;font-size:13px;margin-top:3px}
+.item button{padding:7px 13px;border-radius:999px;background:transparent;color:#F4F4F6;border:1px solid rgba(255,255,255,.22)}
+.item button:hover{border-color:#FF6B2B}
+footer{display:flex;justify-content:space-between;color:#9E9EA8;font-size:13px;padding:20px 4px 6px}
+@media(max-width:820px){.shell{flex-direction:column}nav{width:auto;flex-direction:row;flex-wrap:wrap}
+ .grid{grid-template-columns:1fr}header{flex-wrap:wrap}.search{width:auto;flex:1 1 180px;margin-left:0}.nav-foot{display:none}}
+.item button{display:inline-flex;align-items:center;gap:6px}.item button svg{width:15px;height:15px}
+
+body{font-family:"GoogleSansFlex","Noto Sans Arabic","Noto Sans Devanagari","Noto Sans CJK JP","Noto Sans CJK KR","Noto Sans CJK SC","Noto Nastaliq Urdu","Noto Sans Bengali",system-ui,sans-serif}
+
+button,input,select,textarea{font-family:inherit}
+/* PC-fix27 (items 14/15/17): subtle hover on every card/section/row,
+   12px card spacing, one compact button scale, no scroll shutter.
+   Hover changes colour only (inset overlay + border) — never size,
+   padding or transform, so nothing shifts under the pointer. */
+html{overflow-y:scroll;scrollbar-gutter:stable;scroll-behavior:auto}
+body{overscroll-behavior-y:none}
+button,select,input[type="text"],input[type="url"],input[type="search"],input[type="password"]{min-height:32px;border-radius:8px}
+button{transition:background-color .1s ease-out,color .1s ease-out,box-shadow .1s ease-out}
+button:not(:disabled):hover{box-shadow:inset 0 0 0 999px color-mix(in srgb,currentColor 6%,transparent)}
+button:not(:disabled):active{box-shadow:inset 0 0 0 999px color-mix(in srgb,currentColor 10%,transparent)}
+button:disabled{cursor:default;opacity:.38}
+select{min-height:32px;border-radius:8px}
+button:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid #FF6B2B;outline-offset:2px}
+.fav img,.favBox img,#favBox img{width:18px;height:18px;object-fit:contain;flex:none;display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+.card,.item,.setting,.nav-foot,.strip,.empty{transition:box-shadow .1s ease-out}
+.card:hover,.item:hover,.setting:hover,.nav-foot:hover,.strip:hover,.empty:hover{box-shadow:inset 0 0 0 999px color-mix(in srgb,currentColor 6%,transparent)}
+.card{margin-bottom:12px}.item{margin-bottom:12px;padding:14px 16px}.grid{gap:12px}.grid>.card{margin-bottom:0}.primary{min-height:36px;padding:0 16px}.ghost{min-height:32px;padding:0 12px}.item button{min-height:32px;padding:5px 12px}.nav{min-height:40px}
+header{backdrop-filter:none}
+/* Chrome press grammar: darker fill only (active rule above),
+   never scale; toggle thumb 80ms. */
+button:not(:disabled):active{transform:none}
+.switch span,.switch i,.toggle i,.toggle-wrap i,.switch span::after,.toggle-wrap i::after{transition:all .08s linear}
+@media (hover:none){button:hover{box-shadow:none}}
+
+/* Chrome video recheck: date groups, file icon, source URL,
+   deleted strikethrough, × removes from list only. */
+.group-head{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+ color:#686873;margin:20px 2px 8px}
+.group-head:first-child{margin-top:2px}
+.dl-icon{flex:none;width:42px;height:48px;display:flex;flex-direction:column;align-items:center;
+ justify-content:center;gap:1px;color:#FF6B2B;border:1px solid rgba(255,107,43,.35);
+ border-radius:10px;background:rgba(255,107,43,.10)}
+.dl-icon svg{width:20px;height:20px}
+.dl-icon small{font-size:8.5px;font-weight:700;letter-spacing:.04em;max-width:38px;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .dl-name{border:0;background:none;padding:0;color:#8AB4F8;font-weight:650;font-size:15px;
+ cursor:pointer;text-align:left;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item span.dl-name{color:#F4F4F6;cursor:default}
+.dl-name.deleted{text-decoration:line-through;color:#9E9EA8}
+.dl-deleted-label{color:#FF7A59;font-size:12px;font-weight:700}
+.dl-source{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .linklike{border:0;padding:5px 6px}
+.item .dl-remove{flex:none;width:32px;height:32px;padding:0;border:0;border-radius:9px;
+ background:transparent;color:#9E9EA8;font-size:19px;line-height:1;align-self:flex-start}
+.item .dl-remove:hover{color:#F4F4F6;background:rgba(255,255,255,.07)}
+
+/* Bottom-left black Undo toast (same grammar as Library). */
+.undo-toast{position:fixed;left:20px;bottom:20px;z-index:60;display:flex;align-items:center;gap:18px;
+ max-width:min(520px,calc(100vw - 40px));padding:13px 18px;border-radius:10px;
+ background:#0B0B0D;color:#F4F4F6;border:1px solid rgba(255,255,255,.18);
+ box-shadow:0 18px 44px rgba(0,0,0,.55);font-size:14px}
+.undo-toast span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.undo-toast button{flex:none;border:0;background:none;color:#FF8A4D;font-weight:700;
+ font-size:14px;cursor:pointer;padding:2px 4px;min-height:0}
+.undo-toast button:hover{text-decoration:underline}
+
+.strip #dl-prefs{display:block;margin-top:3px}

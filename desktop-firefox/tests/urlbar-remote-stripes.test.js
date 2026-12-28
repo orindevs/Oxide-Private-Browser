@@ -1,0 +1,11 @@
+const fs=require('fs'),assert=require('assert');
+const s=fs.readFileSync(__dirname+'/../build/autoconfig/oxide-native.js','utf8');
+const u=fs.readFileSync(__dirname+'/../profile/chrome/userChrome.css','utf8');
+let n=0;const t=(name,fn)=>{fn();n++;console.log('ok',name)};
+t('native kills remote stripes',()=>{assert(/:root\[remotecontrol\] #urlbar-background,\s*:root\[remotecontrol\] \.urlbar-background\{\s*background-image:none !important/.test(s))});
+t('userChrome kills remote stripes',()=>{assert(/:root\[remotecontrol\] \.urlbar-background\{background-image:none!important/.test(u))});
+t('class selector covered (ESR 153)',()=>{assert(s.includes(':root:not([oxide-tor-window="true"]) .urlbar-background'))});
+t('remote robot icon hidden (Qasim: logo+lock only)',()=>{assert(s.includes('#remote-control-box,#remote-control-icon'));assert(u.includes('#remote-control-box,#remote-control-icon'));assert(s.includes('rgba(255,107,43,.55)'))});
+t('stock identity/tracking glyphs hidden all pages',()=>{for(const id of ['#identity-box','#identity-icon-box','#tracking-protection-icon-container'])assert(s.includes(id)&&u.includes(id),id)});
+t('no repeating gradient in chrome css',()=>{assert(!s.includes('repeating-linear-gradient'));assert(!u.includes('repeating-linear-gradient'))});
+console.log(n+'/'+n+' pass');

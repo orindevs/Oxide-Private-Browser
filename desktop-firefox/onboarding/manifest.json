@@ -1,0 +1,29 @@
+{
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "onboarding@oxide.orin"
+    }
+  },
+  "description": "Fallback only \u2014 Oxide onboarding is native chrome UI (oxide-onboarding.js). This page is never opened on first run.",
+  "manifest_version": 2,
+  "name": "Oxide Onboarding",
+  "version": "0.2.0",
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  },
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "options_ui": {
+    "open_in_tab": true,
+    "page": "onboarding.html"
+  },
+  "permissions": [
+    "storage",
+    "tabs"
+  ],
+  "content_security_policy": "script-src 'self'; object-src 'self'"
+}

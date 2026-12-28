@@ -1,0 +1,81 @@
+/* GoogleSansFlex — same font as Oxide Android (assets/fonts), OFL licence
+   in fonts/OFL-GoogleSansFlex.txt. Arabic/Urdu/Devanagari/CJK fall back to
+   system fonts, which carry those scripts. */
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-Medium.ttf") format("truetype");font-weight:500;font-display:swap}
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-SemiBold.ttf") format("truetype");font-weight:600;font-display:swap}
+@font-face{font-family:"GoogleSansFlex";src:url("fonts/GoogleSansFlex-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+:root{--accent:#ff6b2b;--accent-text:#ff8533;--bg:#121214;--surface:#1C1C1F;--surface2:#242428;
+ --text:#F4F4F6;--muted:#9E9EA8;--faint:#686873;--line:#2C2C32;--line2:#34343B;--success:#22C55E;--onion:#A855F7}
+*{box-sizing:border-box}html,body{margin:0}
+body{font-family:"GoogleSansFlex","Noto Sans Arabic","Noto Naskh Arabic","Noto Sans Devanagari","Noto Sans Bengali","Noto Sans CJK SC","Noto Sans CJK JP","Noto Sans CJK KR",system-ui,"Segoe UI",Roboto,"Noto Sans",sans-serif;background:var(--bg);color:var(--text);font-size:13.5px}
+.wrap{min-height:100vh;display:grid;place-items:center;padding:14px;
+ background:radial-gradient(90% 70% at 50% -10%,rgba(255,107,43,.14),transparent 60%),var(--bg)}
+.panel{width:min(760px,100%);display:grid;grid-template-columns:260px 1fr;background:var(--surface);
+ border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.intro{padding:20px;border-inline-end:1px solid var(--line);display:flex;flex-direction:column;
+ background:linear-gradient(180deg,rgba(255,107,43,.08),transparent 55%)}
+.brand{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:700}
+.brand img{width:28px;height:28px}
+h1{font-size:23px;line-height:1.15;letter-spacing:-.5px;margin:16px 0 8px}
+h1 em{font-style:normal;color:var(--accent-text)}
+.lede{color:var(--muted);line-height:1.5;margin:0 0 18px}
+.points{display:flex;flex-direction:column;gap:11px;margin:0;padding:0;list-style:none}
+.points li{display:flex;gap:12px;align-items:flex-start;line-height:1.5}
+.points b{display:block;font-size:13px}.points span{color:var(--muted);font-size:13px}
+.points .ic{width:28px;height:28px;flex:0 0 28px;border-radius:10px;display:grid;place-items:center;
+ background:var(--surface2);border:1px solid var(--line)}
+.points svg{width:17px;height:17px;fill:none;stroke:var(--accent-text);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.points li.tor svg{stroke:var(--onion)}
+.sig{margin-top:auto;padding-top:20px;color:var(--faint);font-size:12px;line-height:1.6}
+.choices{padding:20px 22px 16px}
+.choices h2{font-size:15px;margin:0 0 4px}
+.choices .desc{color:var(--muted);font-size:12.5px;margin:0 0 12px;line-height:1.45}
+.row{display:flex;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid var(--line)}
+.row .grow{flex:1;min-width:0}.row b{display:block;font-size:13px}
+.row span{display:block;color:var(--muted);font-size:12.5px;line-height:1.5;margin-top:2px}
+.row .ic{width:30px;height:30px;flex:0 0 30px;border-radius:10px;display:grid;place-items:center;
+ background:var(--surface2);border:1px solid var(--line)}
+.row svg{width:18px;height:18px;fill:none;stroke:var(--accent-text);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+select{font:inherit;font-size:13px;color:var(--text);background:var(--surface2);
+ border:1px solid var(--line2);border-radius:8px;padding:7px 10px;max-width:190px;cursor:pointer}
+select:hover{border-color:var(--accent)}
+.toggle{position:relative;flex:0 0 auto;cursor:pointer}.toggle input{position:absolute;opacity:0}
+.toggle i{display:block;width:42px;height:24px;border-radius:999px;background:#34343B;position:relative}
+.toggle i::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:18px;height:18px;border-radius:50%;background:#F4F4F6;transition:transform .15s}
+.toggle input:checked+i{background:var(--accent)}
+.toggle input:checked+i::after{transform:translateX(18px)}
+.toggle input:focus-visible+i{outline:2px solid var(--accent-text);outline-offset:2px}
+.accents{display:flex;gap:8px}
+.accents button{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer;
+ background:var(--sw);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);padding:0}
+.accents button.on{border-color:var(--text)}
+.actions{display:flex;align-items:center;gap:8px;margin-top:16px}
+.btn{font:inherit;font-size:13px;font-weight:700;border:1px solid var(--line2);border-radius:9px;
+ padding:8px 18px;background:var(--surface2);color:var(--text);cursor:pointer}
+.btn.primary{background:var(--accent);border-color:transparent;color:#1C1C1F;padding:8px 20px}
+.btn.primary:hover{background:#ff8533}
+.btn:hover{background:var(--surface2)}
+.accents button:hover{border-color:var(--muted)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--text)}
+.saved{color:#4ade80;font-size:12.5px;font-weight:600;margin:10px 2px 0;min-height:16px}
+@media(max-width:700px){.panel{grid-template-columns:1fr}.intro{border-inline-end:0;border-bottom:1px solid var(--line)}}
+
+button,input,select,textarea{font-family:inherit}
+
+/* Motion layer (Animation agent, 2026-12-27): compact Brave scale
+   above; one short entrance (rare surface may carry a little
+   more), hover colour settles, reduced-motion stills it. */
+@keyframes ox-ob-page-in{from{opacity:0;transform:translateY(10px) scale(.995)}to{opacity:1;transform:none}}
+.panel{animation:ox-ob-page-in .25s cubic-bezier(0,0,.2,1) both}
+.btn,.accents button,select{transition:background-color .2s ease,color .2s ease,border-color .2s ease,transform .2s ease}
+.btn:active,.accents button:active{transform:scale(.97)}
+.btn:focus-visible,select:focus-visible,.accents button:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
+.toggle i{transition:background-color .2s ease}
+.toggle i::after{transition:transform .2s ease}
+@media (prefers-reduced-motion:reduce){
+  .panel{animation:none}
+  .btn,.accents button,select,.toggle i,.toggle i::after{transition:none}
+  .btn:active,.accents button:active{transform:none}
+}

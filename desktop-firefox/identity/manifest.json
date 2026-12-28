@@ -1,0 +1,50 @@
+{
+  "manifest_version": 2,
+  "name": "Oxide Identity Shield",
+  "version": "0.2.0",
+  "description": "Oxide Identity Shield: Balanced/Maximum/Custom fingerprint mocking. Never mocks IP, cookies, network or mouse.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "identity@oxide.orin"
+    }
+  },
+  "options_ui": {
+    "page": "identity.html",
+    "open_in_tab": true
+  },
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  },
+  "browser_action": {
+    "default_icon": {
+      "16": "toolbar-identity.svg",
+      "32": "toolbar-identity.svg"
+    },
+    "default_title": "Identity Shield \u2014 fingerprint protection"
+  },
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "permissions": [
+    "management",
+    "storage",
+    "<all_urls>"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "incognito": "spanning",
+  "content_security_policy": "script-src 'self'; object-src 'self'"
+}

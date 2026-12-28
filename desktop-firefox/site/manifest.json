@@ -1,0 +1,43 @@
+{
+  "manifest_version": 2,
+  "name": "Oxide Site",
+  "version": "0.1.0",
+  "description": "Site controls, Boosts, permissions, certificate and domain details for Oxide Browser.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "site@oxide.orin"
+    }
+  },
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  },
+  "browser_action": {
+    "default_icon": {
+      "16": "toolbar-site.svg",
+      "32": "toolbar-site.svg"
+    },
+    "default_title": "Site controls"
+  },
+  "options_ui": {
+    "page": "site.html",
+    "open_in_tab": true
+  },
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "permissions": [
+    "management",
+    "tabs",
+    "storage",
+    "cookies",
+    "browsingData",
+    "webRequest",
+    "webRequestBlocking",
+    "<all_urls>",
+    "contextualIdentities"
+  ],
+  "content_security_policy": "script-src 'self'; object-src 'self'"
+}

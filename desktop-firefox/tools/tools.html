@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<title>Tools — Oxide</title>
+<link rel="icon" href="oxide-logo.svg">
+<link rel="stylesheet" href="tools.css"></head>
+<body>
+<div class="shell">
+  <aside>
+    <div class="brand"><img src="oxide-logo.svg" alt=""><span>Oxide</span></div>
+    <p class="side-label">Tools</p>
+    <nav id="nav" aria-label="Oxide tools">
+      <a href="#translate" data-view="translate"><svg viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><span>Translate</span></a>
+      <a href="#media" data-view="media"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/></svg><span>Media</span><em id="media-count" hidden></em></a>
+      <a href="#pdf" data-view="pdf"><svg viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span>PDF</span></a>
+      <a href="#extensions" data-view="extensions"><svg viewBox="0 0 24 24"><path d="M14 7V4a2 2 0 0 0-4 0v3H7a2 2 0 0 0-2 2v3H2v2a2 2 0 0 0 2 2h1v3a2 2 0 0 0 2 2h3v3a2 2 0 0 0 4 0v-3h3a2 2 0 0 0 2-2v-3h3a2 2 0 0 0 2-2v-2h-3V9a2 2 0 0 0-2-2z" transform="scale(.92) translate(1 1)"/></svg><span>Extensions</span></a>
+      <a href="#userscripts" data-view="userscripts"><svg viewBox="0 0 24 24"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg><span>Userscripts</span></a>
+      <a href="#palette" data-view="palette"><svg viewBox="0 0 24 24"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg><span>Command palette</span><kbd>Alt ⇧ K</kbd></a>
+    </nav>
+    <p class="side-note">Everything here runs on this device. No account, no telemetry, no ads.</p>
+    <p class="sig">&#127821; Made in Love with Pineapple<br>&copy; 2026 Orin Developers</p>
+  </aside>
+  <main id="main" tabindex="-1"></main>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="qr.js"></script>
+<script src="tools.js"></script>
+</body></html>

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tabs — Oxide</title>
+<link rel="icon" href="oxide-logo.svg"><link rel="stylesheet" href="tabs.css"></head>
+<body>
+<header>
+  <img src="oxide-logo.svg" alt=""><span class="brand">Oxide</span>
+  <span class="sep"></span><h1 id="page-title">Tab Groups</h1>
+  <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+    <input id="filter" type="search" placeholder="Search open tabs" autocomplete="off"></label>
+</header>
+<div class="shell">
+  <nav aria-label="Tabs sections">
+    <button class="nav active" data-panel="groups"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>Tab Groups<span class="count" id="count-groups"></span></button>
+    <button class="nav" data-panel="sleeping"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>Sleeping &amp; Inactive<span class="count" id="count-sleeping"></span></button>
+    <div class="nav-foot">Sleeping tabs keep their place in the tab bar but stop using memory until you open them again. Nothing is closed.</div>
+  </nav>
+  <main>
+    <!-- Tab groups -->
+    <section id="panel-groups" class="panel active">
+      <div class="toolbar">
+        <div class="toolbar-text"><strong>Groups in this window</strong><span id="groups-meta"></span></div>
+        <button class="primary" id="new-group" disabled title="Select tabs first">New group from selected</button>
+      </div>
+      <p class="hint" id="groups-hint" hidden></p>
+      <div id="group-list"></div>
+      <div class="group-head" id="ungrouped-head">Ungrouped tabs</div>
+      <div id="ungrouped-list"></div>
+      <div id="groups-empty" class="empty card" hidden>
+        <div class="empty-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg></div>
+        <h2>No other tabs open</h2>
+        <p>Open a few tabs, tick the ones that belong together,<br>and put them in a named, coloured group.</p>
+      </div>
+    </section>
+
+    <!-- Sleeping & inactive -->
+    <section id="panel-sleeping" class="panel">
+      <div class="toolbar">
+        <div class="toolbar-text"><strong>Sleeping &amp; inactive tabs</strong><span id="sleep-meta"></span></div>
+        <button class="ghost" id="wake-all">Wake all</button>
+        <button class="primary" id="sleep-all">Sleep inactive tabs</button>
+      </div>
+      <div class="card settings">
+        <label class="setting"><span><strong>Put inactive tabs to sleep</strong><small>Set in Settings, under Performance. Tabs rest until you open them again.</small></span>
+          <select id="sleep-after" aria-label="Sleep tabs after" disabled title="Set in Settings, under Performance">
+            <option value="0">Never</option>
+            <option value="15">After 15 minutes</option>
+            <option value="30">After 30 minutes</option>
+            <option value="60">After 1 hour</option>
+            <option value="180">After 3 hours</option>
+          </select></label>
+        <label class="setting"><span><strong>Keep pinned tabs awake</strong><small>Pinned tabs never sleep on their own.</small></span>
+          <input type="checkbox" class="toggle" id="keep-pinned" checked disabled title="Set in Settings, under Performance" aria-label="Keep pinned tabs awake"><span></span></label>
+        <label class="setting"><span><strong>Keep playing tabs awake</strong><small>Tabs playing audio or video never sleep on their own.</small></span>
+          <input type="checkbox" class="toggle" id="keep-audible" checked disabled title="Set in Settings, under Performance" aria-label="Keep playing tabs awake"><span></span></label>
+      </div>
+      <div class="group-head">Inactive tabs</div>
+      <div id="inactive-list"></div>
+      <div class="group-head">Sleeping tabs</div>
+      <div id="sleeping-list"></div>
+    </section>
+    <footer><span>Tabs stay on this device</span><span>Made in Love with Pineapple</span></footer>
+  </main>
+</div>
+<script src="tabs.js"></script></body></html>
