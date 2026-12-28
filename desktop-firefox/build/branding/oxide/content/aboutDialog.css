@@ -1,0 +1,15 @@
+/* Oxide about dialog: ember on charcoal, matching Oxide Home/Settings. */
+#aboutDialog {
+  background-color: #121214;
+  color: #F4F4F6;
+}
+#rightBox {
+  background-image: none;
+}
+#bottomBox {
+  background-color: #1C1C1F;
+  color: #F4F4F6;
+}
+.text-link {
+  color: #FF6B2B !important;
+}

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Windows Start-menu tile for Oxide. The file name keeps the upstream
+     "firefox." prefix because branding-common.mozbuild references it by
+     that name; the tile itself is Oxide. Verify against ESR 153.9. -->
+<Application xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <VisualElements
+    BackgroundColor="#121216"
+    ShowNameOnSquare150x150Logo="on"
+    ForegroundText="light"
+    Square150x150Logo="browser\VisualElements\VisualElements_150.png"
+    Square70x70Logo="browser\VisualElements\VisualElements_70.png" />
+</Application>

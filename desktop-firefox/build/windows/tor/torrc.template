@@ -1,0 +1,31 @@
+# Oxide Tor — reference torrc template.
+# The native host (private-tor/native-host/oxide-tor-host.py) generates
+# the real torrc at runtime in %LOCALAPPDATA%\Oxide\Tor\data\torrc with
+# absolute paths filled in; this template documents the exact options
+# and is the diff target if they ever change. Placeholders: {{...}}.
+# Client only, loopback only: Oxide never runs a relay or exit node.
+
+ClientOnly 1
+SocksPort 127.0.0.1:9050 IsolateSOCKSAuth
+ControlPort 127.0.0.1:9051
+CookieAuthentication 1
+CookieAuthFile "{{DATA_DIR}}\control_auth_cookie"
+DataDirectory "{{DATA_DIR}}"
+AvoidDiskWrites 1
+SafeSocks 1
+TestSocks 0
+Log notice stdout
+DormantCanceledByStartup 1
+GeoIPFile "{{BUNDLE_DIR}}\data\geoip"
+GeoIPv6File "{{BUNDLE_DIR}}\data\geoip6"
+# Tor exits if the helper process dies, even if it is killed hard.
+__OwningControllerProcess {{HOST_PID}}
+# Only when https_proxy/OXIDE_TOR_HTTPS_PROXY is set (network whose
+# only egress is an HTTP CONNECT proxy); omitted otherwise:
+# HTTPSProxy {{PROXY_HOST_PORT}}
+# HTTPSProxyAuthenticator {{PROXY_USER_PASS}}
+# Only when the user entered bridge lines (validated by the helper;
+# invalid lines = Tor does not start, never a silent direct fallback):
+# UseBridges 1
+# ClientTransportPlugin obfs4,snowflake,webtunnel exec "{{BUNDLE_DIR}}\tor\pluggable_transports\lyrebird.exe"
+# Bridge {{BRIDGE_LINE}}

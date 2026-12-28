@@ -1,0 +1,44 @@
+# Oxide Browser (Firefox ESR 153.9 base) -- Linux x86_64 release mozconfig.
+# Usage: cp build/mozconfig.linux <esr-src>/.mozconfig   (after apply-branding.sh)
+# See build/README.md for the full sequence. Keep this file minimal:
+# every extra option is a future ESR-rebase breakage.
+
+ac_add_options --enable-application=browser
+ac_add_options --with-app-name=oxide
+ac_add_options --with-app-basename=Oxide
+ac_add_options --with-branding=browser/branding/oxide
+ac_add_options --with-distribution-id=com.oxide.orin
+
+ac_add_options --enable-release
+ac_add_options --disable-debug
+ac_add_options --enable-optimize
+ac_add_options --enable-strip
+ac_add_options --disable-tests
+
+# No Oxide update server / crash-report endpoint yet. Disabling both is
+# deliberate: ESR security fixes ship as new Oxide builds until our own
+# updater + signing exist. Do not re-enable pointing at Mozilla's servers.
+ac_add_options --disable-updater
+ac_add_options --disable-crashreporter
+
+# Widevine EME: needed for DRM video, but Google may refuse the CDM to a
+# non-Firefox-branded build. Keep enabled and TEST Netflix etc. on the
+# first build (docs/PLAN.md); if refused, say so honestly in release notes.
+ac_add_options --enable-eme=widevine
+
+# Hardening defaults that upstream release builds use.
+ac_add_options --enable-hardening
+
+# Optional, uncomment only if measured needed on the build box:
+# ac_add_options --enable-lto=cross-full      # much more RAM/link time
+# ac_add_options --enable-rust-simd           # x86_64 only
+# ac_add_options --enable-default-toolkit=cairo-gtk3-wayland-only
+#                                             # drops X11; default keeps both
+
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-oxide-linux
+mk_add_options AUTOCLOBBER=1
+mk_add_options MOZ_MAKE_FLAGS="-j$(nproc)"
+
+# Belt-and-braces alongside branding prefs + policies.json.
+export MOZ_TELEMETRY_REPORTING=0
+export MOZ_CRASHREPORTER=0

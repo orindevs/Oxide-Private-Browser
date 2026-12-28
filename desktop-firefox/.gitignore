@@ -1,0 +1,10 @@
+# Secrets / release material: never commit.
+*.key
+oxide-update-key.*
+# Signing + packaging outputs (regenerable).
+build/windows/signing/signed/
+build/windows/signing/distribution-out/
+# Fetched Tor bundle also ignored in build/windows/tor/.gitignore.
+build/windows/tor/bundle/
+build/windows/tor/downloads/
+__pycache__/

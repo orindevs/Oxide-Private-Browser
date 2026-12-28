@@ -1,0 +1,61 @@
+# Oxide Browser (Firefox ESR 153.9 base) -- Windows x86_64 release mozconfig.
+# PRIMARY ROUTE: native build on Windows (RDP/VPS) with Visual Studio +
+# Windows SDK + MozillaBuild. That is the clean route: MIDL, fxc.exe and
+# the NSIS installer all come from the installed SDK.
+# Usage: copy to <esr-src>\.mozconfig inside the MozillaBuild shell,
+# after apply-branding.sh. See build/README.md.
+#
+# CROSS-COMPILE FROM LINUX is NOT the supported route right now: the
+# 2026-12-26 attempt on the heavy VPS got through xwin/MSVC/ATL and then
+# blocked at configure on "Cannot find fxc" (DirectX shader compiler).
+# fxc.exe ships in the Microsoft.Windows.SDK.CPP NuGet and would need to
+# run under Wine; that download was not approved/extracted. Do not quietly
+# revive that path -- it needs Qasim's explicit go-ahead (docs/PLAN.md).
+
+ac_add_options --enable-application=browser
+ac_add_options --with-app-name=oxide
+ac_add_options --with-app-basename=Oxide
+ac_add_options --with-branding=browser/branding/oxide
+ac_add_options --with-distribution-id=com.oxide.orin
+ac_add_options --target=x86_64-pc-windows-msvc
+
+ac_add_options --enable-release
+ac_add_options --disable-debug
+ac_add_options --enable-optimize
+ac_add_options --enable-strip
+ac_add_options --disable-tests
+
+# No Oxide update server / crash-report endpoint yet (see mozconfig.linux).
+# The maintenance service is Mozilla's updater helper: never ship it.
+ac_add_options --disable-updater
+ac_add_options --disable-crashreporter
+ac_add_options --disable-maintenance-service
+
+# Widevine EME: test DRM video on the first build; Google may refuse the
+# CDM to a non-Firefox-branded build (docs/PLAN.md).
+ac_add_options --enable-eme=widevine
+
+ac_add_options --enable-hardening
+
+# Accessibility stays ENABLED on the native route (the SDK provides MIDL).
+# It was only disabled for the Linux cross-compile attempt; do not copy
+# that workaround here -- screen-reader users need it.
+
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-oxide-windows
+mk_add_options AUTOCLOBBER=1
+# MozillaBuild shell is bash: nproc exists there. Lower this if the build
+# box runs out of RAM during the final link (the usual failure mode).
+mk_add_options MOZ_MAKE_FLAGS="-j$(nproc)"
+
+export MOZ_TELEMETRY_REPORTING=0
+export MOZ_CRASHREPORTER=0
+
+# --- Additions proven on the 0.1.0 Beta Windows build (2026-12-27,
+# pulled back from the build machine; exact used file archived at
+# build/windows/pullback-0.1.0-beta/mozconfig.windows.used, which
+# pinned MOZ_MAKE_FLAGS=-j12 and emptied the two exports below).
+ac_add_options --with-redist
+ac_add_options --disable-default-browser-agent
+export MAR_CHANNEL_ID=oxide-release
+export ACCEPTED_MAR_CHANNEL_IDS=oxide-release
+ac_add_options --with-ccache=sccache

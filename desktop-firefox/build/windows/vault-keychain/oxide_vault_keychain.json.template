@@ -1,0 +1,1 @@
+{"allowed_extensions":["vault@oxide.orin"],"description":"Oxide vault Windows keychain helper (DPAPI)","name":"oxide_vault_keychain","path":"REPLACE_WITH_ABSOLUTE_PATH_TO_oxide_vault_keychain.bat","type":"stdio"}

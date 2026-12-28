@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Burn — Oxide</title><link rel="icon" href="oxide-logo.svg"><link rel="stylesheet" href="burn.css"></head>
+<body>
+<div class="shell">
+  <aside>
+    <div class="brand"><img src="oxide-logo.svg" alt=""><span>Oxide</span></div>
+    <p class="side-label">Privacy &amp; security</p>
+    <p class="sig">&#127821; Made in Love with Pineapple</p>
+  </aside>
+
+  <main>
+    <header>
+      <div class="flame-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></div>
+      <div><h1>Burn</h1><p>Clear browsing data now, and choose how far back Burn reaches. Burn lives in Settings → Privacy &amp; security.</p></div>
+    </header>
+
+    <section aria-labelledby="range-h">
+      <h2 id="range-h">History range</h2>
+      <p class="hint">How far back Burn clears standard history and recently closed tabs.</p>
+      <div class="ranges" role="radiogroup" aria-label="History range" id="ranges"></div>
+      <p class="note">Cookies, cache and site data are always cleared fully — they cannot be cleared by age.
+        Private and Tor always burn the whole session.</p>
+    </section>
+
+    <section class="scope" aria-labelledby="scope-h">
+      <h2 id="scope-h">What Burn will clear</h2>
+      <ul id="scope-list"></ul>
+      <div class="actions">
+        <p id="status" role="status"></p>
+        <button id="burn-now" type="button">Burn now</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="confirm" aria-labelledby="confirm-h">
+  <h2 id="confirm-h">Burn now?</h2>
+  <p id="confirm-scope"></p>
+  <p class="note">This cannot be undone.</p>
+  <div class="dialog-actions">
+    <button id="cancel" type="button">Cancel</button>
+    <button id="confirm-burn" type="button">Burn</button>
+  </div>
+</dialog>
+<script src="burn.js"></script>
+</body></html>
