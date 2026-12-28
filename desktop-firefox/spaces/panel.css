@@ -187,3 +187,146 @@ button:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visib
 button:not(:disabled):active{transform:none}
 .switch span,.switch i,.toggle i,.toggle-wrap i,.switch span::after,.toggle-wrap i::after{transition:all .08s linear}
 @media (hover:none){button:hover{box-shadow:none}}
+
+/* ---- Token Area 7: Spaces panel (2026-12-28) ----
+   Mirrors profile/chrome/tokens.css (extension page cannot import
+   it): spacing 4/8/12/16/24/32, radius 6/8/12 (pill exception),
+   text 13/12, motion 100ms + reduced motion. Local --text is the
+   text colour, so the type scale is --fs/--fs-sm here; the panel
+   itself stays on --surface (#17171A), inputs drop to --bg.
+   Qasim: orange brand hover, flat surfaces, no scale/lift, no
+   cards in cards (create form flat in the panel), controls 32px,
+   primary flat accent. Space colours kept: sicon tints, --pick
+   create colour + two-tone preview dot are identity, not chrome
+   gradients. Heading (top h1) exempt from the 13/12 scale. */
+:root{
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-6:24px; --sp-8:32px;
+  --r-sm:6px; --r-md:8px; --r-lg:12px; --r-pill:999px;
+  --fs:13px; --fs-sm:12px; --lh:18px; --lh-sm:16px;
+  --bg:#121214; --surface:#17171A; --raised:#1C1C1F; --menu-bg:#1C1C1F; --border:#2C2C32;
+  --text-c:#F4F4F6; --muted:#9E9EA8; --faint:#686873;
+  --hover:rgba(255,255,255,.06); --pressed:rgba(255,255,255,.10);
+  --brand-hover:rgba(255,107,43,.16); --brand-pressed:rgba(255,107,43,.26);
+  --brand-tab-hover:rgba(255,107,43,.10);
+  --accent:#FF6B2B; --on-accent:#1C1C1F;
+  --success:#22C55E; --danger:#FF4D2A;
+  --dur-state:100ms; --dur-menu:160ms; --ease:cubic-bezier(0,0,.2,1);
+  --shadow-menu:0 12px 36px rgba(0,0,0,.45);
+  --shadow-sheet:0 18px 44px rgba(0,0,0,.5);
+  --icon:16px; --icon-lg:20px;
+  --text:var(--text-c); --ember:var(--accent); --ember-text:var(--accent);
+  --line:var(--border); --ember-line:var(--accent);
+  --row:var(--text-c);
+}
+@media (prefers-color-scheme:light){
+  :root{--bg:#F4F4F6; --surface:#FFFFFF; --raised:#F0F0F3; --menu-bg:#FFFFFF;
+    --border:#D8D8E0; --text-c:#17171A; --muted:#5C5C68; --faint:#767682;
+    --hover:rgba(23,23,26,.06); --pressed:rgba(23,23,26,.10);
+    --brand-hover:rgba(255,107,43,.14); --brand-pressed:rgba(255,107,43,.22);
+    --ember-text:#C2410C; --row:#3C3C44;
+    --shadow-menu:0 12px 36px rgba(23,23,26,.18);
+    --shadow-sheet:0 18px 44px rgba(23,23,26,.18)}
+  .space.active{background:var(--brand-hover)}
+}
+body{background:var(--surface);color:var(--text-c);
+  font-size:var(--fs);line-height:var(--lh)}
+.panel{gap:var(--sp-2);padding:var(--sp-4)}
+.top{gap:var(--sp-2);padding:0 var(--sp-2) var(--sp-3)}
+.top p{font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.icon-btn{width:var(--sp-8);height:var(--sp-8);min-height:var(--sp-8);
+  border-radius:var(--r-md)}
+.icon-btn:hover{background:var(--brand-hover);color:var(--text-c)}
+#spaceList{gap:var(--sp-1)}
+.space{gap:var(--sp-3);padding:var(--sp-2);border-radius:var(--r-md);
+  color:var(--row)}
+.space:hover{background:var(--brand-hover);color:var(--text-c)}
+.space.active{background:var(--brand-hover);color:var(--ember-text)}
+.space .sicon{border-radius:var(--r-md)}
+.space .sname{font-size:var(--fs);line-height:var(--lh)}
+.space .scount{font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.space .check{color:var(--accent)}
+.space .plus,.space .desk{width:var(--sp-8);height:var(--sp-8);
+  border-radius:var(--r-md)}
+.space .plus:hover,.space .desk:hover{color:var(--accent);
+  background:var(--brand-hover)}
+.shortcut-note{margin:var(--sp-3) var(--sp-2) 0;
+  font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.empty{padding:var(--sp-4) var(--sp-3);
+  font-size:var(--fs);line-height:var(--lh)}
+/* Controls 32px, radius 8, primary flat accent */
+.newtab{gap:var(--sp-2);height:var(--sp-8);min-height:var(--sp-8);
+  margin-top:var(--sp-3);border-radius:var(--r-md);
+  background:var(--accent);color:var(--on-accent);
+  font-size:var(--fs);line-height:var(--lh)}
+.newtab:hover{background:var(--accent)}
+.new-space{gap:var(--sp-3);margin-top:var(--sp-1);padding:var(--sp-2);
+  border-radius:var(--r-md);font-size:var(--fs);line-height:var(--lh)}
+.new-space:hover{background:var(--brand-hover);color:var(--text-c)}
+.new-space .plus-ring{border-radius:var(--r-md);
+  border:1px dashed var(--border)}
+.new-space:hover .plus-ring{color:var(--accent);border-color:var(--accent)}
+/* Create form flat in the panel (no card-in-card); --pick kept */
+.create{margin:var(--sp-2) 0;padding:var(--sp-4);border-radius:var(--r-lg);
+  background:transparent;
+  border:1px solid color-mix(in srgb,var(--pick) 45%,var(--border))}
+.create label{margin-bottom:var(--sp-2);
+  font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.create input{height:var(--sp-8);min-height:var(--sp-8);
+  padding:0 var(--sp-3);border-radius:var(--r-md);
+  background:var(--bg);border:1px solid var(--border);
+  font-size:var(--fs);line-height:var(--lh)}
+#pickColourLabel{margin-top:var(--sp-3)}
+.swatches{gap:var(--sp-2);margin:var(--sp-2) 0 var(--sp-1);
+  padding-top:var(--sp-1)}
+.swatch{width:var(--sp-8);height:var(--sp-8);min-height:var(--sp-8)}
+.swatch::after{bottom:calc(100% + var(--sp-2));padding:var(--sp-1) var(--sp-2);
+  border-radius:var(--r-sm);background:var(--raised);color:var(--text-c);
+  font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.create-preview{gap:var(--sp-2);margin-top:var(--sp-3);
+  padding:var(--sp-2) var(--sp-3);border-radius:var(--r-md)}
+.preview-name{font-size:var(--fs);line-height:var(--lh)}
+.preview-colour{font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.create-actions{gap:var(--sp-2);margin-top:var(--sp-3)}
+.btn{height:var(--sp-8);min-height:var(--sp-8);border-radius:var(--r-md);
+  border:1px solid var(--border);font-size:var(--fs);line-height:var(--lh)}
+.btn.ghost:hover{background:var(--brand-hover);color:var(--text-c)}
+.btn.ember{height:var(--sp-8);min-height:var(--sp-8);
+  background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.ember:hover{background:var(--accent)}
+.create-note{margin-top:var(--sp-2);
+  font-size:var(--fs-sm);line-height:var(--lh-sm)}
+footer{padding-top:var(--sp-4);gap:var(--sp-2)}
+.manage{gap:var(--sp-3);padding:var(--sp-3) var(--sp-2);
+  border-top:1px solid var(--border);border-radius:0;
+  font-size:var(--fs);line-height:var(--lh)}
+.manage:hover{background:var(--brand-hover);color:var(--text-c)}
+.manage:hover>svg:first-child{color:var(--accent)}
+.manage-sub{font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.pine{padding:0 var(--sp-2);font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.preview{margin-left:var(--sp-2);padding:var(--sp-1) var(--sp-3);
+  border-radius:var(--r-pill);font-size:var(--fs-sm);line-height:var(--lh-sm)}
+@media (max-width:300px){
+  .space{gap:var(--sp-2);padding:var(--sp-2)}
+  .space .sicon,.new-space .plus-ring{width:var(--sp-8);height:var(--sp-8)}
+}
+/* Brand hover/pressed overrides the PC-fix white overlay */
+button:not(:disabled):hover{box-shadow:inset 0 0 0 999px var(--brand-hover)}
+button:not(:disabled):active{transform:none;
+  box-shadow:inset 0 0 0 999px var(--brand-pressed)}
+/* Rows with their own brand fill: single layer, no double tint;
+   .newtab keeps the inset tint over the flat accent primary */
+.space:hover,.manage:hover,.new-space:hover,.btn.ghost:hover,
+.icon-btn:hover{box-shadow:none}
+button:focus-visible,select:focus-visible,a:focus-visible,
+[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (hover:none){button:hover{box-shadow:none}}
+/* Motion token + reduced motion */
+button,.space,.create,.manage,.new-space,.newtab,.icon-btn{
+  transition:background-color var(--dur-state) var(--ease),
+    border-color var(--dur-state) var(--ease),
+    box-shadow var(--dur-state) var(--ease),
+    color var(--dur-state) var(--ease)}
+.swatch::after{transition:opacity var(--dur-state) var(--ease)}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none !important;animation:none !important}
+}

@@ -48,6 +48,16 @@
 //              server card is disabled (Coming soon, not set up).
 //   Default -> ShellService.setDefaultBrowser, same path as
 //              oxide-native.js makeDefaultBrowser, honest status.
+// One-time splash (Qasim approved concept 2026-12-28): a fresh
+// profile's first launch shows the splash FULL-WINDOW (no tab
+// strip, address bar or any header visible), ASAP on window load, immediately before onboarding.
+// Gate pref
+// oxide.splash.seen is set the moment it is shown (and again when
+// onboarding finishes), so it never shows on normal launches,
+// updates, Private/Tor windows, an interrupted-setup resume, or an
+// onboarding re-run. System Light/Dark only (before theme choice),
+// fade <=300ms, minimum 700ms, hard maximum 1.8s, click/Esc/Enter
+// skips straight to onboarding, reduced motion is static.
 // Re-run: type oxide://welcome + Enter (oxide.cfg intercepts and calls
 // OxideOnboarding.show), or reset pref oxide.onboarding.done to false
 // (Settings > About > Run setup again will do exactly that).
@@ -477,6 +487,266 @@
       #oxide-onboarding .primary{padding:8px 16px}
       #oxide-onboarding .ghost{padding:7px 12px}
     }
+    /* ---- Token Area 7C: native onboarding (2026-12-28) ----
+       Mirrors profile/chrome/tokens.css: spacing 4/8/12/16/24/32,
+       radius 6/8/12 (pill/circle exception), UI text 13/12,
+       controls 32px, motion 100/160ms + reduced motion. Qasim:
+       orange brand hover, flat primary, no gradient glow, no
+       scale/lift hover (was translateY(-1px) + 200-280ms motion,
+       now capped 160ms, stagger delays removed). Brand wordmark
+       and h1 are display sizes, exempt from 13/12. Rows stay flat
+       (no cards-in-cards); choice tiles radius 12. */
+    #oxide-onboarding{
+      --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-6:24px; --sp-8:32px;
+      --r-sm:6px; --r-md:8px; --r-lg:12px; --r-pill:999px;
+      --fs:13px; --fs-sm:12px; --lh:18px; --lh-sm:16px;
+      --hover:rgba(255,107,43,.16); --sel:rgba(255,107,43,.16);
+      --brand-hover:rgba(255,107,43,.16); --brand-pressed:rgba(255,107,43,.26);
+      --dur-state:100ms; --dur-menu:160ms; --ease:cubic-bezier(0,0,.2,1);
+      --shadow-sheet:0 18px 44px rgba(0,0,0,.5);
+      --icon:16px; --icon-lg:20px;
+      background:var(--bg);padding:var(--sp-3)}
+    #oxide-onboarding[data-theme="light"]{
+      --hover:rgba(255,107,43,.14); --sel:rgba(255,107,43,.14);
+      --brand-hover:rgba(255,107,43,.14); --brand-pressed:rgba(255,107,43,.22)}
+    #oxide-onboarding .card{border-radius:var(--r-lg);box-shadow:var(--shadow-sheet)}
+    #oxide-onboarding .rail{padding:var(--sp-4) var(--sp-3) var(--sp-3)}
+    #oxide-onboarding .brand{gap:var(--sp-2);margin-bottom:var(--sp-1)}
+    #oxide-onboarding .tagline{font-size:var(--fs-sm);line-height:var(--lh-sm);
+      margin:0 0 var(--sp-3)}
+    #oxide-onboarding .steps li{gap:var(--sp-2);min-height:var(--sp-8);
+      padding:0 var(--sp-2);border-radius:var(--r-md);
+      font-size:var(--fs-sm);line-height:var(--lh-sm)}
+    #oxide-onboarding button.steps-item{min-height:var(--sp-8);
+      border-radius:var(--r-md);padding:0 var(--sp-2)}
+    #oxide-onboarding button.steps-item:hover{background:var(--brand-hover)}
+    #oxide-onboarding .steps .n{font-size:var(--fs-sm)}
+    #oxide-onboarding .skipsetup{font-size:var(--fs-sm);line-height:var(--lh-sm);
+      min-height:var(--sp-8);padding:0 var(--sp-2);border-radius:var(--r-md)}
+    #oxide-onboarding .skipsetup:hover{background:var(--brand-hover);color:var(--text)}
+    #oxide-onboarding .main{padding:var(--sp-3) var(--sp-4)}
+    #oxide-onboarding .progress{border-radius:var(--r-pill);margin-bottom:var(--sp-2)}
+    #oxide-onboarding .progress i{border-radius:var(--r-pill);
+      transition:width var(--dur-menu) var(--ease)}
+    #oxide-onboarding .steplabel{font-size:var(--fs-sm);line-height:var(--lh-sm);
+      margin-bottom:var(--sp-2)}
+    #oxide-onboarding .body{padding-right:var(--sp-1)}
+    #oxide-onboarding h1{margin:0 0 var(--sp-2)}
+    #oxide-onboarding p.lead{font-size:var(--fs);line-height:var(--lh);
+      margin:0 0 var(--sp-2)}
+    #oxide-onboarding .points{margin:var(--sp-2) 0}
+    #oxide-onboarding .points li{gap:var(--sp-3);padding:var(--sp-2) 0}
+    #oxide-onboarding .points b{font-size:var(--fs);line-height:var(--lh)}
+    #oxide-onboarding .points span{font-size:var(--fs-sm);line-height:var(--lh-sm)}
+    #oxide-onboarding .ic{border-radius:var(--r-md);background:var(--brand-hover)}
+    #oxide-onboarding .ic svg{width:var(--icon);height:var(--icon)}
+    #oxide-onboarding .grid3{gap:var(--sp-2)}
+    #oxide-onboarding .choice{gap:var(--sp-3);border-radius:var(--r-lg);
+      padding:var(--sp-2) var(--sp-3)}
+    #oxide-onboarding .rows .choice{border-radius:0;padding:var(--sp-2)}
+    #oxide-onboarding .choice:hover{background:var(--brand-hover);transform:none}
+    #oxide-onboarding .choice[aria-pressed="true"]{background:var(--brand-hover)}
+    #oxide-onboarding .choice.static:hover{background:transparent;transform:none}
+    #oxide-onboarding .choice b{font-size:var(--fs);line-height:var(--lh)}
+    #oxide-onboarding .choice .d{font-size:var(--fs-sm);line-height:var(--lh-sm);
+      margin-top:var(--sp-1)}
+    #oxide-onboarding .letter{border-radius:var(--r-md);font-size:var(--fs)}
+    #oxide-onboarding .englogo img{border-radius:var(--r-sm)}
+    #oxide-onboarding .engletter{border-radius:var(--r-md)}
+    #oxide-onboarding .chip{font-size:var(--fs-sm);line-height:var(--lh-sm);
+      border-radius:var(--r-pill);padding:var(--sp-1) var(--sp-2)}
+    #oxide-onboarding .themegrid,#oxide-onboarding .shieldgrid{gap:var(--sp-2)}
+    #oxide-onboarding .themecard,#oxide-onboarding .shieldcard{gap:var(--sp-2);
+      padding:var(--sp-3)}
+    #oxide-onboarding .prev{border-radius:var(--r-md);padding:var(--sp-2)}
+    #oxide-onboarding .prev .bar{border-radius:var(--r-sm);margin-bottom:var(--sp-2)}
+    #oxide-onboarding .prev .line{border-radius:var(--r-sm);margin-bottom:var(--sp-1)}
+    #oxide-onboarding .themecard .trow{gap:var(--sp-2)}
+    #oxide-onboarding .systemrow{margin-top:var(--sp-2)}
+    #oxide-onboarding .shieldcard ul{font-size:var(--fs-sm);line-height:var(--lh-sm)}
+    #oxide-onboarding .shieldcard ul li{padding:var(--sp-1) 0 var(--sp-1) var(--sp-4)}
+    #oxide-onboarding .note{font-size:var(--fs-sm);line-height:var(--lh-sm);
+      padding-top:var(--sp-2);margin-top:var(--sp-2)}
+    #oxide-onboarding .status{font-size:var(--fs);line-height:var(--lh);
+      margin:var(--sp-2) 0 0}
+    #oxide-onboarding .grid3 .choice{padding:var(--sp-2) var(--sp-3)}
+    #oxide-onboarding .tilecard{gap:var(--sp-1)}
+    #oxide-onboarding .tiletop{gap:var(--sp-2)}
+    #oxide-onboarding .searxngbox{margin-top:var(--sp-2);
+      border-radius:var(--r-lg);padding:var(--sp-3);gap:var(--sp-2)}
+    #oxide-onboarding .searxngbox b{font-size:var(--fs);line-height:var(--lh)}
+    #oxide-onboarding .searxngbox .d{font-size:var(--fs-sm);
+      line-height:var(--lh-sm);margin-top:var(--sp-1)}
+    #oxide-onboarding .searxngbox input{height:var(--sp-8);min-height:var(--sp-8);
+      border-radius:var(--r-md);font-size:var(--fs);padding:0 var(--sp-2)}
+    #oxide-onboarding .searxngbox .primary{padding:0 var(--sp-3);font-size:var(--fs)}
+    #oxide-onboarding .summary{margin:var(--sp-1) 0}
+    #oxide-onboarding .summary li{gap:var(--sp-3);padding:var(--sp-2) 0;
+      font-size:var(--fs);line-height:var(--lh)}
+    #oxide-onboarding .summary .ic{border-radius:var(--r-md)}
+    #oxide-onboarding .actions{gap:var(--sp-2);margin-top:var(--sp-2);
+      padding-top:var(--sp-2)}
+    #oxide-onboarding .primary{background:var(--ember);font-size:var(--fs);
+      line-height:var(--lh);min-height:var(--sp-8);border-radius:var(--r-md);
+      padding:0 var(--sp-4);gap:var(--sp-2)}
+    #oxide-onboarding .primary:hover{background:var(--ember);
+      box-shadow:inset 0 0 0 999px var(--brand-pressed)}
+    #oxide-onboarding .primary svg{width:var(--icon);height:var(--icon)}
+    #oxide-onboarding .ghost{font-size:var(--fs);line-height:var(--lh);
+      min-height:var(--sp-8);border-radius:var(--r-md);padding:0 var(--sp-3)}
+    #oxide-onboarding .ghost:hover{color:var(--text);background:var(--brand-hover)}
+    #oxide-onboarding .sig{margin:var(--sp-2) 0 0;font-size:var(--fs-sm);
+      line-height:var(--lh-sm)}
+    /* Motion tokens: 160ms cap, no stagger delay, no hover lift */
+    #oxide-onboarding .card.first{animation-duration:var(--dur-menu);
+      animation-timing-function:var(--ease)}
+    #oxide-onboarding[data-dir="back"] .body,
+    #oxide-onboarding:not([data-dir="back"]) .body{
+      animation-duration:var(--dur-menu);animation-timing-function:var(--ease)}
+    #oxide-onboarding .body .choice,#oxide-onboarding .body .points li,
+    #oxide-onboarding .body .summary li{animation-duration:var(--dur-menu);
+      animation-timing-function:var(--ease);animation-delay:0s}
+    #oxide-onboarding .steps li{transition:background-color var(--dur-state) var(--ease),
+      color var(--dur-state) var(--ease)}
+    #oxide-onboarding .steps li.on .n{
+      transition:background-color var(--dur-state) var(--ease)}
+    #oxide-onboarding .choice[aria-pressed="true"] .tick{
+      animation-duration:var(--dur-menu);animation-timing-function:var(--ease)}
+    #oxide-onboarding .choice{transition:border-color var(--dur-state) var(--ease),
+      background-color var(--dur-state) var(--ease),
+      box-shadow var(--dur-state) var(--ease)}
+    #oxide-onboarding .choice:hover{transform:none}
+    #oxide-onboarding .primary,#oxide-onboarding .ghost{
+      transition:background-color var(--dur-state) var(--ease),
+        color var(--dur-state) var(--ease),
+        box-shadow var(--dur-state) var(--ease)}
+    #oxide-onboarding .primary:active,#oxide-onboarding .ghost:active,
+    #oxide-onboarding .choice:active{transform:none;
+      box-shadow:inset 0 0 0 999px var(--brand-pressed)}
+    @media (hover:none){
+      #oxide-onboarding .choice:hover,#oxide-onboarding .ghost:hover,
+      #oxide-onboarding button.steps-item:hover{background:transparent}
+      #oxide-onboarding .choice[aria-pressed="true"]:hover{
+        background:var(--brand-hover)}
+    }
+    @media (prefers-reduced-motion:reduce){
+      #oxide-onboarding .card.first,#oxide-onboarding .body,
+      #oxide-onboarding .body .choice,#oxide-onboarding .body .points li,
+      #oxide-onboarding .body .summary li,
+      #oxide-onboarding .choice[aria-pressed="true"] .tick{animation:none}
+      #oxide-onboarding .choice,#oxide-onboarding .primary,
+      #oxide-onboarding .ghost,#oxide-onboarding .progress i,
+      #oxide-onboarding .steps li,#oxide-onboarding .steps li.on .n{
+        transition:none}
+      #oxide-onboarding .choice:hover,#oxide-onboarding .primary:active,
+      #oxide-onboarding .ghost:active{transform:none}
+    }
+    /* Responsive re-assert (token block sits after the queries
+       above, so short/narrow rules restated on scale) */
+    @media (max-width:760px){
+      #oxide-onboarding .main{padding:var(--sp-3) var(--sp-4)}
+    }
+    @media (max-height:760px){
+      #oxide-onboarding{padding:var(--sp-2)}
+      #oxide-onboarding .card{border-radius:var(--r-lg)}
+      #oxide-onboarding .main{padding:var(--sp-3) var(--sp-4)}
+      #oxide-onboarding .rail{padding:var(--sp-3)}
+      #oxide-onboarding h1{font-size:19px;margin-bottom:var(--sp-1)}
+      #oxide-onboarding p.lead{margin-bottom:var(--sp-2)}
+      #oxide-onboarding .prev{height:38px}
+      #oxide-onboarding .actions{margin-top:var(--sp-2);padding-top:var(--sp-2)}
+    }
+    @media (max-height:620px){
+      #oxide-onboarding .progress{margin-bottom:var(--sp-1)}
+      #oxide-onboarding .steplabel{margin-bottom:var(--sp-1)}
+      #oxide-onboarding h1{font-size:18px;line-height:22px}
+      #oxide-onboarding p.lead{font-size:var(--fs-sm);line-height:var(--lh-sm);
+        margin-bottom:var(--sp-2)}
+      #oxide-onboarding .tilecard{gap:var(--sp-1)}
+      #oxide-onboarding .grid3 .choice{padding:var(--sp-2)}
+      #oxide-onboarding .searxngbox{margin-top:var(--sp-2);padding:var(--sp-2)}
+      #oxide-onboarding .note{margin-top:var(--sp-2);padding-top:var(--sp-2)}
+      #oxide-onboarding .points li{padding:var(--sp-1) 0}
+      #oxide-onboarding .summary li{padding:var(--sp-1) 0}
+      #oxide-onboarding .rows .choice{padding:var(--sp-2)}
+      #oxide-onboarding .themecard,#oxide-onboarding .shieldcard{
+        padding:var(--sp-2)}
+      #oxide-onboarding .prev{height:32px}
+    }
+    @media (max-width:560px){
+      #oxide-onboarding{padding:var(--sp-2)}
+      #oxide-onboarding .card{border-radius:var(--r-lg)}
+      #oxide-onboarding .main{padding:var(--sp-3) var(--sp-4)}
+      #oxide-onboarding .primary{padding:0 var(--sp-3)}
+      #oxide-onboarding .ghost{padding:0 var(--sp-3)}
+    }
+  `;
+  // One-time splash: same tokens as onboarding (dark #121214 /
+  // light #EFEFF2, ember #FF6B2B progress only), flat, no gradient.
+  // The background is in the first painted frame of the overlay so
+  // there is no white flash; only logo+wordmark fade (240ms).
+  const SPLASH_CSS = `
+    /* Full-window splash (Qasim 2026-12-28): opaque overlay
+       covering the whole window from y=0, AND the toolbox
+       hidden while it shows — cover alone is not enough, the
+       address bar repaints above the overlay mid-splash
+       (burst capture 2026-12-28). No tab strip, no address
+       bar, no header of any kind. */
+    html.oxide-splash-active #navigator-toolbox,
+    html.oxide-splash-active #TabsToolbar,
+    html.oxide-splash-active #nav-bar,
+    html.oxide-splash-active #PersonalToolbar{visibility:hidden !important}
+    #oxide-splash{position:fixed;inset:0;
+      z-index:2147483647;outline:none;
+      --bg:#121214;--text:#F4F4F6;--muted:#9E9EA8;--faint:#686873;
+      --border:#2C2C32;--ember:#FF6B2B;
+      background:var(--bg);color:var(--text);
+      font-family:"GoogleSansFlex","Noto Sans Arabic","Noto Sans Devanagari","Noto Sans CJK JP","Noto Sans CJK KR","Noto Sans CJK SC","Noto Nastaliq Urdu","Noto Sans Bengali",system-ui,sans-serif}
+    #oxide-splash[data-theme="light"]{--bg:#EFEFF2;--text:#17171A;
+      --muted:#55555F;--faint:#6E6E78;--border:#DEDEE5}
+    #oxide-splash *{box-sizing:border-box}
+    #oxide-splash .inner{position:absolute;inset:0;display:flex;
+      flex-direction:column;align-items:center;justify-content:center;
+      text-align:center;padding:24px 24px 72px;
+      animation:oxide-splash-in .24s ease both}
+    @keyframes oxide-splash-in{from{opacity:0}to{opacity:1}}
+    #oxide-splash .mark{width:128px;height:128px;display:block}
+    #oxide-splash .mark svg{width:100%;height:100%;display:block}
+    #oxide-splash h1{font-size:44px;line-height:52px;font-weight:700;
+      letter-spacing:-.02em;margin:28px 0 8px}
+    #oxide-splash .tag{color:var(--muted);font-size:16px;
+      line-height:24px;margin:0}
+    #oxide-splash .pill{margin-top:22px;border:1px solid var(--border);
+      border-radius:999px;padding:6px 16px;color:var(--muted);
+      font-size:13px;line-height:18px}
+    #oxide-splash .sig{position:absolute;left:0;right:0;bottom:24px;
+      margin:0;text-align:center;color:var(--faint);font-size:12px;
+      line-height:18px}
+    #oxide-splash .skip{position:absolute;right:24px;bottom:24px;
+      color:var(--faint);font-size:12px;line-height:18px}
+    #oxide-splash .bar{position:absolute;left:0;right:0;bottom:0;
+      height:3px;background:var(--border)}
+    #oxide-splash .bar i{display:block;height:100%;width:0;
+      background:var(--ember);
+      animation:oxide-splash-progress var(--splash-ms,700ms) linear both}
+    @keyframes oxide-splash-progress{from{width:0}to{width:100%}}
+    @media (max-height:620px){
+      #oxide-splash .mark{width:88px;height:88px}
+      #oxide-splash h1{font-size:34px;line-height:40px;margin-top:18px}
+      #oxide-splash .inner{padding-bottom:64px}
+    }
+    @media (max-width:560px){
+      #oxide-splash .skip{display:none}
+      #oxide-splash h1{font-size:34px;line-height:40px}
+    }
+    /* Reduced motion (or animations off): fully static, progress
+       shown complete instead of sweeping. */
+    @media (prefers-reduced-motion:reduce){
+      #oxide-splash .inner{animation:none}
+      #oxide-splash .bar i{animation:none;width:100%}
+    }
+    #oxide-splash[data-animations="off"] .inner{animation:none}
+    #oxide-splash[data-animations="off"] .bar i{animation:none;width:100%}
   `;
   // Lucide icons (lucide.dev, ISC) — stroke paths only, no emoji icons.
   const ICON = {
@@ -511,6 +781,22 @@
       return win.matchMedia("(prefers-color-scheme: dark)").matches
         ? "dark" : "light";
     } catch (e) { return "dark"; }
+  }
+  // Bundled GoogleSansFlex @font-face rules, shared by the splash
+  // (which paints before onboarding exists) and onboarding itself.
+  function fontFaceCss() {
+    try {
+      const Ci = globalThis.Components.interfaces; const dirs = [];
+      for (const key of ["GreD", "ProfD"]) {
+        const d = Services.dirsvc.get(key, Ci.nsIFile);
+        if (key === "ProfD") d.append("chrome");
+        d.append("fonts"); dirs.push(Services.io.newFileURI(d).spec);
+      }
+      return [[400, "Regular"], [500, "Medium"], [600, "SemiBold"],
+        [700, "Bold"]]
+        .map(([w, n]) => '@font-face{font-family:"GoogleSansFlex";font-weight:' + w +
+          ';src:' + dirs.map((d) => 'url("' + d + "GoogleSansFlex-" + n + '.ttf")').join(",") + "}").join("\n");
+    } catch (e) { return ""; }
   }
   // The theme the user explicitly chose before (Settings or an
   // earlier setup), or null when they never chose. A stored value
@@ -820,19 +1106,7 @@
       // the chrome window.
       const HTML_NS = "http://www.w3.org/1999/xhtml";
       const style = doc.createElementNS(HTML_NS, "style");
-      let ff = "";
-      try {
-        const Ci = globalThis.Components.interfaces; const dirs = [];
-        for (const key of ["GreD", "ProfD"]) {
-          const d = Services.dirsvc.get(key, Ci.nsIFile);
-          if (key === "ProfD") d.append("chrome");
-          d.append("fonts"); dirs.push(Services.io.newFileURI(d).spec);
-        }
-        ff = [[400, "Regular"], [500, "Medium"], [600, "SemiBold"], [700, "Bold"]]
-          .map(([w, n]) => '@font-face{font-family:"GoogleSansFlex";font-weight:' + w +
-            ';src:' + dirs.map((d) => 'url("' + d + "GoogleSansFlex-" + n + '.ttf")').join(",") + "}").join("\n");
-      } catch (e) {}
-      style.textContent = ff + CSS;
+      style.textContent = fontFaceCss() + CSS;
       doc.documentElement.appendChild(style);
       const root = doc.createElementNS(HTML_NS, "div");
       root.id = "oxide-onboarding";
@@ -1134,6 +1408,10 @@
             prefs.setBoolPref("browser.newtabpage.enabled", true);
         } catch (e) { /* non-fatal */ }
         prefs.setBoolPref("oxide.onboarding.done", true);
+        // Finishing setup also marks the one-time splash seen, so
+        // it can never appear after onboarding (e.g. a profile that
+        // reached setup without the splash ever painting).
+        setBool("oxide.splash.seen", true);
         setStr("oxide.onboarding.step", "0");
         try { prefs.setStringPref("oxide.onboarding.completedAt", new Date().toISOString()); } catch (e) {}
         root.remove(); style.remove();
@@ -1411,30 +1689,170 @@
     }
   }
 
-  function maybeShowFirstRun(win) {
-    if (getBool("oxide.onboarding.done", false)) return;
-    if (win.__oxideOnboardingShown) return;
-    win.__oxideOnboardingShown = true;
-    // Let chrome + Home settle so the overlay measures the real toolbar.
-    win.setTimeout(() => show(win, { rerun: false }), 700);
+  // ---- one-time splash (fresh profile, before onboarding) ----
+  const SPLASH_MIN_MS = 700;   // long enough not to blink
+  const SPLASH_MAX_MS = 1800;  // hard cap, even on slow machines
+  // Fresh profile only: setup never finished, splash never shown,
+  // and onboarding never rendered before (render writes
+  // oxide.onboarding.step, so an interrupted setup resuming — or a
+  // profile from before the splash existed — has a user value and
+  // goes straight to onboarding). Never in Private/Tor windows.
+  function splashEligible(win) {
+    try {
+      if (getBool("oxide.onboarding.done", false)) return false;
+      if (getBool("oxide.splash.seen", false)) return false;
+      if (hasUserValue("oxide.onboarding.step")) return false;
+      const doc = win.document;
+      if (!doc || !doc.documentElement) return false;
+      if (doc.documentElement.getAttribute("privatebrowsingmode") === "temporary")
+        return false;
+      if (doc.getElementById("oxide-splash") ||
+          doc.getElementById("oxide-onboarding")) return false;
+      return true;
+    } catch (e) { return false; }
   }
-  function install(win) {
+  // Paint the splash ASAP (background first frame, no white flash),
+  // then hand off to onboarding. Onboarding is ready synchronously,
+  // so the normal hand-off is at the 700ms minimum — which also
+  // gives chrome/Home the settle time onboarding used to wait for
+  // before measuring the toolbar. The 1.8s timer is the hard cap
+  // if anything delays the minimum timer. Click/Esc/Enter skips.
+  // Returns false (nothing painted) if the splash cannot show, so
+  // the caller falls back to the plain onboarding path.
+  function showSplash(win, done) {
     try {
       const doc = win.document;
-      if (!doc || doc.documentElement.getAttribute("windowtype") !== "navigator:browser")
+      const HTML_NS = "http://www.w3.org/1999/xhtml";
+      const style = doc.createElementNS(HTML_NS, "style");
+      style.textContent = fontFaceCss() + SPLASH_CSS;
+      doc.documentElement.appendChild(style);
+      const root = doc.createElementNS(HTML_NS, "div");
+      root.id = "oxide-splash";
+      root.setAttribute("role", "dialog");
+      root.setAttribute("aria-modal", "true");
+      root.setAttribute("aria-label", "Oxide Browser");
+      root.tabIndex = -1;
+      // System Light/Dark only: this is before any theme choice,
+      // so a stored/Obsidian theme never decides the splash.
+      root.dataset.theme = osTheme(win);
+      root.dataset.animations =
+        getBool("oxide.appearance.animations", true) ? "on" : "off";
+      root.style.setProperty("--splash-ms", SPLASH_MIN_MS + "ms");
+      // Full window: inset:0 opaque overlay + toolbox hidden
+      // (class removed at hand-off, before onboarding measures
+      // the toolbar) — a splash never shows browser chrome.
+      doc.documentElement.classList.add("oxide-splash-active");
+      const version = getStr("oxide.desktop.version", "");
+      const pill = /^[0-9][0-9A-Za-z.\-]*$/.test(version)
+        ? "Beta " + version : "Beta";
+      const parsed = new win.DOMParser().parseFromString(
+        '<div class="inner"><span class="mark">' + LOGO + "</span>" +
+        "<h1>Oxide Browser</h1>" +
+        '<p class="tag">Your browser, your rules.</p>' +
+        '<span class="pill">' + esc(pill) + "</span></div>" +
+        '<p class="sig">Made in Love with Pineapple 🍍<br/>' +
+        "© 2026 Orin Developers</p>" +
+        '<span class="skip">Click anywhere to skip</span>' +
+        '<div class="bar"><i></i></div>', "text/html");
+      root.replaceChildren(...[...parsed.body.childNodes]
+        .map((n) => doc.importNode(n, true)));
+      doc.documentElement.appendChild(root);
+      // Seen the moment it is shown — flushed now so even a crash
+      // during onboarding cannot show it a second time.
+      setBool("oxide.splash.seen", true);
+      try { prefs.savePrefFile(null); } catch (e) {}
+      log("splash shown full-window (theme=" + root.dataset.theme + ")");
+      let handedOff = false;
+      const timers = [];
+      const onKey = (e) => {
+        if (e.key !== "Escape" && e.key !== "Enter") return;
+        // Swallow the key so Enter/Esc cannot also act on the
+        // onboarding step it is skipping to.
+        e.preventDefault(); e.stopPropagation();
+        handOff();
+      };
+      const handOff = () => {
+        if (handedOff) return;
+        handedOff = true;
+        timers.forEach((t) => { try { win.clearTimeout(t); } catch (e) {} });
+        try { win.removeEventListener("keydown", onKey, true); } catch (e) {}
+        doc.documentElement.classList.remove("oxide-splash-active");
+        root.remove(); style.remove();
+        log("splash hand-off to onboarding");
+        done();
+      };
+      root.addEventListener("click", handOff);
+      win.addEventListener("keydown", onKey, true);
+      // Minimum counts from the first PAINTED frame, not from
+      // DOMContentLoaded: on a slow start the window may not map
+      // for most of 700ms and the splash would expire unseen
+      // (proven in Xvfb capture 2026-12-28). Double rAF = a frame
+      // with the splash has been presented. The 1.8s hard cap
+      // still runs from show, so it can never hang.
+      timers.push(win.setTimeout(handOff, SPLASH_MAX_MS));
+      const startMin = () => {
+        if (!handedOff)
+          timers.push(win.setTimeout(handOff, SPLASH_MIN_MS));
+      };
+      try {
+        win.requestAnimationFrame(() =>
+          win.requestAnimationFrame(startMin));
+      } catch (e) { startMin(); }
+      try { root.focus({ preventScroll: true }); } catch (e) {}
+      return true;
+    } catch (e) {
+      // Never leave the toolbox hidden if painting failed midway.
+      try {
+        win.document.documentElement.classList
+          .remove("oxide-splash-active");
+        const r = win.document.getElementById("oxide-splash");
+        if (r) r.remove();
+      } catch (e2) {}
+      log("splash failed: " + e);
+      return false;
+    }
+  }
+
+  function maybeShowFirstRun(win, final) {
+    if (getBool("oxide.onboarding.done", false)) return;
+    if (win.__oxideOnboardingShown) return;
+    // Too early (chrome document created, toolbar not parsed yet):
+    // defer to DOMContentLoaded/load instead of painting over the
+    // tab bar or guessing Private/Tor state before it is set.
+    try {
+      if (!final && !win.document.getElementById("nav-bar")) return;
+    } catch (e) { if (!final) return; }
+    win.__oxideOnboardingShown = true;
+    // Fresh profile: splash immediately (no 700ms wait first —
+    // the splash minimum is the settle time), then onboarding.
+    if (splashEligible(win) &&
+        showSplash(win, () => show(win, { rerun: false })))
+      return;
+    // Resume / splash already seen / splash unavailable: let
+    // chrome + Home settle so the overlay measures the real toolbar.
+    win.setTimeout(() => show(win, { rerun: false }), 700);
+  }
+  function install(win, final) {
+    try {
+      const doc = win.document;
+      if (!doc || !doc.documentElement ||
+          doc.documentElement.getAttribute("windowtype") !== "navigator:browser")
         return;
-      if (doc.readyState === "complete") maybeShowFirstRun(win);
-      else win.addEventListener("load", () => maybeShowFirstRun(win), { once: true });
+      // ASAP: DOMContentLoaded (or earlier, if the chrome document
+      // is already a browser window) — never wait for full load,
+      // so the splash background is the first content frame.
+      maybeShowFirstRun(win, final);
     } catch (e) { /* never break window startup */ }
   }
 
   Services.obs.addObserver({
     observe(subject) {
       try {
+        install(subject); // earliest chance: splash ASAP
         subject.addEventListener("DOMContentLoaded",
           () => install(subject), { once: true });
         subject.addEventListener("load",
-          () => install(subject), { once: true });
+          () => install(subject, true), { once: true });
       } catch (e) { /* not a window */ }
     },
   }, "chrome-document-global-created");

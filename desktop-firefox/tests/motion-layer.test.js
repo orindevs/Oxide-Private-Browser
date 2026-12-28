@@ -15,13 +15,14 @@ const check = (n, ok) => { ok ? pass++ : fail++;
   console.log(ok ? "PASS" : "FAIL", n); };
 const has = (s, ...x) => x.every((y) => s.includes(y));
 
-check("motion tokens hover 110ms pop 160ms ease-out",
-  has(native, "--ox-motion-hover:110ms", "--ox-motion-pop:160ms",
+check("motion tokens state 100ms menu 160ms ease-out",
+  has(native, "--dur-state:100ms", "--dur-menu:160ms",
     "--ox-ease-out:cubic-bezier(0,0,.2,1)"));
 check("toolbar/tab/menu hover transitions, press dip no jitter",
   has(native, ".tabbrowser-tab .tab-background,",
     "#nav-bar .toolbarbutton-1:active>.toolbarbutton-icon",
-    "transform:scale(.92)"));
+    "background:var(--brand-pressed) !important") &&
+  !uc.includes("transform:scale(.92)"));
 check("popup arrival from trigger side, toast rise",
   has(native, "@keyframes ox-pop-in", "transform-origin:top right",
     "@keyframes ox-toast-in", "#oxide-context-menu,"));
@@ -35,7 +36,7 @@ check("tooltip warm neighbour + focus + fade + light",
   has(native, "warmUntil", "warm ? 60", "focusin",
     ":focus-visible", "opacity 125ms", "ox-light"));
 check("userChrome mirror motion + reduced",
-  has(uc, "--ox-motion-hover:110ms", "prefers-reduced-motion:reduce"));
+  has(uc, '@import url("tokens.css")', "prefers-reduced-motion:reduce"));
 check("onboarding compact 760 card + entrance + reduced (both)",
   has(ob, "width:min(760px,100%)", "ox-ob-page-in",
     "prefers-reduced-motion:reduce") && !ob.includes("1060px") &&

@@ -232,3 +232,161 @@ body[data-mode="tor"] .mode-label{color:#D8C8FF;border-color:rgba(167,139,250,.5
   .saved-col li{font-size:12px;line-height:1.4}
   .controls{margin-top:12px}footer{margin-top:10px}
 }
+
+/* ---- Token Area 7C: Private/Tor landing (2026-12-28) ----
+   Mirrors profile/chrome/tokens.css: spacing 4/8/12/16/24/32,
+   radius 6/8/12 (pill/circle exception), UI text 13/12, controls
+   32px, motion 100/160ms + reduced motion. Qasim: orange brand
+   hover, flat primary, no scale/lift. Wallpaper scrims exempt
+   (kept above); Tor purple kept for Tor identity (primary,
+   secondary, selected levels/crumbs, mode label), Private uses
+   flat accent. Hero h1/sub are display sizes, exempt from 13/12.
+   --text already names a colour here, so type tokens are --fs. */
+body{
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-6:24px; --sp-8:32px;
+  --r-sm:6px; --r-md:8px; --r-lg:12px; --r-pill:999px;
+  --fs:13px; --fs-sm:12px; --lh:18px; --lh-sm:16px;
+  --ox-surface:#17171A; --ox-raised:#1C1C1F; --ox-border:#2C2C32;
+  --brand-hover:rgba(255,107,43,.16); --brand-pressed:rgba(255,107,43,.26);
+  --tor-hover:rgba(155,109,255,.16); --tor-pressed:rgba(155,109,255,.26);
+  --accent:#FF6B2B; --on-accent:#1C1C1F;
+  --dur-state:100ms; --dur-menu:160ms; --ease:cubic-bezier(0,0,.2,1);
+  --shadow-sheet:0 18px 44px rgba(0,0,0,.5);
+  --icon:16px; --icon-lg:20px;
+}
+main{padding:var(--sp-8) var(--sp-6)}
+h1{margin:var(--sp-6) 0 0}
+.sub{margin:var(--sp-3) auto 0}
+.status{gap:var(--sp-2);margin-top:var(--sp-6);
+  font-size:var(--fs);line-height:var(--lh)}
+.honest{margin:var(--sp-3) auto 0;font-size:var(--fs);line-height:var(--lh)}
+.progress{height:var(--sp-2);border-radius:var(--r-pill);margin:var(--sp-4) auto 0}
+.progress span{border-radius:var(--r-pill);
+  transition:width var(--dur-menu) var(--ease)}
+/* Primary/secondary: 32px pill, flat; Tor purple, Private accent */
+.actions{gap:var(--sp-2);margin-top:var(--sp-6)}
+.primary{margin-top:var(--sp-6);height:var(--sp-8);min-height:var(--sp-8);
+  padding:0 var(--sp-4);border-radius:var(--r-pill);gap:var(--sp-2);
+  font-size:var(--fs);line-height:var(--lh)}
+.actions .primary{margin-top:0}
+.primary:hover{background:#7C4DDB;box-shadow:inset 0 0 0 999px var(--tor-pressed)}
+body[data-mode="private"] .primary{background:var(--accent);color:var(--on-accent)}
+body[data-mode="private"] .primary:hover{background:var(--accent);
+  box-shadow:inset 0 0 0 999px var(--brand-pressed)}
+.disconnect{margin-left:var(--sp-2)}
+.secondary-btn{height:var(--sp-8);min-height:var(--sp-8);padding:0 var(--sp-4);
+  border-radius:var(--r-pill);font-size:var(--fs);line-height:var(--lh)}
+.secondary-btn:hover{box-shadow:inset 0 0 0 999px var(--tor-hover)}
+body[data-mode="private"] .secondary-btn:hover{
+  box-shadow:inset 0 0 0 999px var(--brand-hover)}
+.stage{font-size:var(--fs-sm);line-height:var(--lh-sm);margin:var(--sp-3) 0 0}
+/* Search pill: 32px field + submit */
+#search{gap:var(--sp-2);margin:var(--sp-8) auto 0;
+  padding:var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-4);
+  border-radius:var(--r-pill);border:1px solid var(--ox-border)}
+#search:focus-within{border-color:var(--accent)}
+.search-icon{width:var(--icon);height:var(--icon)}
+#q{font-size:var(--fs);line-height:var(--lh);height:var(--sp-8)}
+#search button{width:var(--sp-8);height:var(--sp-8);min-height:var(--sp-8);
+  background:var(--accent);color:var(--on-accent)}
+#search button:hover{box-shadow:inset 0 0 0 999px var(--brand-pressed)}
+#search button svg{width:var(--icon);height:var(--icon)}
+.engine{font-size:var(--fs-sm);line-height:var(--lh-sm);margin:var(--sp-3) 0 0}
+.facts{gap:var(--sp-2);font-size:var(--fs-sm);line-height:var(--lh-sm);
+  margin-top:var(--sp-6)}
+.facts svg{width:var(--icon);height:var(--icon)}
+.controls{gap:var(--sp-2);margin-top:var(--sp-6);
+  font-size:var(--fs);line-height:var(--lh)}
+.textbtn{font-size:var(--fs);line-height:var(--lh);min-height:var(--sp-8);
+  padding:0 var(--sp-2);gap:var(--sp-2);border-radius:var(--r-md)}
+.textbtn:hover{background:var(--brand-hover);color:#fff}
+.textbtn svg{width:var(--icon);height:var(--icon)}
+.manual{gap:var(--sp-2);min-height:var(--sp-8);padding:0 var(--sp-1);
+  font-size:var(--fs);line-height:var(--lh)}
+.manual input{width:var(--icon);height:var(--icon)}
+footer{margin-top:var(--sp-6);font-size:var(--fs-sm);line-height:var(--lh-sm)}
+/* Assist/Configure panels: neutral glass over scrim, radius 12 */
+.assist,.configure{margin:var(--sp-4) auto 0;
+  background:rgba(18,18,20,.72);border:1px solid var(--ox-border);
+  border-radius:var(--r-lg);padding:var(--sp-4);box-shadow:var(--shadow-sheet)}
+.assist strong{font-size:var(--fs);line-height:var(--lh)}
+.assist p,.cfg-desc{font-size:var(--fs);line-height:var(--lh);margin:var(--sp-2) 0 0}
+.assist-actions{gap:var(--sp-2);margin-top:var(--sp-3)}
+.assist-actions .secondary-btn{height:var(--sp-8);min-height:var(--sp-8);
+  padding:0 var(--sp-4);font-size:var(--fs)}
+.details pre{font-size:var(--fs-sm);line-height:var(--lh-sm);margin:var(--sp-3) 0 var(--sp-1)}
+.cfg-row{gap:var(--sp-3)}
+.cfg-label{font-size:var(--fs);line-height:var(--lh)}
+.levels{gap:var(--sp-1);border-radius:var(--r-pill);padding:var(--sp-1)}
+.levels button{font-size:var(--fs);line-height:var(--lh);
+  padding:0 var(--sp-3);height:var(--sp-8);min-height:var(--sp-8);
+  border-radius:var(--r-pill)}
+.levels button:hover{background:var(--tor-hover)}
+.configure .cfg-label{margin-top:var(--sp-4)}
+.configure .cfg-row .cfg-label{margin-top:0}
+#bridges{margin-top:var(--sp-2);border:1px solid var(--ox-border);
+  border-radius:var(--r-md);padding:var(--sp-2);font-size:var(--fs-sm)}
+.configure .manual{margin-top:var(--sp-3)}
+/* Breadcrumbs + mode label + saved grid */
+.crumbs{gap:var(--sp-1);height:var(--sp-8);margin-top:var(--sp-4);
+  font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.crumbs button{min-height:var(--sp-8);padding:0 var(--sp-2);border-radius:var(--r-pill)}
+.crumbs button:hover{background:var(--tor-hover)}
+.mode-label{top:var(--sp-4);left:var(--sp-4);gap:var(--sp-2);
+  padding:var(--sp-2) var(--sp-3);border-radius:var(--r-pill);
+  background:rgba(18,18,20,.72);border:1px solid var(--ox-border);
+  font-size:var(--fs);line-height:var(--lh)}
+.mode-label svg{width:var(--icon);height:var(--icon)}
+.saved-grid{gap:var(--sp-3) var(--sp-6);margin:var(--sp-6) auto 0}
+.saved-col h2{gap:var(--sp-2);margin:0 0 var(--sp-2);
+  font-size:var(--fs);line-height:var(--lh)}
+.saved-col h2 svg{width:var(--icon);height:var(--icon)}
+.saved-col li{padding:var(--sp-1) 0 var(--sp-1) var(--sp-4);
+  font-size:var(--fs-sm);line-height:var(--lh-sm)}
+/* State + motion tokens: no scale/lift, focus ring */
+button{transition:background-color var(--dur-state) var(--ease),
+  color var(--dur-state) var(--ease),border-color var(--dur-state) var(--ease),
+  box-shadow var(--dur-state) var(--ease)}
+button:not(:disabled):active{box-shadow:inset 0 0 0 999px var(--brand-pressed);
+  transform:none}
+body[data-mode="tor"] button:not(:disabled):active{
+  box-shadow:inset 0 0 0 999px var(--tor-pressed)}
+body[data-mode="private"] .primary:active,body[data-mode="private"] #search button:active{
+  box-shadow:inset 0 0 0 999px var(--brand-pressed)}
+button:focus-visible,input:focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px}
+body[data-mode="tor"] button:focus-visible,body[data-mode="tor"] input:focus-visible{
+  outline-color:var(--violet)}
+body.configuring h1{margin-top:var(--sp-3)}
+body.configuring .status{margin-top:var(--sp-3)}
+body.configuring .actions{margin-top:var(--sp-3)}
+body.configuring .configure{margin-top:var(--sp-3);padding:var(--sp-3) var(--sp-4)}
+body.configuring .cfg-desc{margin-top:var(--sp-2)}
+body.configuring .configure .cfg-label{margin-top:var(--sp-3)}
+body.configuring .configure .manual{margin-top:var(--sp-2)}
+/* Short/narrow windows: controls stay 32px, spacing on scale
+   (hero display sizes above still apply) */
+@media (max-width:560px){
+  main{padding:var(--sp-6) var(--sp-4)}
+  .saved-grid{gap:var(--sp-3)}
+}
+@media (max-height:760px){
+  main{padding:var(--sp-4) var(--sp-6)}
+  h1{margin-top:var(--sp-3)}
+  .sub{margin-top:var(--sp-2)}
+  .status{margin-top:var(--sp-3)} .honest{margin-top:var(--sp-2)}
+  .actions{margin-top:var(--sp-3)}
+  .primary,.secondary-btn{height:var(--sp-8);min-height:var(--sp-8)}
+  .primary{margin-top:var(--sp-3)} .actions .primary{margin-top:0}
+  #search{margin-top:var(--sp-4)} .engine{margin-top:var(--sp-2)}
+  .facts{margin-top:var(--sp-3)} .controls{margin-top:var(--sp-3)}
+  footer{margin-top:var(--sp-2)}
+  .saved-grid{margin-top:var(--sp-3);gap:var(--sp-2) var(--sp-6)}
+  .saved-col h2{margin-bottom:var(--sp-1)}
+  .saved-col li{padding-top:var(--sp-1);padding-bottom:var(--sp-1);
+    font-size:var(--fs-sm);line-height:var(--lh-sm)}
+}
+@media (hover:none){button:hover{box-shadow:none}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}

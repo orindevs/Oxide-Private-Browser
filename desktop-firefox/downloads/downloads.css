@@ -126,3 +126,130 @@ button:not(:disabled):active{transform:none}
 .undo-toast button:hover{text-decoration:underline}
 
 .strip #dl-prefs{display:block;margin-top:3px}
+
+/* ---- Token Area 7: Downloads (2026-12-28) ----
+   Mirrors profile/chrome/tokens.css (extension page cannot import
+   it): spacing 4/8/12/16/24/32, radius 6/8/12 (pill exception),
+   text 13/12, neutral surfaces, motion 100ms + reduced motion.
+   Qasim: orange brand hover/pressed on chrome-like surfaces
+   (nav/rows/buttons); no gradients/glows/glass, no scale/lift,
+   no cards-in-cards. Brand/h1/empty-h2/mini-h3 are display,
+   exempt; .dl-icon small (file extension) is a micro-label. */
+:root{
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-6:24px; --sp-8:32px;
+  --r-sm:6px; --r-md:8px; --r-lg:12px; --r-pill:999px;
+  --text:13px; --text-sm:12px; --lh:18px; --lh-sm:16px;
+  --bg:#121214; --surface:#17171A; --raised:#1C1C1F; --menu-bg:#1C1C1F; --border:#2C2C32;
+  --text-c:#F4F4F6; --muted:#9E9EA8; --faint:#686873;
+  --hover:rgba(255,255,255,.06); --pressed:rgba(255,255,255,.10);
+  --brand-hover:rgba(255,107,43,.16); --brand-pressed:rgba(255,107,43,.26);
+  --brand-tab-hover:rgba(255,107,43,.10);
+  --accent:#FF6B2B; --on-accent:#1C1C1F; --danger:#FF4D2A;
+  --dur-state:100ms; --dur-menu:160ms; --ease:cubic-bezier(0,0,.2,1);
+  --shadow-menu:0 12px 36px rgba(0,0,0,.45);
+  --shadow-sheet:0 18px 44px rgba(0,0,0,.5);
+  --icon:16px; --icon-lg:20px;
+}
+/* Surfaces / type: one neutral scale (was 12.5-15.5px half-steps,
+   translucent glass cards/header) */
+body{background:var(--bg);color:var(--text-c);font-size:var(--text);line-height:var(--lh)}
+header{background:var(--surface);backdrop-filter:none;border-bottom-color:var(--border);
+  gap:var(--sp-3);padding:var(--sp-4) var(--sp-8)}
+.sep{background:var(--border)}
+.search{background:var(--raised);border-color:var(--border);border-radius:var(--r-pill);
+  gap:var(--sp-2);min-height:var(--sp-8);padding:0 var(--sp-3)}
+.search:focus-within{border-color:var(--accent)}
+.search svg{width:var(--icon);height:var(--icon);color:var(--muted)}
+.search input{color:var(--text-c);font-size:var(--text);min-height:0}
+.search input::placeholder{color:var(--faint)}
+.shell{padding:var(--sp-6) var(--sp-8) var(--sp-4);gap:var(--sp-6)}
+nav{gap:var(--sp-1)}
+.nav{color:var(--muted);font-size:var(--text);line-height:var(--lh);
+  gap:var(--sp-3);min-height:var(--sp-8);padding:0 var(--sp-3);border-radius:var(--r-lg)}
+.nav svg{width:var(--icon-lg);height:var(--icon-lg)}
+.nav-foot{background:var(--surface);border-color:var(--border);border-radius:var(--r-lg);
+  color:var(--muted);font-size:var(--text-sm);line-height:var(--lh-sm);
+  margin-top:var(--sp-4);padding:var(--sp-3)}
+.card{background:var(--surface);border-color:var(--border);border-radius:var(--r-lg);box-shadow:none}
+.strip{gap:var(--sp-4);padding:var(--sp-3) var(--sp-4);margin-bottom:var(--sp-3)}
+.strip strong{font-size:var(--text);line-height:var(--lh)}
+.strip span{color:var(--muted);font-size:var(--text)}
+.strip #dl-prefs{margin-top:0}
+.row-toggle{gap:var(--sp-3);font-size:var(--text);color:var(--text-c)}
+.empty{padding:var(--sp-8) var(--sp-6);margin-bottom:var(--sp-3)}
+.empty-icon{width:64px;height:64px;margin:0 auto var(--sp-4);border-radius:var(--r-lg);
+  background:var(--brand-hover);color:var(--accent)}
+.empty p{color:var(--muted);font-size:var(--text);line-height:var(--lh)}
+.grid{gap:var(--sp-3)}
+.mini{padding:var(--sp-4)}
+.mini-head{gap:var(--sp-2)}
+.mini-head svg{width:var(--icon-lg);height:var(--icon-lg);color:var(--accent)}
+.mini p{color:var(--muted);font-size:var(--text);line-height:var(--lh);margin:var(--sp-3) 0}
+.linklike{color:var(--accent);font-size:var(--text)}
+.settings{padding:0 var(--sp-4);margin-bottom:var(--sp-3)}
+.setting{gap:var(--sp-6);padding:var(--sp-4);margin-inline:calc(-1 * var(--sp-4))}
+.setting+.setting{border-top-color:var(--border)}
+.setting strong{font-size:var(--text);line-height:var(--lh);margin-bottom:var(--sp-1)}
+.setting small{color:var(--muted);font-size:var(--text);line-height:var(--lh)}
+.item{gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);margin-bottom:var(--sp-3)}
+.item .name{font-size:var(--text);line-height:var(--lh)}
+.item .sub{color:var(--muted);font-size:var(--text-sm);line-height:var(--lh-sm);margin-top:0}
+.group-head{color:var(--faint);font-size:var(--text-sm);margin:var(--sp-6) 0 var(--sp-2)}
+.group-head:first-child{margin-top:0}
+.dl-icon{color:var(--accent);background:var(--brand-hover);border-radius:var(--r-md)}
+.dl-icon svg{width:var(--icon-lg);height:var(--icon-lg)}
+.item .dl-name{color:var(--accent);font-size:var(--text);line-height:var(--lh)}
+.item span.dl-name{color:var(--text-c)}
+.dl-name.deleted{color:var(--muted)}
+.dl-deleted-label{font-size:var(--text-sm)}
+footer{color:var(--faint);font-size:var(--text-sm);padding:var(--sp-6) 0 var(--sp-2)}
+/* Controls: 32px, flat primary, pill buttons kept (pill exception);
+   switch 40x22, accent when on */
+.primary,.ghost{font-size:var(--text);min-height:var(--sp-8);
+  padding:0 var(--sp-4);border-radius:var(--r-pill)}
+.primary{background:var(--accent);color:var(--on-accent);
+  display:inline-flex;align-items:center}
+.ghost{color:var(--text-c);border-color:var(--border);padding:0 var(--sp-3)}
+.item button{color:var(--text-c);border-color:var(--border);font-size:var(--text);
+  min-height:var(--sp-8);padding:0 var(--sp-3);border-radius:var(--r-pill);gap:var(--sp-1)}
+.item button svg{width:var(--icon);height:var(--icon)}
+.item .linklike{padding:var(--sp-1) var(--sp-2);min-height:0}
+.item .dl-name{min-height:0}
+.item .dl-remove{width:var(--sp-8);height:var(--sp-8);min-height:var(--sp-8);
+  padding:0;border-radius:var(--r-md);color:var(--muted)}
+.toggle+span{width:40px;height:22px;border-radius:var(--r-pill);
+  background:var(--border);transition:background-color var(--dur-state) var(--ease)}
+.toggle+span::after{top:3px;left:3px;width:16px;height:16px;background:var(--text-c);
+  transition:left var(--dur-state) var(--ease)}
+.toggle:checked+span{background:var(--accent)}
+.toggle:checked+span::after{left:21px;background:var(--on-accent)}
+.toggle:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+/* State: orange brand hover/pressed (replaces grey currentColor
+   inset overlay); containers get no hover tint, no scale/lift */
+button:not(:disabled):hover,button:not(:disabled):active{box-shadow:none}
+.card:hover,.nav-foot:hover,.strip:hover,.empty:hover{box-shadow:none}
+.nav:hover,.item:hover,.setting:hover,.item button:hover,
+.item .dl-remove:hover{background:var(--brand-hover);color:var(--text-c)}
+.nav.active{background:var(--brand-hover);color:var(--accent)}
+.nav.active:hover{box-shadow:inset 0 0 0 1px rgba(255,107,43,.35)}
+.ghost:not(:disabled):hover{border-color:var(--accent);background:var(--brand-hover)}
+.primary:hover{background:var(--accent);box-shadow:inset 0 0 0 999px var(--pressed)}
+.linklike:hover{text-decoration:underline}
+button:active:not(:disabled),.card:hover,.item:hover{transform:none}
+button:not(:disabled):active{box-shadow:inset 0 0 0 999px var(--brand-pressed)}
+.primary:active:not(:disabled){box-shadow:inset 0 0 0 999px var(--pressed)}
+button:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px}
+/* Toast: token shadow only, flat surface */
+.undo-toast{background:var(--surface);color:var(--text-c);border-color:var(--border);
+  border-radius:var(--r-lg);box-shadow:var(--shadow-sheet);font-size:var(--text);
+  left:var(--sp-4);bottom:var(--sp-4);gap:var(--sp-4);padding:var(--sp-3) var(--sp-4)}
+.undo-toast button{color:var(--accent);font-size:var(--text);padding:0 var(--sp-1)}
+/* Motion token + reduced motion */
+button,.nav,.item,.setting{
+  transition:background-color var(--dur-state) var(--ease),
+    color var(--dur-state) var(--ease),border-color var(--dur-state) var(--ease)}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none !important;animation:none !important}
+}
+@media (hover:none){button:hover{box-shadow:none}}

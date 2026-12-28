@@ -161,3 +161,161 @@ select{min-width:180px;max-width:360px}
 button:not(:disabled):active{transform:none}
 .switch span,.switch i,.toggle i,.toggle-wrap i,.switch span::after,.toggle-wrap i::after{transition:all .08s linear}
 @media (hover:none){button:hover{box-shadow:none}}
+
+/* ---- Token Area 7: Spaces page (2026-12-28) ----
+   Mirrors profile/chrome/tokens.css (extension page cannot import
+   it): spacing 4/8/12/16/24/32, radius 6/8/12 (pill exception),
+   text 13/12, motion 100ms + reduced motion. Local --text is the
+   text colour, so the type scale is --fs/--fs-sm here.
+   Qasim: orange brand hover, flat surfaces (radial ember glows +
+   active-row gradient removed), no scale/lift, no cards in cards
+   (rail rows flat), switch 40x22, controls 32px, primary flat
+   accent. Space colours (sicon/sdot/gdot) kept as identity.
+   Headings (brand/h1/section h2) exempt from the 13/12 scale. */
+:root{
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-6:24px; --sp-8:32px;
+  --r-sm:6px; --r-md:8px; --r-lg:12px; --r-pill:999px;
+  --fs:13px; --fs-sm:12px; --lh:18px; --lh-sm:16px;
+  --bg:#121214; --surface:#17171A; --raised:#1C1C1F; --menu-bg:#1C1C1F; --border:#2C2C32;
+  --text-c:#F4F4F6; --muted:#9E9EA8; --faint:#686873;
+  --hover:rgba(255,255,255,.06); --pressed:rgba(255,255,255,.10);
+  --brand-hover:rgba(255,107,43,.16); --brand-pressed:rgba(255,107,43,.26);
+  --brand-tab-hover:rgba(255,107,43,.10);
+  --accent:#FF6B2B; --on-accent:#1C1C1F;
+  --success:#22C55E; --danger:#FF4D2A;
+  --dur-state:100ms; --dur-menu:160ms; --ease:cubic-bezier(0,0,.2,1);
+  --shadow-menu:0 12px 36px rgba(0,0,0,.45);
+  --shadow-sheet:0 18px 44px rgba(0,0,0,.5);
+  --icon:16px; --icon-lg:20px;
+  --text:var(--text-c); --ember:var(--accent);
+  --surface2:var(--raised); --line:var(--border);
+  --ember-line:var(--accent);
+}
+/* Flat neutral surfaces: ember radial glows removed */
+body{background:var(--bg);font-size:var(--fs);line-height:var(--lh)}
+.app{gap:var(--sp-4);padding:var(--sp-4)}
+.rail{top:var(--sp-4);height:calc(100vh - 32px);
+  padding:var(--sp-4);background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--r-lg)}
+.brand{gap:var(--sp-2);padding:0 var(--sp-2)}
+.rail-label{margin:var(--sp-6) var(--sp-2) var(--sp-2);
+  font-size:var(--fs-sm);line-height:var(--lh-sm)}
+/* Rail rows flat (no card-in-card), brand hover/active */
+.space{gap:var(--sp-3);padding:var(--sp-2) var(--sp-3);
+  margin-bottom:var(--sp-1);border-radius:var(--r-md);
+  background:transparent;border:1px solid transparent}
+.space:hover{background:var(--brand-hover);border-color:transparent}
+.space.active{background:var(--brand-hover);border-color:transparent}
+.space .sicon{border-radius:var(--r-md)}
+.space .sname{font-size:var(--fs);line-height:var(--lh)}
+.space .scount{font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.new-space{gap:var(--sp-2);margin-top:var(--sp-2);
+  padding:var(--sp-2) var(--sp-3);border-radius:var(--r-md);
+  border:1px dashed var(--border);font-size:var(--fs);line-height:var(--lh)}
+.new-space:hover{background:var(--brand-hover);color:var(--accent);
+  border-color:var(--accent)}
+.rail-note{margin:var(--sp-6) var(--sp-2) 0;
+  font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.rail-foot{padding:var(--sp-4) var(--sp-2) 0;gap:var(--sp-2)}
+.preview{padding:var(--sp-1) var(--sp-3);border-radius:var(--r-pill);
+  font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.pine{font-size:var(--fs-sm);line-height:var(--lh-sm)}
+main{padding:var(--sp-3) var(--sp-4) var(--sp-6)}
+.head{gap:var(--sp-4)}
+.meta{margin-top:var(--sp-2);font-size:var(--fs);line-height:var(--lh)}
+.meta b{color:var(--accent)}
+.head-actions{gap:var(--sp-2)}
+/* Controls 32px, radius 8, primary flat accent */
+.search{gap:var(--sp-2);height:var(--sp-8);padding:0 var(--sp-3);
+  border-radius:var(--r-md);background:var(--raised);
+  border:1px solid var(--border)}
+.search input{font-size:var(--fs);line-height:var(--lh)}
+.search input::placeholder{color:var(--faint)}
+.btn{gap:var(--sp-2);height:var(--sp-8);min-height:var(--sp-8);
+  padding:0 var(--sp-4);border-radius:var(--r-md);
+  border:1px solid var(--border);font-size:var(--fs);line-height:var(--lh)}
+.btn.ghost{background:var(--raised)}
+.btn.ghost:hover{background:var(--brand-hover);border-color:var(--accent)}
+.btn.ember{height:var(--sp-8);min-height:var(--sp-8);padding:0 var(--sp-4);
+  background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.ember:hover{background:var(--accent)}
+.cols{gap:var(--sp-4);margin-top:var(--sp-6)}
+.section-head{gap:var(--sp-3);margin:var(--sp-1) 0 var(--sp-3)}
+.section-head h2{color:var(--accent)}
+.section-head .hint{font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.link{min-height:var(--sp-8);padding:0 var(--sp-2);
+  font-size:var(--fs);line-height:var(--lh);color:var(--accent)}
+.card{background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);margin-bottom:var(--sp-3)}
+.card .card{background:transparent;border:0;box-shadow:none}
+.group{margin-bottom:var(--sp-3)}
+.group-head{gap:var(--sp-3);padding:var(--sp-3) var(--sp-4)}
+.group-head .gdot{border-radius:var(--r-sm)}
+.group-head .gname{font-size:var(--fs);line-height:var(--lh)}
+.group-head .gcount{font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.group-actions{gap:var(--sp-2);padding:0 var(--sp-4) var(--sp-3) var(--sp-8)}
+.chip-btn{gap:var(--sp-1);min-height:var(--sp-8);padding:0 var(--sp-3);
+  border-radius:var(--r-pill);border:1px solid var(--border);
+  font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.chip-btn:hover{background:var(--brand-hover);color:var(--accent);
+  border-color:var(--accent)}
+.tablist{padding:var(--sp-2)}
+.group .tablist{padding:0 var(--sp-2) var(--sp-2)}
+.tab{gap:var(--sp-3);padding:var(--sp-2) var(--sp-3);border-radius:var(--r-md)}
+.tab:hover{background:var(--brand-hover)}
+.tab .fav{border-radius:var(--r-md);background:var(--raised)}
+.tab .fav .letter{font-size:var(--fs);color:var(--accent)}
+.tab .title{font-size:var(--fs);line-height:var(--lh)}
+.tab .domain{font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.tab.current{background:var(--brand-hover);
+  box-shadow:inset 0 0 0 1px var(--accent)}
+.tab .badge{gap:var(--sp-1);padding:var(--sp-1) var(--sp-3);
+  border-radius:var(--r-pill);font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.badge.now{background:var(--accent);color:var(--on-accent)}
+.badge.pin{border:1px solid var(--border)}
+.tab .tbtn{width:var(--sp-8);height:var(--sp-8);min-height:var(--sp-8);
+  border-radius:var(--r-md)}
+.tab .tbtn:hover{background:var(--brand-hover);color:var(--text-c)}
+.empty{padding:var(--sp-4);font-size:var(--fs);line-height:var(--lh)}
+.sleep-note{padding:var(--sp-4) var(--sp-4) var(--sp-2);
+  font-size:var(--fs);line-height:var(--lh)}
+.settings{padding:0 var(--sp-4)}
+.setting{gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);
+  margin-inline:calc(-1 * var(--sp-4));border-bottom:1px solid var(--border)}
+.setting strong{font-size:var(--fs);line-height:var(--lh)}
+.setting span{margin-top:var(--sp-1);
+  font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.setting select{min-height:var(--sp-8);
+  padding:0 var(--sp-3);border-radius:var(--r-md);
+  background:var(--raised);border:1px solid var(--border);
+  font-size:var(--fs);line-height:var(--lh)}
+select{min-height:var(--sp-8);border-radius:var(--r-md)}
+.locked{gap:var(--sp-1);font-size:var(--fs-sm);line-height:var(--lh-sm);
+  color:var(--accent)}
+/* Switch 40x22 */
+.toggle{width:40px;height:22px;border-radius:var(--r-pill);
+  background:var(--border)}
+.toggle i{top:2px;left:2px;width:18px;height:18px;background:var(--text-c)}
+.toggle.on{background:var(--accent)}
+.toggle.on i{left:20px;background:var(--on-accent)}
+/* Brand hover/pressed overrides the PC-fix white overlay */
+button:not(:disabled):hover{box-shadow:inset 0 0 0 999px var(--brand-hover)}
+button:not(:disabled):active{transform:none;
+  box-shadow:inset 0 0 0 999px var(--brand-pressed)}
+.group-head:hover{box-shadow:inset 0 0 0 999px var(--brand-hover)}
+/* Rows with their own brand fill: single layer, no double tint */
+.space:hover,.tab:hover,.new-space:hover,.chip-btn:hover,
+.btn.ghost:hover,.tab .tbtn:hover{box-shadow:none}
+button:focus-visible,select:focus-visible,a:focus-visible,
+[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (hover:none){button:hover{box-shadow:none}}
+/* Motion token + reduced motion */
+button,.card,.space,.tab,.group-head,.setting,.rail-foot,.toggle{
+  transition:background-color var(--dur-state) var(--ease),
+    border-color var(--dur-state) var(--ease),
+    box-shadow var(--dur-state) var(--ease)}
+.toggle i{transition:left var(--dur-state) var(--ease)}
+.group-head .chev{transition:transform var(--dur-state) var(--ease)}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none !important;animation:none !important}
+}

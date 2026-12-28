@@ -703,3 +703,118 @@ button:disabled{cursor:default}
 .np-art:disabled{opacity:.55}
 .np-controls button:disabled{filter:grayscale(.6)}
 .cp-move:disabled{filter:grayscale(1)}
+
+/* ---- Token Area 5: new tab / Home (2026-12-28) ----
+   Mirrors profile/chrome/tokens.css (extension page cannot import
+   it): spacing 4/8/12/16/24/32, radius 6/8/12 (pill exception),
+   text 13/12, motion 100ms + reduced motion. Qasim: orange is
+   the brand colour — brand hover/pressed tints kept, and Home
+   keeps its warm glass over the wallpaper (Android identity);
+   glass is the surface, tokens govern geometry/type/state.
+   Clock/greeting/weather-temp/shield numbers are display sizes,
+   exempt from the 13/12 UI scale. */
+:root{
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-6:24px; --sp-8:32px;
+  --r-sm:6px; --r-md:8px; --r-lg:12px; --r-pill:999px;
+  --text:13px; --text-sm:12px; --lh:18px; --lh-sm:16px;
+  --brand-hover:rgba(255,107,43,.16); --brand-pressed:rgba(255,107,43,.26);
+  --dur-state:100ms; --ease:cubic-bezier(0,0,.2,1);
+  --shadow-sheet:0 18px 44px rgba(0,0,0,.5);
+  --icon:16px; --icon-lg:20px;
+}
+/* Type: one UI scale (was 11–15.5px half-steps) */
+.chip,.customize,#q,.card-title,.cp-name,.cp-hint,.sheet-sub,
+.sheet .sheet-error,.np-queue .q-empty,.home-empty,.jump-row .j-title,
+.weather-cond{font-size:var(--text);line-height:var(--lh)}
+.tile span.label,.card-sub,.section-head,.signature,#date,
+.weather-pill,.weather-hl,.shield-note,.shield-stat span,.np-times,
+.np-queue .q-head,.np-queue .q-host,.jump-row .j-host,.cp-subhead,
+.cp-status,.cp-wprow,.focus-today{font-size:var(--text-sm);line-height:var(--lh-sm)}
+/* .brand wordmark stays display size with clock/greeting */
+.cp-head,.sheet-title{font-size:var(--text);font-weight:700}
+.focus-label,.focus-percent,.focus-state,.shield-title,
+.np-title-row .card-title{font-size:var(--text)}
+.shield-active{font-size:var(--text-sm)}
+.cp-wp span{font-size:var(--text-sm)}
+.weather-labels span{font-size:var(--text-sm)}
+/* Radius: 6/8/12 only (pill + circles excepted; was 9–24px) */
+.card,.jump-row,.home-empty,.sheet,.tile-menu,.np-queue,.cp-row,
+.tile .tile-icon,.card-icon,.np-art,.cp-wp{border-radius:var(--r-lg)}
+.tile,.tile-menu button,.np-queue button.q-row,.sheet input[type=text],
+.sheet .city-list button,.sheet .goal-list button,.cp-seg,.cp-select,
+.cp-name-input,.widget-menu-btn,.np-queue-btn,.cp-move,.grip{border-radius:var(--r-md)}
+.tile .initial{border-radius:var(--r-md)}
+#engine-btn img,.engine-row img{border-radius:var(--r-sm)}
+.home-section.drop-before,.home-section.drop-after{border-radius:var(--r-lg)}
+/* Spacing on scale */
+main{padding:var(--sp-4) var(--sp-6) 76px}
+header{gap:var(--sp-2)}
+.chip{gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);min-height:var(--sp-8)}
+.customize{gap:var(--sp-2);height:var(--sp-8);padding:0 var(--sp-3)}
+.clock-widget{gap:var(--sp-4);margin-top:var(--sp-2)}
+.date-row{gap:var(--sp-2)}
+.weather-pill{gap:var(--sp-1);padding:var(--sp-1) var(--sp-3)}
+#search{gap:var(--sp-2);margin-top:var(--sp-4);padding:var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-2)}
+.tiles{gap:var(--sp-2) var(--sp-3)}
+.tile{gap:var(--sp-2)}
+.card{gap:var(--sp-3);margin-top:var(--sp-3);padding:var(--sp-3) var(--sp-4)}
+.card-text{gap:var(--sp-1)}
+.home-section{margin-top:var(--sp-3)}
+.section-head{margin:0 0 var(--sp-2) var(--sp-1)}
+.jump-list{gap:var(--sp-2)}
+.jump-row{gap:var(--sp-3);padding:var(--sp-3) var(--sp-4)}
+.sheet{padding:var(--sp-6)}
+.sheet .sheet-actions{gap:var(--sp-2);margin-top:var(--sp-4)}
+.sheet .btn{min-height:var(--sp-8);padding:0 var(--sp-4);font-size:var(--text)}
+.tile-menu{padding:var(--sp-1);box-shadow:var(--shadow-sheet)}
+.tile-menu button{min-height:var(--sp-8);padding:0 var(--sp-3);font-size:var(--text)}
+.customize-panel{padding:var(--sp-4);box-shadow:var(--shadow-sheet)}
+.cp-row{gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);margin-bottom:var(--sp-2)}
+.cp-subhead{margin:var(--sp-6) 0 var(--sp-2)}
+.cp-wallpapers{gap:var(--sp-2)}
+.cp-wp{padding:var(--sp-2)}
+.cp-done{min-height:var(--sp-8);padding:0 var(--sp-4);font-size:var(--text)}
+.cp-seg{padding:var(--sp-1) var(--sp-2);font-size:var(--text-sm)}
+.cp-select{height:var(--sp-8);font-size:var(--text)}
+.cp-name-input{padding:var(--sp-2);font-size:var(--text)}
+.shield-card{padding:var(--sp-4)}
+.shield-stats{margin-top:var(--sp-3)}
+.shield-note{margin-top:var(--sp-3);padding-top:var(--sp-2)}
+.focus-card,.nowplaying,.weather-on{padding:var(--sp-3) var(--sp-4)}
+.weather-off{padding:var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4)}
+footer{padding-top:var(--sp-4)}
+.signature{gap:0}
+@media (min-width:900px){#sections{gap:var(--sp-4);margin-top:var(--sp-4)}}
+/* State: orange brand hover/pressed everywhere (was white fills),
+   no scale/lift, focus ring accent */
+.chip:hover,.customize:hover,.tile:hover,.tile:hover .tile-icon,
+#search #engine-btn:hover,.tile-menu button:hover,
+.np-queue button.q-row:hover,.widget-menu-btn:hover,.tile-edit:hover,
+.foot-modes button:hover,.weather-pill:hover,.cp-move:hover:not(:disabled),
+.np-controls button:hover:not(:disabled){background:var(--brand-hover)}
+button.card:hover,.cp-row:hover{box-shadow:inset 0 0 0 999px var(--brand-hover)}
+button:active:not(:disabled),.tile:active{
+  box-shadow:inset 0 0 0 999px var(--brand-pressed);transform:none}
+.tile:hover,button.card:hover{transform:none}
+#search button[type=submit]:hover:not(:disabled),.cp-done:hover{filter:none}
+button:focus-visible,a:focus-visible,input:focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px}
+/* Primary/progress flat accent (was gradients); glass surfaces stay */
+#np-toggle,#np-toggle:disabled{background:var(--accent)}
+.np-progress span,.focus-progress span{background:var(--accent)}
+#search{box-shadow:var(--shadow-sheet)}
+.customize{box-shadow:var(--shadow-sheet)}
+/* Motion token + reduced motion (Home had none) */
+button,.tile,.cp-row,.cp-wp,.card,.chip,.customize{
+  transition:background-color var(--dur-state) var(--ease),
+    border-color var(--dur-state) var(--ease)}
+.cp-switch,.cp-switch::after{transition-duration:var(--dur-state)}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none !important;animation:none !important}
+}
+
+/* Clock centred (Qasim 2026-12-28): the clock+greeting group
+   sits in the middle of the column, above the centred search.
+   The explicit left layout choice still wins (higher
+   specificity rule earlier); narrow screens already centred. */
+.clock-widget{justify-content:center}

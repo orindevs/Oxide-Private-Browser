@@ -151,3 +151,150 @@ button:not(:disabled):active{transform:none}
 
 .bm-star{width:20px}
 .bm-star-empty{visibility:hidden}
+
+/* ---- Token Area 7: Library (2026-12-28) ----
+   Mirrors profile/chrome/tokens.css (extension page cannot import
+   it): spacing 4/8/12/16/24/32, radius 6/8/12 (pill exception),
+   text 13/12, neutral surfaces, motion 100ms + reduced motion.
+   Qasim: orange brand hover/pressed on chrome-like surfaces
+   (nav/rows/buttons/menus); no gradients/glows, no scale/lift,
+   no cards-in-cards. Brand/h1/empty-h2 are display, exempt.
+   No switch control on this page, so no 40x22 rule here. */
+:root{
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-6:24px; --sp-8:32px;
+  --r-sm:6px; --r-md:8px; --r-lg:12px; --r-pill:999px;
+  --text:13px; --text-sm:12px; --lh:18px; --lh-sm:16px;
+  --bg:#121214; --surface:#17171A; --raised:#1C1C1F; --menu-bg:#1C1C1F; --border:#2C2C32;
+  --text-c:#F4F4F6; --muted:#9E9EA8; --faint:#686873;
+  --hover:rgba(255,255,255,.06); --pressed:rgba(255,255,255,.10);
+  --brand-hover:rgba(255,107,43,.16); --brand-pressed:rgba(255,107,43,.26);
+  --brand-tab-hover:rgba(255,107,43,.10);
+  --accent:#FF6B2B; --on-accent:#1C1C1F; --danger:#FF4D2A;
+  --dur-state:100ms; --dur-menu:160ms; --ease:cubic-bezier(0,0,.2,1);
+  --shadow-menu:0 12px 36px rgba(0,0,0,.45);
+  --shadow-sheet:0 18px 44px rgba(0,0,0,.5);
+  --icon:16px; --icon-lg:20px;
+}
+/* Surfaces / type: one neutral scale (was 11-14.5px half-steps) */
+body{background:var(--bg);color:var(--text-c);font-size:var(--text);line-height:var(--lh)}
+header{background:var(--surface);border-bottom-color:var(--border);
+  gap:var(--sp-3);padding:var(--sp-4) var(--sp-8)}
+.sep{background:var(--border)}
+.search{background:var(--raised);border-color:var(--border);border-radius:var(--r-pill);
+  gap:var(--sp-2);min-height:var(--sp-8);padding:0 var(--sp-3)}
+.search:focus-within{border-color:var(--accent)}
+.search svg{width:var(--icon);height:var(--icon);color:var(--muted)}
+.search input{color:var(--text-c);font-size:var(--text);min-height:0}
+.search input::placeholder{color:var(--faint)}
+.shell{padding:var(--sp-6) var(--sp-8) var(--sp-4);gap:var(--sp-6)}
+nav{gap:var(--sp-1)}
+.nav{color:var(--muted);font-size:var(--text);line-height:var(--lh);
+  gap:var(--sp-3);min-height:var(--sp-8);padding:0 var(--sp-3);border-radius:var(--r-lg)}
+.nav svg{width:var(--icon-lg);height:var(--icon-lg)}
+.nav .count{background:var(--raised);border-color:var(--border);color:var(--muted);
+  font-size:var(--text-sm);line-height:var(--lh-sm);border-radius:var(--r-pill);padding:0 var(--sp-2)}
+.nav-foot{background:var(--surface);border-color:var(--border);border-radius:var(--r-lg);
+  color:var(--muted);font-size:var(--text-sm);line-height:var(--lh-sm);
+  margin-top:var(--sp-4);padding:var(--sp-3)}
+.card,.rows{background:var(--surface);border-color:var(--border);border-radius:var(--r-lg);box-shadow:none}
+/* No cards-in-cards: feed rows flatten into the feed card */
+.feed .rows{background:transparent;border:0;border-top:1px solid var(--border);border-radius:0}
+.toolbar-text span,.hint{color:var(--muted);font-size:var(--text)}
+.hint{margin:0 0 var(--sp-3)}
+.form{gap:var(--sp-3);padding:var(--sp-4);margin-bottom:var(--sp-3)}
+.form label{gap:var(--sp-1);color:var(--muted);font-size:var(--text-sm);line-height:var(--lh-sm)}
+select,input[type=text],input[type=url]{background:var(--raised);border-color:var(--border);
+  border-radius:var(--r-md);color:var(--text-c);font-size:var(--text);
+  min-height:var(--sp-8);padding:0 var(--sp-3)}
+select:focus,input:focus{border-color:var(--accent)}
+.split{gap:var(--sp-3)}
+.folders{padding:var(--sp-2)}
+.folder{color:var(--muted);font-size:var(--text);gap:var(--sp-2);
+  min-height:var(--sp-8);padding:0 var(--sp-2);border-radius:var(--r-md)}
+.folder svg{width:var(--icon);height:var(--icon);color:var(--muted)}
+.folder .count{color:var(--faint);font-size:var(--text-sm)}
+.row{gap:var(--sp-3);padding:var(--sp-3) var(--sp-4)}
+.row+.row{border-top-color:var(--raised)}
+.fav{background:var(--raised);border-color:var(--border);border-radius:var(--r-md)}
+.fav .letter{font-size:var(--text)}
+.title{font-size:var(--text);line-height:var(--lh)}
+.title a{color:var(--text-c)}
+.sub{color:var(--muted);font-size:var(--text-sm);line-height:var(--lh-sm);margin-top:0}
+.when{color:var(--faint);font-size:var(--text-sm)}
+.badge{border-color:var(--border);color:var(--muted);font-size:var(--text-sm);
+  line-height:var(--lh-sm);border-radius:var(--r-pill);padding:0 var(--sp-2)}
+.badge.unread{color:var(--accent);background:var(--brand-hover)}
+.group-head{color:var(--faint);font-size:var(--text-sm);margin:var(--sp-6) 0 var(--sp-2)}
+.group-head:first-child{margin-top:0}
+.segmented{background:var(--raised);border-color:var(--border);border-radius:var(--r-pill);padding:var(--sp-1)}
+.seg{color:var(--muted);font-size:var(--text);min-height:var(--sp-8);
+  padding:0 var(--sp-3);border-radius:var(--r-pill)}
+.seg.active{background:var(--surface);color:var(--text-c);box-shadow:inset 0 0 0 1px var(--border)}
+.empty{padding:var(--sp-8) var(--sp-6)}
+.empty-icon{width:64px;height:64px;margin:0 auto var(--sp-4);border-radius:var(--r-lg);
+  background:var(--brand-hover);color:var(--accent)}
+.empty p{color:var(--muted);font-size:var(--text);line-height:var(--lh)}
+.feed{margin-bottom:var(--sp-3)}
+.feed-head{gap:var(--sp-3);padding:var(--sp-3) var(--sp-4)}
+.feed-head .meta strong{font-size:var(--text)}
+.feed-error{color:#FF7A59;font-size:var(--text);padding:var(--sp-3) var(--sp-4);border-top-color:var(--border)}
+footer{color:var(--faint);font-size:var(--text-sm);padding:var(--sp-6) 0 var(--sp-2)}
+.tagbar{gap:var(--sp-2);margin:0 0 var(--sp-3)}
+.tagchip{background:var(--surface);border-color:var(--border);color:var(--muted);
+  font-size:var(--text-sm);min-height:var(--sp-8);padding:0 var(--sp-3);border-radius:var(--r-pill)}
+.rowtags{gap:var(--sp-1);margin-left:var(--sp-2)}
+.rowtag{color:var(--accent);background:var(--brand-hover);font-size:var(--text-sm);
+  line-height:var(--lh-sm);border-radius:var(--r-pill);padding:0 var(--sp-2)}
+.select-bar{background:var(--brand-tab-hover);border-radius:var(--r-lg);
+  font-size:var(--text);gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);margin-bottom:var(--sp-3)}
+.row.selected{background:var(--brand-tab-hover)}
+.hist-check{accent-color:var(--accent)}
+.bm-star{color:var(--accent)}
+.bm-star svg{width:var(--icon);height:var(--icon);fill:var(--accent);stroke:var(--accent)}
+/* Controls: 32px, flat primary, pill buttons kept (pill exception) */
+.primary,.ghost,.danger-ghost{font-size:var(--text);min-height:var(--sp-8);
+  padding:0 var(--sp-4);border-radius:var(--r-pill)}
+.primary{background:var(--accent);color:var(--on-accent)}
+.ghost{color:var(--text-c);border-color:var(--border)}
+.icon-btn{width:var(--sp-8);height:var(--sp-8);min-height:var(--sp-8);
+  border-radius:var(--r-md);color:var(--muted)}
+.icon-btn svg{width:var(--icon);height:var(--icon)}
+/* State: orange brand hover/pressed (replaces grey currentColor
+   inset overlay); containers get no hover tint, no scale/lift */
+button:not(:disabled):hover,button:not(:disabled):active{box-shadow:none}
+.card:hover,.rows:hover,.nav-foot:hover,.feed-head:hover{box-shadow:none}
+.nav:hover,.folder:hover,.row:hover,.icon-btn:hover,.tagchip:hover,.seg:hover,
+.row-menu-item:hover:not(:disabled){background:var(--brand-hover);color:var(--text-c)}
+.nav.active,.folder.active{background:var(--brand-hover);color:var(--accent)}
+.nav.active:hover{box-shadow:inset 0 0 0 1px rgba(255,107,43,.35)}
+.folder.active svg,.nav.active .count{color:var(--accent)}
+.tagchip.active{background:var(--brand-hover);color:var(--accent)}
+.tagchip:hover,.ghost:hover{border-color:var(--accent)}
+.seg.active:hover{background:var(--surface);box-shadow:inset 0 0 0 1px var(--border)}
+.primary:hover{background:var(--accent);box-shadow:inset 0 0 0 999px var(--pressed)}
+.danger-ghost:hover{background:rgba(255,77,42,.08)}
+.icon-btn.danger:hover{color:#FF7A59;background:rgba(255,77,42,.08)}
+.title a:hover{color:var(--accent)}
+button:active:not(:disabled),.card:hover,.row:hover{transform:none}
+button:not(:disabled):active{box-shadow:inset 0 0 0 999px var(--brand-pressed)}
+.primary:active:not(:disabled){box-shadow:inset 0 0 0 999px var(--pressed)}
+button:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px}
+/* Menu / toast: token shadow only, flat surfaces */
+.row-menu{background:var(--menu-bg);border-color:var(--border);
+  border-radius:var(--r-lg);box-shadow:var(--shadow-menu);padding:var(--sp-1)}
+.row-menu-item{color:var(--text-c);font-size:var(--text);min-height:var(--sp-8);
+  padding:0 var(--sp-3);border-radius:var(--r-md)}
+.row-menu-sep{background:var(--border);margin:var(--sp-1)}
+.undo-toast{background:var(--surface);color:var(--text-c);border-color:var(--border);
+  border-radius:var(--r-lg);box-shadow:var(--shadow-sheet);font-size:var(--text);
+  left:var(--sp-4);bottom:var(--sp-4);gap:var(--sp-4);padding:var(--sp-3) var(--sp-4)}
+.undo-toast button{color:var(--accent);font-size:var(--text);padding:0 var(--sp-1)}
+/* Motion token + reduced motion */
+button,.nav,.folder,.row,.tagchip,.seg,.icon-btn,.row-menu-item{
+  transition:background-color var(--dur-state) var(--ease),
+    color var(--dur-state) var(--ease),border-color var(--dur-state) var(--ease)}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none !important;animation:none !important}
+}
+@media (hover:none){button:hover{box-shadow:none}}

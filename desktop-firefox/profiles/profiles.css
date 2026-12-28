@@ -163,3 +163,197 @@ button,input,select,textarea{font-family:inherit}
 .preview-name{font-weight:650;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .preview-colour{margin-left:auto;font-size:12px;color:var(--muted);flex:none}
 @media (prefers-reduced-motion:reduce){.swatch::after{transition:none}}
+
+/* ---- Token Area 7: profiles / Spaces (2026-12-28) ----
+   Mirrors profile/chrome/tokens.css (extension page cannot import
+   it): spacing 4/8/12/16/24/32, radius 6/8/12 (pill exception),
+   text 13/12, motion 100ms + reduced motion. Local --text is the
+   text colour, so the type scale is --fs/--fs-sm here.
+   Qasim: orange brand hover, flat surfaces (sidebar/card/primary
+   gradients removed), no scale/lift, no cards in cards, switch
+   40x22, controls 32px, primary flat accent. Space colours kept
+   (--pick picker + two-tone dot, work blue) and Tor purple
+   (--onion #A855F7) identity untouched. Headings (brand/h1,
+   card h2, site host, pcard h2) exempt from the 13/12 scale. */
+:root{
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-6:24px; --sp-8:32px;
+  --r-sm:6px; --r-md:8px; --r-lg:12px; --r-pill:999px;
+  --fs:13px; --fs-sm:12px; --lh:18px; --lh-sm:16px;
+  --bg:#121214; --surface:#17171A; --raised:#1C1C1F; --menu-bg:#1C1C1F; --border:#2C2C32;
+  --text-c:#F4F4F6; --muted:#9E9EA8; --faint:#686873;
+  --hover:rgba(255,255,255,.06); --pressed:rgba(255,255,255,.10);
+  --brand-hover:rgba(255,107,43,.16); --brand-pressed:rgba(255,107,43,.26);
+  --brand-tab-hover:rgba(255,107,43,.10);
+  --accent:#FF6B2B; --on-accent:#1C1C1F;
+  --success:#22C55E; --danger:#FF4D2A;
+  --dur-state:100ms; --dur-menu:160ms; --ease:cubic-bezier(0,0,.2,1);
+  --shadow-menu:0 12px 36px rgba(0,0,0,.45);
+  --shadow-sheet:0 18px 44px rgba(0,0,0,.5);
+  --icon:16px; --icon-lg:20px;
+  --text:var(--text-c); --ember:var(--accent); --ember2:var(--accent);
+  --card:var(--surface); --elev:var(--raised);
+  --line:var(--border); --line2:var(--border);
+  --green:var(--success); --red:var(--danger);
+  --onion:#A855F7;
+}
+/* Flat neutral surfaces: gradients removed */
+body{background:var(--bg);color:var(--text-c);
+  font-size:var(--fs);line-height:var(--lh)}
+aside{padding:var(--sp-6) var(--sp-4);gap:var(--sp-2);
+  background:var(--surface);border-right:1px solid var(--border)}
+.brand{gap:var(--sp-3);padding:0 var(--sp-2) var(--sp-3)}
+.rail-label{margin:var(--sp-2) var(--sp-3) var(--sp-1);
+  font-size:var(--fs-sm);line-height:var(--lh-sm)}
+nav a{gap:var(--sp-3);padding:var(--sp-2) var(--sp-3);
+  border-radius:var(--r-md);font-size:var(--fs);line-height:var(--lh)}
+nav a:hover{background:var(--brand-hover);color:var(--text-c)}
+nav a.on{background:var(--brand-hover);border-color:transparent;
+  color:var(--text-c)}
+nav a.on svg{stroke:var(--accent)}
+.side-note{padding:0 var(--sp-2);
+  font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.sig{padding:0 var(--sp-2);font-size:var(--fs-sm);line-height:var(--lh-sm)}
+main{padding:var(--sp-6) var(--sp-8)}
+.sub{margin:var(--sp-1) 0 var(--sp-4);
+  font-size:var(--fs);line-height:var(--lh)}
+.sub b{color:var(--accent)}
+.card{background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:var(--sp-4);margin-bottom:var(--sp-3)}
+.card .card{background:transparent;border:0;box-shadow:none}
+.card h2{margin-bottom:var(--sp-1)}
+.card .desc{margin-bottom:var(--sp-3);
+  font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.grid2{gap:var(--sp-3)}
+.grid2>.card{margin-bottom:var(--sp-3)}
+.row{gap:var(--sp-3);padding:var(--sp-3) 0;border-top:1px solid var(--border)}
+.row .ic{border-radius:var(--r-md);background:var(--raised);
+  border:1px solid var(--border)}
+.row .ic svg{stroke:var(--accent)}
+.row .tx strong{font-size:var(--fs);line-height:var(--lh)}
+.row .tx span{margin-top:var(--sp-1);
+  font-size:var(--fs-sm);line-height:var(--lh-sm)}
+/* Switch 40x22 */
+.switch i{width:40px;height:22px;border-radius:var(--r-pill);
+  background:var(--border)}
+.switch i::after{top:2px;left:2px;width:18px;height:18px;
+  background:var(--text-c)}
+.switch input:checked+i{background:var(--accent)}
+.switch input:checked+i::after{transform:translateX(18px);
+  background:var(--on-accent)}
+.switch input:focus-visible+i{outline:2px solid var(--accent);
+  outline-offset:2px}
+/* Controls 32px, radius 8, primary flat accent */
+.btn{gap:var(--sp-2);min-height:var(--sp-8);padding:0 var(--sp-4);
+  border-radius:var(--r-md);border:1px solid var(--border);
+  background:var(--raised);font-size:var(--fs);line-height:var(--lh)}
+.btn:hover{background:var(--brand-hover);border-color:var(--accent)}
+.btn.ember{background:var(--accent);border-color:var(--accent);
+  color:var(--on-accent)}
+.btn.ember:hover{background:var(--accent);
+  box-shadow:inset 0 0 0 999px var(--brand-pressed)}
+.btn:active{transform:none;
+  box-shadow:inset 0 0 0 999px var(--brand-pressed)}
+.btn.sm{min-height:var(--sp-8);padding:0 var(--sp-3);
+  border-radius:var(--r-md);font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.chip{gap:var(--sp-1);padding:var(--sp-1) var(--sp-3);
+  border-radius:var(--r-pill);border:1px solid var(--border);
+  background:var(--raised);font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.chip.ember{color:var(--accent);border-color:var(--accent);
+  background:var(--brand-hover)}
+.site-head{gap:var(--sp-4)}
+.fav{border-radius:var(--r-lg);background:var(--raised);
+  border:1px solid var(--border)}
+.fav svg{stroke:var(--accent)}
+.site-head .ttl{margin-top:var(--sp-1);
+  font-size:var(--fs);line-height:var(--lh)}
+.actions{gap:var(--sp-2)}
+select,input[type=text],textarea{min-height:var(--sp-8);
+  padding:var(--sp-2) var(--sp-3);border-radius:var(--r-md);
+  background:var(--raised);border:1px solid var(--border);
+  font-size:var(--fs);line-height:var(--lh)}
+select:hover,input[type=text]:hover,textarea:hover{
+  border-color:var(--border);background:var(--brand-hover)}
+select:focus,input:focus,textarea:focus{
+  outline:2px solid var(--accent);outline-offset:2px}
+textarea{font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.seg{gap:var(--sp-1);padding:var(--sp-1);border-radius:var(--r-md);
+  background:var(--bg);border:1px solid var(--border)}
+.seg button{min-height:var(--sp-8);padding:0 var(--sp-3);
+  border-radius:var(--r-sm);font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.seg button:hover{background:var(--brand-hover)}
+.seg button.on{background:var(--accent);color:var(--on-accent)}
+.seg button.on.block{background:var(--raised);color:var(--text-c);
+  box-shadow:inset 0 0 0 1px var(--border)}
+.empty{padding:var(--sp-4);border-radius:var(--r-lg);
+  border:1px dashed var(--border);font-size:var(--fs);line-height:var(--lh)}
+.kv{gap:var(--sp-2) var(--sp-4);font-size:var(--fs);line-height:var(--lh)}
+.kv dd.mono{font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.note{margin:var(--sp-3) 0 0;font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.status{margin:var(--sp-1) 0;color:var(--accent);
+  font-size:var(--fs);line-height:var(--lh)}
+.boost-grid{gap:var(--sp-3);margin-bottom:var(--sp-4)}
+.boost{background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:var(--sp-4)}
+.boost.on{border-color:var(--accent);background:var(--surface)}
+.boost .top{margin-bottom:var(--sp-3)}
+.boost .ic{border-radius:var(--r-md);background:var(--raised);
+  border:1px solid var(--border)}
+.boost .ic svg{stroke:var(--accent)}
+.boost strong{margin-bottom:var(--sp-1);
+  font-size:var(--fs);line-height:var(--lh)}
+.boost p{font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.list-row{gap:var(--sp-3);padding:var(--sp-2) 0;
+  border-top:1px solid var(--border);
+  font-size:var(--fs);line-height:var(--lh)}
+.list-row .muted{font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.profile-cards{gap:var(--sp-4);margin-bottom:var(--sp-3)}
+.pcard{background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:var(--sp-4)}
+.pcard.personal{border-color:var(--accent);background:var(--surface)}
+.pcard.work{border-color:var(--blue);background:var(--surface)}
+.pcard .head{gap:var(--sp-3);margin-bottom:var(--sp-3)}
+.pcard .badge{border-radius:var(--r-md);background:var(--raised);
+  border:1px solid var(--border)}
+.pcard.personal .badge svg{stroke:var(--accent)}
+.pcard .meta{margin-top:var(--sp-1);
+  font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.pcard p{margin-bottom:var(--sp-4);font-size:var(--fs);line-height:var(--lh)}
+.form-row{gap:var(--sp-2)}
+input[type=range]{accent-color:var(--accent)}
+.split-preview{gap:var(--sp-3);margin:var(--sp-2) 0 var(--sp-4)}
+.pane{gap:var(--sp-1);padding:var(--sp-4);border-radius:var(--r-lg);
+  background:var(--bg);border:1px solid var(--border)}
+.pane.left{border-top:3px solid var(--accent)}
+.pane .side{font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.pane .t{font-size:var(--fs);line-height:var(--lh)}
+.pane .u{font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.pane .fill{padding:var(--sp-2);border-radius:var(--r-md);
+  border:1px dashed var(--border);
+  font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.field label{margin-bottom:var(--sp-2);
+  font-size:var(--fs-sm);line-height:var(--lh-sm)}
+/* Colour picker: --pick Space colour kept, geometry tokenised */
+.pick-label{margin-top:var(--sp-3);
+  font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.swatches{gap:var(--sp-2);margin:var(--sp-2) 0 var(--sp-1);
+  padding-top:var(--sp-1)}
+.swatch{width:var(--sp-8);height:var(--sp-8)}
+.swatch::after{bottom:calc(100% + var(--sp-2));padding:var(--sp-1) var(--sp-2);
+  border-radius:var(--r-sm);background:var(--raised);color:var(--text-c);
+  font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.create-preview{gap:var(--sp-2);margin-top:var(--sp-3);
+  padding:var(--sp-2) var(--sp-3);border-radius:var(--r-md)}
+.preview-name{font-size:var(--fs);line-height:var(--lh)}
+.preview-colour{font-size:var(--fs-sm);line-height:var(--lh-sm)}
+button:focus-visible,a:focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px}
+/* Motion token + reduced motion */
+.btn,.seg button,nav a,.switch i,.switch i::after{
+  transition:background-color var(--dur-state) var(--ease),
+    border-color var(--dur-state) var(--ease),
+    box-shadow var(--dur-state) var(--ease),
+    transform var(--dur-state) var(--ease)}
+.swatch::after{transition:opacity var(--dur-state) var(--ease)}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none !important;animation:none !important}
+}

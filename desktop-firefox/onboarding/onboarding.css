@@ -79,3 +79,91 @@ button,input,select,textarea{font-family:inherit}
   .btn,.accents button,select,.toggle i,.toggle i::after{transition:none}
   .btn:active,.accents button:active{transform:none}
 }
+
+/* ---- Token Area 7C: onboarding fallback (2026-12-28) ----
+   Mirrors profile/chrome/tokens.css: spacing 4/8/12/16/24/32,
+   radius 6/8/12 (pill/circle exception), UI text 13/12, controls
+   32px, motion 100/160ms + reduced motion. Qasim: orange brand
+   hover, flat primary, no gradients/glows, no scale/lift hover
+   (was .25s entrance + scale press + .2s transitions). Brand
+   wordmark and h1 are display sizes, exempt from 13/12. */
+:root{
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-6:24px; --sp-8:32px;
+  --r-sm:6px; --r-md:8px; --r-lg:12px; --r-pill:999px;
+  --fs:13px; --fs-sm:12px; --lh:18px; --lh-sm:16px;
+  --accent:#FF6B2B; --accent-text:#FF6B2B;
+  --bg:#121214; --surface:#17171A; --surface2:#1C1C1F;
+  --line:#2C2C32; --line2:#2C2C32;
+  --brand-hover:rgba(255,107,43,.16); --brand-pressed:rgba(255,107,43,.26);
+  --dur-state:100ms; --dur-menu:160ms; --ease:cubic-bezier(0,0,.2,1);
+  --shadow-sheet:0 18px 44px rgba(0,0,0,.5);
+  --icon:16px; --icon-lg:20px;
+}
+body{font-size:var(--fs);line-height:var(--lh)}
+.wrap{padding:var(--sp-4);background:var(--bg)}
+.panel{background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--r-lg);box-shadow:var(--shadow-sheet)}
+.intro{padding:var(--sp-4);background:var(--bg)}
+.brand{gap:var(--sp-2)}
+h1{margin:var(--sp-4) 0 var(--sp-2)}
+.lede{font-size:var(--fs);line-height:var(--lh);margin:0 0 var(--sp-4)}
+.points{gap:var(--sp-2)}
+.points li{gap:var(--sp-3);line-height:var(--lh)}
+.points b{font-size:var(--fs);line-height:var(--lh)}
+.points span{font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.points .ic{width:var(--sp-8);height:var(--sp-8);flex:0 0 var(--sp-8);
+  border-radius:var(--r-md);background:var(--surface2);border:1px solid var(--line)}
+.points svg{width:var(--icon);height:var(--icon);stroke:var(--accent)}
+.points li.tor svg{stroke:var(--onion)}
+.sig{padding-top:var(--sp-4);font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.choices{padding:var(--sp-4)}
+.choices h2{font-size:var(--fs);line-height:var(--lh);margin:0 0 var(--sp-1)}
+.choices .desc{font-size:var(--fs-sm);line-height:var(--lh-sm);
+  margin:0 0 var(--sp-3)}
+.row{gap:var(--sp-3);padding:var(--sp-2) 0}
+.row b{font-size:var(--fs);line-height:var(--lh)}
+.row span{font-size:var(--fs-sm);line-height:var(--lh-sm);margin-top:var(--sp-1)}
+.row .ic{width:var(--sp-8);height:var(--sp-8);flex:0 0 var(--sp-8);
+  border-radius:var(--r-md);background:var(--surface2);border:1px solid var(--line)}
+.row svg{width:var(--icon);height:var(--icon);stroke:var(--accent)}
+select{font-size:var(--fs);line-height:var(--lh);height:var(--sp-8);
+  min-height:var(--sp-8);background:var(--surface2);
+  border:1px solid var(--line);border-radius:var(--r-md);padding:0 var(--sp-2)}
+select:hover{background:var(--brand-hover);border-color:var(--accent)}
+.toggle i{border-radius:var(--r-pill)}
+.toggle input:checked+i{background:var(--accent)}
+.toggle input:focus-visible+i{outline:2px solid var(--accent);outline-offset:2px}
+.accents{gap:var(--sp-2)}
+.accents button{width:var(--sp-8);height:var(--sp-8);min-height:var(--sp-8)}
+.accents button:hover{border-color:var(--muted);transform:none}
+.actions{gap:var(--sp-2);margin-top:var(--sp-4)}
+.btn{font-size:var(--fs);line-height:var(--lh);min-height:var(--sp-8);
+  border:1px solid var(--line);border-radius:var(--r-md);
+  padding:0 var(--sp-4);background:var(--surface2)}
+.btn:hover{background:var(--brand-hover)}
+.btn.primary{background:var(--accent);border-color:transparent;
+  color:#1C1C1F;padding:0 var(--sp-4)}
+.btn.primary:hover{background:var(--accent);
+  box-shadow:inset 0 0 0 999px var(--brand-pressed)}
+.btn.ghost{background:transparent;border-color:transparent}
+.btn.ghost:hover{background:var(--brand-hover);color:var(--text)}
+.saved{font-size:var(--fs-sm);line-height:var(--lh-sm);
+  margin:var(--sp-2) 0 0;min-height:var(--lh-sm)}
+/* Motion tokens: entrance capped 160ms, fade only (no scale),
+   state 100ms, press = pressed tint, never scale/lift */
+@keyframes ox-ob-page-in{from{opacity:0}to{opacity:1}}
+.panel{animation:ox-ob-page-in var(--dur-menu) var(--ease) both}
+.btn,.accents button,select{transition:background-color var(--dur-state) var(--ease),
+  color var(--dur-state) var(--ease),border-color var(--dur-state) var(--ease),
+  box-shadow var(--dur-state) var(--ease)}
+.btn:active,.accents button:active{transform:none;
+  box-shadow:inset 0 0 0 999px var(--brand-pressed)}
+.btn:focus-visible,select:focus-visible,.accents button:focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px}
+.toggle i{transition:background-color var(--dur-state) var(--ease)}
+.toggle i::after{transition:transform var(--dur-state) var(--ease)}
+@media (hover:none){.btn:hover,.accents button:hover{box-shadow:none}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+  .btn:active,.accents button:active{transform:none}
+}

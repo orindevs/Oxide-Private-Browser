@@ -13,8 +13,8 @@ const check = (n, ok) => { ok ? pass++ : fail++;
   console.log(ok ? "PASS" : "FAIL", n); };
 const has = (src, ...x) => x.every((y) => src.includes(y));
 
-check("chrome type: tabs 12.5, urlbar 14, menus 13",
-  has(native, ".tab-label{font-size:12.5px !important}",
+check("chrome type: tabs 12 token, urlbar 14, menus 13",
+  has(native, ".tab-label{font-size:var(--text-sm) !important;",
     "#urlbar-input{font-size:14px !important}",
     ".subviewbutton,menuitem,menu{font-size:13px !important}"));
 check("toolbar buttons 32px hit target",

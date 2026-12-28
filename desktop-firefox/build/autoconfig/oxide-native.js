@@ -3141,7 +3141,7 @@
     right:auto!important;left:14px!important}
   #browser:has(>#sidebar-box[sidebarcommand="spaces_oxide_orin-sidebar-action"]:not([hidden]))>#sidebar-splitter{display:none!important}
   #sidebar-splitter{background:transparent!important;border:0!important;width:0!important;min-width:0!important}
-  #sidebar-splitter:hover{background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 5500%,transparent)!important}
+  #sidebar-splitter:hover{background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 55%,transparent)!important}
   :root.ox-light #sidebar-box{background:#FFFFFF!important;color:#17171A!important;border-color:#DDDDE3!important;
     box-shadow:0 12px 36px rgba(23,23,26,.18)!important}
   :root.ox-obsidian #sidebar-box{background:#050505!important;border-color:#1E1E22!important}
@@ -3215,7 +3215,7 @@
   #oxide-native-root .ox-clearpresets button{background:#242428;border:1px solid #34343B;
     color:#C9C9D1;border-radius:999px;padding:7px 13px;font-size:13.5px;cursor:pointer;font:inherit}
   #oxide-native-root .ox-clearpresets button:hover{border-color:var(--ox-accent,#FF6B2B);color:#F4F4F6}
-  #oxide-native-root .ox-clearpresets button.on{background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 1800%,transparent);
+  #oxide-native-root .ox-clearpresets button.on{background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 18%,transparent);
     border-color:var(--ox-accent,#FF6B2B);color:var(--ox-accent-text,#FF8A4D);font-weight:600}
   #oxide-native-root .ox-calhead{display:flex;align-items:center;justify-content:space-between;margin:2px 0 8px}
   #oxide-native-root .ox-calhead b{font-size:15px}
@@ -3319,7 +3319,7 @@
     backdrop-filter:blur(14px);border-radius:999px;
     padding:6px 6px 6px 20px;margin:32px auto 0;text-align:left;
     color:#9A9AA6;max-width:520px}
-  .ox-land-search:focus-within{border-color:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 7500%,transparent)}
+  .ox-land-search:focus-within{border-color:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 75%,transparent)}
   #oxide-native-root .ox-land-search input[type=text]{flex:1;
     background:transparent;border:0;outline:0;box-shadow:none;
     color:#F4F4F6;font:inherit;font-size:15px;min-width:0;height:40px;
@@ -3855,7 +3855,7 @@
   #oxide-native-root .picklist{max-height:240px;overflow-y:auto;border:1px solid #2C2C32;border-radius:10px;margin:0 0 12px}
   #oxide-native-root .pickitem{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid #26262B;color:#F4F4F6;padding:10px 14px;cursor:pointer;font-size:14px}
   #oxide-native-root .pickitem:last-child{border-bottom:0}
-  #oxide-native-root .pickitem:hover,#oxide-native-root .pickitem.active{color:var(--ox-accent-text,var(--ox-accent-text,#FF8A4D));background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 800%,transparent)}
+  #oxide-native-root .pickitem:hover,#oxide-native-root .pickitem.active{color:var(--ox-accent-text,var(--ox-accent-text,#FF8A4D));background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 8%,transparent)}
   #oxide-native-root .englogo{display:inline-flex;flex:none;align-items:center;justify-content:center;line-height:0}
   #oxide-native-root .englogo{position:relative}.englogo img{display:block;border-radius:7px;object-fit:cover}.englogo .engbadge{position:absolute;right:-3px;bottom:-3px}
   #oxide-native-root .engletter{display:inline-flex;flex:none;width:28px;height:28px;border-radius:8px;align-items:center;justify-content:center;font-weight:700;background:rgba(127,127,140,.18)}
@@ -4089,7 +4089,7 @@
   #oxide-menu-sheet.burn-sheet .mbtn{width:100%;margin:0;border-radius:11px;padding:11px}
   #oxide-menu-sheet.burn-sheet .mbtn.danger{background:linear-gradient(180deg,var(--ox-accent-text,#FF8A4D),#F95D22);
     border-color:rgba(255,150,100,.55);color:#FFFFFF;
-    box-shadow:0 6px 18px color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 2800%,transparent)}
+    box-shadow:0 6px 18px color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 28%,transparent)}
   #oxide-menu-sheet.burn-sheet .mbtn.danger:hover{background:linear-gradient(180deg,#FF8547,#FF6529)}
   #oxide-menu-sheet.burn-sheet .burn-row{display:flex;gap:8px;margin-top:8px}
   #oxide-menu-sheet.burn-sheet .burn-row .mbtn{flex:1;width:auto;padding:9px 6px;
@@ -5325,8 +5325,8 @@
   :root[remotecontrol] #urlbar-background,
   :root[remotecontrol] .urlbar-background{
     background-image:none !important;
-    border-color:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 5500%,transparent) !important;
-    box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 2800%,transparent) !important}
+    border-color:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 55%,transparent) !important;
+    box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 28%,transparent) !important}
   #oxide-native-root,#oxide-native-root .panel,
   #oxide-native-root .main{background:var(--ox-bg)}
   #oxide-native-root .nav,#oxide-native-root .card,
@@ -5819,12 +5819,11 @@
   :root.ox-light #oxide-dropdown{background:#FFFFFF;color:#17171A;border-color:#D8D8E0;
     box-shadow:0 16px 44px rgba(23,23,26,.20)}
   /* 20: Brave-style search-engine selector inside the URL bar. */
-  #oxide-engine-chip{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;
-    height:28px;margin:0 2px 0 4px;padding:0 9px 0 7px;border-radius:999px;
-    border:1px solid #34343B;background:rgba(255,255,255,.045);color:#E8E8EC;
-    font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;max-width:190px}
+  #oxide-engine-chip{display:inline-flex;align-items:center;justify-content:center;
+    flex:0 0 auto;width:28px;height:28px;margin:0 2px 0 2px;padding:0;
+    border-radius:999px;border:1px solid #34343B;
+    background:rgba(255,255,255,.045);color:#E8E8EC;cursor:pointer}
   #oxide-engine-chip:hover{background:rgba(255,107,43,.14);border-color:#4A4A55}
-  #oxide-engine-chip .ox-eng-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #oxide-engine-chip img,#oxide-engine-chip svg{flex:0 0 auto;display:block}
   :root.ox-light #oxide-engine-chip{color:#3C3C44;border-color:#D8D8E0;
     background:rgba(23,23,26,.04)}
@@ -6100,7 +6099,934 @@
     .panel.settings-search-top .nav button{padding:10px}
   :root.ox-density-spacious #oxide-native-root
     .panel.settings-search-top .drillrow{padding:20px 16px}
+  /* ---- Token migration Area 0+1 (2026-12-28, Qasim approved) ----
+     Tokens mirror profile/chrome/tokens.css (single source; native
+     copy reaches existing profiles). Area 1 = tab strip only:
+     spacing/radius/text on scale, brand orange hover/selected tints (Qasim
+     2026-12-28 revert; accent also focus/primary/switch/load),
+     motion <=200ms + reduced motion. Tab-shape user choice
+     (rounded/square/pill) and Tor window colours stay. */
+  :root{--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-6:24px;--sp-8:32px;
+    --r-sm:6px;--r-md:8px;--r-lg:12px;--r-pill:999px;
+    --text:13px;--text-sm:12px;--lh:18px;--lh-sm:16px;
+    --bg:#121214;--surface:#17171A;--raised:#1C1C1F;--border:#2C2C32;
+    --text-c:#F4F4F6;--muted:#9E9EA8;--faint:#686873;
+    --hover:rgba(255,255,255,.06);--pressed:rgba(255,255,255,.10);
+    --brand-hover:rgba(255,107,43,.16);--brand-pressed:rgba(255,107,43,.26);
+    --brand-tab-hover:rgba(255,107,43,.10);
+    --accent:#FF6B2B;--on-accent:#1C1C1F;--focus:2px solid var(--accent);
+    --success:#22C55E;--danger:#FF4D2A;
+    --dur-state:100ms;--dur-menu:160ms;--ease:cubic-bezier(0,0,.2,1);
+    --shadow-menu:0 12px 36px rgba(0,0,0,.45);
+    --shadow-sheet:0 18px 44px rgba(0,0,0,.5);--icon:16px;--icon-lg:20px}
+  :root.ox-light{--bg:#F4F4F6;--surface:#FFFFFF;--raised:#F0F0F3;--border:#D8D8E0;
+    --text-c:#17171A;--muted:#5C5C68;--faint:#767682;
+    --hover:rgba(23,23,26,.06);--pressed:rgba(23,23,26,.10);
+    --brand-hover:rgba(255,107,43,.14);--brand-pressed:rgba(255,107,43,.22);
+    --brand-tab-hover:rgba(255,107,43,.10)}
+  :root.ox-obsidian{--bg:#000000;--surface:#050505;--raised:#0A0A0B;--border:#1E1E22}
+  @media (prefers-reduced-motion:reduce){:root{--dur-state:0ms;--dur-menu:0ms}}
+  /* Tab strip */
+  #TabsToolbar{background:var(--bg) !important;color:var(--muted) !important}
+  .tabbrowser-tab{color:var(--muted) !important;font-size:var(--text) !important;
+    padding:0 var(--sp-1) !important}
+  .tabbrowser-tab[selected]{color:var(--text-c) !important}
+  .tab-label{font-size:var(--text-sm) !important;line-height:var(--lh-sm) !important}
+  .tabbrowser-tab .tab-background{border-radius:var(--r-lg) var(--r-lg) 0 0 !important;
+    margin-block:var(--sp-1) 0 !important;box-shadow:none !important;
+    transition:background-color var(--dur-state) var(--ease) !important}
+  :root:not([oxide-tor-window="true"]) .tabbrowser-tab[selected] .tab-background{
+    background:var(--surface) !important;
+    box-shadow:inset 0 2px 0 var(--accent) !important}
+  .tabbrowser-tab:not([selected]):hover .tab-background{
+    background:var(--brand-tab-hover) !important}
+  .tabbrowser-tab:not([selected]):active .tab-background{
+    background:var(--brand-pressed) !important}
+  .tabbrowser-tab:focus-visible .tab-background{
+    outline:var(--focus) !important;outline-offset:-2px !important}
+  .tab-close-button{border-radius:var(--r-sm) !important;
+    width:var(--sp-6) !important;height:var(--sp-6) !important;
+    padding:var(--sp-1) !important}
+  .tab-close-button:hover{background:var(--brand-tab-hover) !important}
+  .tab-close-button:active{background:var(--brand-pressed) !important}
+  #tabs-newtab-button,#new-tab-button{border-radius:var(--r-md) !important}
+  #tabs-newtab-button:hover,#new-tab-button:hover{background:var(--brand-tab-hover) !important}
+  #tabs-newtab-button:active,#new-tab-button:active{background:var(--brand-pressed) !important}
+  .tab-group-label{border-radius:var(--r-pill) !important;
+    padding:var(--sp-1) var(--sp-3) !important;
+    font-size:var(--text-sm) !important;line-height:var(--lh-sm) !important}
+  .tabbrowser-tab:not([pinned]){transition:min-width 200ms var(--ease),max-width 200ms var(--ease)}
+  @media (prefers-reduced-motion:reduce){
+    .tabbrowser-tab:not([pinned]),.tabbrowser-tab .tab-background{
+      transition:none !important}}
+
+  /* Token migration Area 2: toolbar (2026-12-28, Qasim approved
+     continue). Brand orange hover/pressed/open tints (Qasim
+     revert), spacing/radius on scale, motion token, no scale.
+     Address-bar interior is Area 3, untouched. Icon size stays
+     user choice (small/medium/large classes); extension action
+     icons use --icon. Bookmarked-star ember fill kept as state
+     indicator, like enabled switch. */
+  :root{--toolbarbutton-hover-background:var(--brand-hover) !important;
+    --toolbarbutton-active-background:var(--brand-pressed) !important;
+    --toolbarbutton-background-color-hover:var(--brand-hover) !important;
+    --toolbarbutton-background-color-active:var(--brand-pressed) !important;
+    --toolbarbutton-inner-padding:var(--sp-2) !important}
+  :root:not([oxide-tor-window="true"]) #nav-bar{
+    background:var(--surface) !important;color:var(--text-c) !important;
+    padding-block:var(--sp-1) !important;box-shadow:none !important}
+  #nav-bar .toolbarbutton-1{color:var(--text-c) !important;
+    min-width:var(--sp-8) !important;margin:0 !important;
+    --toolbarbutton-icon-fill:var(--text-c) !important;
+    fill:var(--text-c) !important;font-size:var(--text) !important}
+  #nav-bar .toolbarbutton-1>.toolbarbutton-icon,
+  #nav-bar .toolbarbutton-1>.toolbarbutton-badge-stack{
+    border-radius:var(--r-md) !important;box-shadow:none !important;
+    transition:background-color var(--dur-state) var(--ease),
+      color var(--dur-state) var(--ease) !important}
+  #nav-bar .toolbarbutton-1:hover>.toolbarbutton-icon,
+  #nav-bar .toolbarbutton-1:hover>.toolbarbutton-badge-stack{
+    background:var(--brand-hover) !important;border-radius:var(--r-md) !important}
+  #nav-bar .toolbarbutton-1:active>.toolbarbutton-icon,
+  #nav-bar .toolbarbutton-1:active>.toolbarbutton-badge-stack,
+  #nav-bar .toolbarbutton-1[open="true"]>.toolbarbutton-icon,
+  #nav-bar .toolbarbutton-1[open="true"]>.toolbarbutton-badge-stack,
+  #nav-bar .toolbarbutton-1[aria-expanded="true"]>.toolbarbutton-icon,
+  #nav-bar .toolbarbutton-1[aria-expanded="true"]>.toolbarbutton-badge-stack{
+    background:var(--brand-pressed) !important;border-radius:var(--r-md) !important;
+    box-shadow:none !important;transform:none !important}
+  #nav-bar .toolbarbutton-1:focus-visible>.toolbarbutton-icon,
+  #nav-bar .toolbarbutton-1:focus-visible>.toolbarbutton-badge-stack{
+    outline:var(--focus) !important;outline-offset:-2px !important}
+  #nav-bar .toolbarbutton-1[disabled]{opacity:.38 !important}
+  [id$="-browser-action"] .toolbarbutton-icon{
+    width:var(--icon) !important;height:var(--icon) !important}
+  #oxide-media-btn.playing{color:var(--accent) !important}
+  #PersonalToolbar{background:var(--surface) !important;
+    color:var(--text-c) !important;padding-block:var(--sp-1) !important}
+  #PersonalToolbar .bookmark-item{border-radius:var(--r-md) !important;
+    padding:var(--sp-1) var(--sp-2) !important;
+    font-size:var(--text-sm) !important;line-height:var(--lh-sm) !important;
+    transition:background-color var(--dur-state) var(--ease) !important}
+  #PersonalToolbar .bookmark-item:hover{background:var(--brand-hover) !important}
+  #PersonalToolbar .bookmark-item:active{background:var(--brand-pressed) !important}
+  @media (prefers-reduced-motion:reduce){
+    #nav-bar .toolbarbutton-1>.toolbarbutton-icon,
+    #nav-bar .toolbarbutton-1>.toolbarbutton-badge-stack,
+    #PersonalToolbar .bookmark-item{transition:none !important}}
+  :root.ox-light{--toolbarbutton-hover-background:var(--brand-hover) !important;
+    --toolbarbutton-active-background:var(--brand-pressed) !important;
+    --toolbarbutton-background-color-hover:var(--brand-hover) !important;
+    --toolbarbutton-background-color-active:var(--brand-pressed) !important}
+  #nav-bar .toolbarbutton-1>.toolbarbutton-icon,
+  #nav-bar .toolbarbutton-1>.toolbarbutton-badge-stack>.toolbarbutton-icon{
+    fill:var(--text-c) !important}
+  :root.ox-light #nav-bar .toolbarbutton-1>.toolbarbutton-icon,
+  :root.ox-light #nav-bar .toolbarbutton-1>.toolbarbutton-badge-stack>.toolbarbutton-icon{
+    fill:var(--text-c) !important}
+  :root.ox-obsidian #nav-bar{background:var(--surface) !important}
+
+  /* Token migration Area 3: address bar (2026-12-28, Qasim
+     approved continue). Brand orange hover/pressed/selected
+     tints kept (Qasim revert); neutral raised surface, border
+     token, text 13/12, spacing/radius on scale, pill exception
+     for bar + engine chip, focus accent, no glow/scale,
+     motion token + reduced motion. Tor window colours and
+     density/icon-size user choices stay. Menus are Area 4. */
+  :root:not(.ox-density-spacious) #urlbar{min-height:var(--sp-8) !important;
+    font-size:var(--text) !important}
+  #urlbar-container{padding-block:var(--sp-1) !important}
+  :root.ox-light{--shadow-menu:0 12px 36px rgba(23,23,26,.18);
+    --shadow-sheet:0 18px 44px rgba(23,23,26,.18)}
+  #urlbar,#searchbar{color:var(--text-c) !important}
+  :root{--toolbar-field-background-color:var(--raised) !important;
+    --toolbar-field-color:var(--text-c) !important;
+    --toolbar-field-border-color:var(--border) !important;
+    --toolbar-field-focus-border-color:var(--accent) !important;
+    --toolbar-field-focus-background-color:var(--raised) !important;
+    --urlbarView-highlight-background:var(--brand-hover) !important;
+    --urlbarView-highlight-color:var(--text-c) !important}
+  :root:not([oxide-tor-window="true"]) #urlbar-background,
+  :root:not([oxide-tor-window="true"]) .urlbar-background,
+  :root:not([oxide-tor-window="true"]) #searchbar{
+    background:var(--raised) !important;background-image:none !important;
+    border:1px solid var(--border) !important;
+    border-radius:var(--r-pill) !important;box-shadow:none !important;
+    transition:border-color var(--dur-state) var(--ease),
+      background-color var(--dur-state) var(--ease) !important}
+  #urlbar:hover #urlbar-background{border-color:var(--faint) !important}
+  :root:not([oxide-tor-window="true"]):has(#urlbar[focused]) #urlbar-background,
+  :root:not([oxide-tor-window="true"]) #urlbar[focused] #urlbar-background{
+    background:var(--raised) !important;
+    border-color:var(--accent) !important;box-shadow:none !important}
+  #urlbar-input{font-size:var(--text) !important;
+    line-height:var(--lh) !important;color:var(--text-c) !important;
+    padding-inline-start:var(--sp-2) !important}
+  #urlbar-input::placeholder,:root.ox-light #urlbar-input::placeholder{
+    color:var(--faint) !important}
+  #urlbar-input::selection{background:var(--brand-pressed) !important}
+  #oxide-lock,#oxide-shield-btn,.oxide-urlbar-btn{
+    width:var(--sp-6) !important;height:var(--sp-6) !important;
+    margin:0 !important;border-radius:var(--r-md) !important;
+    color:var(--muted) !important;background:transparent !important;
+    transition:background-color var(--dur-state) var(--ease),
+      color var(--dur-state) var(--ease) !important}
+  #oxide-shield-btn{color:var(--accent) !important}
+  #oxide-lock:hover,#oxide-shield-btn:hover,.oxide-urlbar-btn:hover,
+  :root.ox-light #oxide-lock:hover{
+    background:var(--brand-hover) !important;color:var(--text-c) !important}
+  #oxide-lock:active,#oxide-shield-btn:active,.oxide-urlbar-btn:active{
+    background:var(--brand-pressed) !important;transform:none !important}
+  #oxide-lock.insecure{color:var(--danger) !important}
+  #oxide-lock:focus-visible,#oxide-shield-btn:focus-visible,
+  .oxide-urlbar-btn:focus-visible{outline:var(--focus) !important;
+    outline-offset:-2px !important;background:var(--brand-hover) !important}
+  /* Engine chip icon-only in the URL bar (Qasim 2026-12-28):
+     28x28 corner pill, 18px engine logo, soft filled background.
+     Full icon + name live in the popup rows. */
+  #oxide-engine-chip{appearance:none !important;
+    -moz-appearance:none !important;box-shadow:none !important;
+    justify-content:center !important;width:28px !important;
+    height:28px !important;gap:0 !important;
+    margin:0 2px 0 2px !important;padding:0 !important;
+    border-radius:999px !important;
+    border:1px solid #34343B !important;
+    background:rgba(255,255,255,.045) !important;color:#E8E8EC !important;
+    line-height:normal !important;
+    transition:background-color var(--dur-state) var(--ease),
+      border-color var(--dur-state) var(--ease) !important}
+  #oxide-engine-chip img,#oxide-engine-chip svg{
+    width:18px !important;height:18px !important;flex:0 0 auto !important}
+  :root.ox-light #oxide-engine-chip{color:#3C3C44 !important;
+    border-color:#D8D8E0 !important;background:rgba(23,23,26,.04) !important}
+  #oxide-engine-chip:hover{background:var(--brand-hover) !important;
+    border-color:var(--faint) !important}
+  #oxide-engine-chip:active{background:var(--brand-pressed) !important;
+    filter:none !important;transform:none !important}
+  #oxide-engine-chip:focus-visible{outline:var(--focus) !important;
+    outline-offset:-2px !important}
+  .urlbarView{background:var(--raised) !important;color:var(--text-c) !important;
+    border:1px solid var(--border) !important;
+    border-radius:var(--r-lg) !important;padding:var(--sp-1) !important;
+    box-shadow:var(--shadow-menu) !important}
+  /* Suggestions are a separate card below the bar, Chrome-style:
+     stock Firefox stretches #urlbar-background down around the
+     view (megabar), which made the whole pill outline grow.
+     Pin the background to the input row; view drops below it. */
+  #urlbar[breakout-extend] #urlbar-background,
+  #urlbar[breakout-extend] .urlbar-background{
+    inset:0 0 auto 0 !important;
+    height:calc(var(--urlbar-height,var(--sp-8)) + var(--sp-2)) !important}
+  #urlbar[open]>.urlbarView{margin:var(--sp-1) 0 0 !important;
+    width:100% !important;box-sizing:border-box !important}
+  :root.ox-light .urlbarView,:root.ox-obsidian .urlbarView{
+    background:var(--raised) !important;border-color:var(--border) !important;
+    box-shadow:var(--shadow-menu) !important}
+  .urlbarView-row{font-size:var(--text) !important;
+    line-height:var(--lh) !important;min-height:var(--sp-8) !important;
+    border-radius:var(--r-md) !important;color:var(--text-c) !important;
+    transition:background-color var(--dur-state) var(--ease) !important}
+  .urlbarView-row[selected],.urlbarView-row:hover,
+  :root.ox-light .urlbarView-row[selected],
+  :root.ox-light .urlbarView-row:hover{
+    background:var(--brand-hover) !important;color:var(--text-c) !important}
+  .urlbarView-row-inner{gap:var(--sp-2) !important;
+    padding:var(--sp-1) var(--sp-3) !important}
+  .urlbarView-no-wrap{display:flex !important;flex:1 1 auto !important;
+    min-width:0 !important;align-items:center !important;
+    gap:var(--sp-2) !important}
+  .urlbarView-url,:root.ox-light .urlbarView-url{
+    color:var(--muted) !important;font-size:var(--text-sm) !important}
+  .urlbarView-favicon{width:var(--icon) !important;
+    height:var(--icon) !important;flex:0 0 var(--icon) !important}
+  @media (prefers-reduced-motion:reduce){
+    #urlbar-background,.urlbar-background,#oxide-lock,#oxide-shield-btn,
+    .oxide-urlbar-btn,#oxide-engine-chip,.urlbarView-row{
+      transition:none !important}}
+  /* Token migration Area 4: menus (2026-12-28, Qasim approved
+     continue). Brand orange hover/pressed/selected tints kept
+     (Qasim revert); one row geometry (32px, 13px, radius 8,
+     padding 4/12) for main/context/dropdown/stock/sheet rows,
+     neutral menu surface, radius 12, shadow tokens, section
+     cards flattened (no cards in cards), motion token +
+     reduced motion. Density + corner user choices stay.
+     New tab page is Area 5. */
+  :root{--menu-bg:#1C1C1F}
+  :root.ox-light{--menu-bg:#FFFFFF}
+  :root.ox-obsidian{--menu-bg:#0A0A0B}
+  #oxide-main-menu,#oxide-context-menu,#oxide-dropdown,#oxide-recents{
+    background:var(--menu-bg) !important;color:var(--text-c) !important;
+    border:1px solid var(--border) !important;
+    border-radius:var(--r-lg) !important;box-shadow:var(--shadow-menu) !important}
+  #oxide-main-menu{padding:var(--sp-2) !important}
+  #oxide-context-menu,#oxide-dropdown,#oxide-recents{padding:var(--sp-1) !important}
+  #oxide-main-menu .mm-seclabel{color:var(--muted) !important;
+    font-size:var(--text-sm) !important;line-height:var(--lh-sm) !important;
+    padding:var(--sp-2) var(--sp-2) var(--sp-1) !important}
+  #oxide-main-menu .mm-pills{gap:var(--sp-2) !important}
+  #oxide-main-menu .mm-pill{gap:var(--sp-1) !important;
+    padding:var(--sp-1) var(--sp-1) !important;
+    border:1px solid var(--border) !important;
+    border-radius:var(--r-lg) !important;
+    font-size:var(--text-sm) !important;line-height:var(--lh-sm) !important;
+    transition:background-color var(--dur-state) var(--ease),
+      border-color var(--dur-state) var(--ease) !important}
+  #oxide-main-menu .mm-pill:hover{background:var(--brand-hover) !important;
+    border-color:var(--accent) !important}
+  #oxide-main-menu .mm-pill:active{background:var(--brand-pressed) !important}
+  #oxide-main-menu .mm-pill svg{width:var(--icon) !important;
+    height:var(--icon) !important;flex:0 0 var(--icon) !important}
+  /* No cards inside cards: section grouping by label + spacing. */
+  #oxide-main-menu .mm-section,.oxide-menu-section{
+    background:transparent !important;border-radius:0 !important;
+    padding:var(--sp-1) !important;margin:0 !important}
+  #oxide-main-menu .mm-row,#oxide-context-menu .citem,
+  #oxide-dropdown .ox-dd-item,#oxide-recents .ox-rec-row,
+  #oxide-menu-sheet .mitem{
+    gap:var(--sp-3) !important;color:var(--text-c) !important;
+    font-size:var(--text) !important;line-height:var(--lh) !important;
+    padding:var(--sp-1) var(--sp-3) !important;
+    border-radius:var(--r-md) !important;min-height:var(--sp-8) !important;
+    transition:background-color var(--dur-state) var(--ease),
+      color var(--dur-state) var(--ease) !important}
+  #oxide-main-menu .mm-row:hover,#oxide-main-menu .mm-row:focus,
+  #oxide-context-menu .citem:hover,#oxide-context-menu .citem:focus,
+  #oxide-dropdown .ox-dd-item:hover,#oxide-dropdown .ox-dd-item:focus,
+  #oxide-recents .ox-rec-row:hover,#oxide-recents .ox-rec-row.active,
+  #oxide-menu-sheet .mitem:hover,#oxide-menu-sheet .mitem:focus{
+    background:var(--brand-hover) !important;color:var(--text-c) !important;
+    outline:none !important}
+  #oxide-main-menu .mm-row:active,#oxide-context-menu .citem:active,
+  #oxide-dropdown .ox-dd-item:active,#oxide-recents .ox-rec-row:active,
+  #oxide-menu-sheet .mitem:active{background:var(--brand-pressed) !important;
+    transform:none !important}
+  #oxide-main-menu .mm-row:focus-visible,#oxide-context-menu .citem:focus-visible,
+  #oxide-dropdown .ox-dd-item:focus-visible,#oxide-menu-sheet .mitem:focus-visible{
+    outline:var(--focus) !important;outline-offset:-2px !important}
+  #oxide-main-menu .mm-row svg,#oxide-context-menu .citem svg,
+  #oxide-menu-sheet .mitem svg,#oxide-recents .ox-rec-row svg{
+    color:var(--muted) !important}
+  #oxide-main-menu .mm-row:hover svg,#oxide-context-menu .citem:hover svg,
+  #oxide-menu-sheet .mitem:hover svg{color:var(--accent) !important}
+  #oxide-main-menu .mm-row .accel,#oxide-context-menu .citem .accel,
+  #oxide-recents .ox-rec-u{color:var(--muted) !important;
+    font-size:var(--text-sm) !important}
+  #oxide-context-menu .citem:disabled,#oxide-dropdown .ox-dd-item:disabled,
+  #oxide-menu-sheet .mitem:disabled{color:var(--faint) !important;
+    opacity:.38 !important;background:transparent !important}
+  #oxide-dropdown .ox-dd-item[aria-selected="true"]{
+    background:var(--brand-hover) !important;color:var(--text-c) !important}
+  #oxide-dropdown .ox-dd-item .ox-dd-check{color:var(--accent) !important}
+  #oxide-context-menu .csep{border-top:1px solid var(--border) !important;
+    margin:var(--sp-1) var(--sp-2) !important}
+  #oxide-context-menu .csub{border-left:1px solid var(--border) !important;
+    margin-left:var(--sp-4) !important}
+  #oxide-main-menu .mm-zoom,#oxide-main-menu .mm-edit{
+    gap:var(--sp-2) !important;padding:var(--sp-1) var(--sp-3) !important;
+    min-height:var(--sp-8) !important;color:var(--text-c) !important;
+    font-size:var(--text) !important}
+  #oxide-main-menu .mm-zoom-pct{color:var(--muted) !important;
+    font-size:var(--text-sm) !important}
+  #oxide-main-menu .mm-bottom{gap:var(--sp-1) !important;
+    padding:var(--sp-2) var(--sp-1) var(--sp-1) !important}
+  #oxide-main-menu .mm-bbtn{gap:var(--sp-2) !important;
+    font-size:var(--text) !important;padding:var(--sp-2) var(--sp-1) !important;
+    border-radius:var(--r-md) !important;
+    transition:background-color var(--dur-state) var(--ease) !important}
+  #oxide-main-menu .mm-bbtn:hover{background:var(--brand-hover) !important}
+  #oxide-main-menu .mm-bbtn:active{background:var(--brand-pressed) !important}
+  #oxide-main-menu .mm-edit-btn{color:var(--muted) !important;
+    font-size:var(--text) !important;padding:var(--sp-1) var(--sp-2) !important;
+    border-radius:var(--r-md) !important}
+  #oxide-main-menu .mm-edit-btn:hover,#oxide-main-menu .mm-edit-btn:focus{
+    background:var(--brand-hover) !important;color:var(--text-c) !important;
+    outline:none !important}
+  #oxide-main-menu .mm-edit-btn:disabled{opacity:.38 !important}
+  /* Stock menupopup / panel menus: same geometry + brand hover. */
+  menupopup,#appMenu-popup,panel[type="arrow"],#alltabs-popup{
+    --panel-background:var(--menu-bg) !important;
+    --panel-background-color:var(--menu-bg) !important;
+    --panel-color:var(--text-c) !important;
+    --panel-text-color:var(--text-c) !important;
+    --panel-border-color:var(--border) !important;
+    --arrowpanel-background:var(--menu-bg) !important;
+    --arrowpanel-color:var(--text-c) !important;
+    --arrowpanel-border-color:var(--border) !important;
+    --panel-border-radius:var(--r-lg) !important;
+    --panel-item-hover-bgcolor:var(--brand-hover) !important;
+    --panel-item-active-bgcolor:var(--brand-pressed) !important;
+    --button-hover-bgcolor:var(--brand-hover) !important;
+    --button-active-bgcolor:var(--brand-pressed) !important}
+  menupopup{background:var(--menu-bg) !important;color:var(--text-c) !important;
+    border:1px solid var(--border) !important;
+    border-radius:var(--r-lg) !important}
+  menupopup::part(arrowscrollbox){background:var(--menu-bg) !important;
+    color:var(--text-c) !important;border:1px solid var(--border) !important;
+    border-radius:var(--r-lg) !important;padding:var(--sp-1) !important;
+    box-shadow:var(--shadow-menu) !important}
+  @media (-moz-platform: linux) and
+    (not (-moz-gtk-csd-transparency-available)){
+    menupopup,menupopup::part(arrowscrollbox){border-radius:0 !important}}
+  menupopup menuitem,menupopup menu,.subviewbutton,
+  .panel-subview-footer-button{
+    color:var(--text-c) !important;border-radius:var(--r-md) !important;
+    padding:var(--sp-1) var(--sp-3) !important;
+    font-size:var(--text) !important;line-height:var(--lh) !important;
+    min-height:var(--sp-8) !important;
+    transition:background-color var(--dur-state) var(--ease) !important}
+  menupopup menuitem:hover,menupopup menu:hover,
+  menupopup menuitem[_moz-menuactive="true"],
+  menupopup menu[_moz-menuactive="true"],
+  .subviewbutton:hover,.subviewbutton:focus-visible,
+  .panel-subview-footer-button:hover,#alltabs-popup .subviewbutton:hover{
+    background:var(--brand-hover) !important;color:var(--text-c) !important}
+  menupopup menuitem:active,menupopup menu:active,.subviewbutton:active{
+    background:var(--brand-pressed) !important}
+  menupopup menuitem[disabled="true"]{color:var(--faint) !important;
+    background:transparent !important}
+  menupopup menuseparator,#appMenu-popup toolbarseparator{
+    border-top:1px solid var(--border) !important;
+    margin:var(--sp-1) var(--sp-2) !important}
+  menupopup .menu-iconic-icon,.subviewbutton .toolbarbutton-icon{
+    width:var(--icon) !important;height:var(--icon) !important;
+    margin-inline-end:var(--sp-3) !important;color:var(--muted) !important}
+  menupopup .menu-accel{color:var(--muted) !important;
+    font-size:var(--text-sm) !important;
+    margin-inline-start:var(--sp-6) !important}
+  #appMenu-popup .panel-arrowcontent{background:var(--menu-bg) !important;
+    color:var(--text-c) !important;border:1px solid var(--border) !important;
+    border-radius:var(--r-lg) !important;box-shadow:var(--shadow-menu) !important}
+  #appMenu-popup .panel-subview-body{padding:var(--sp-2) 0 !important}
+  .oxide-menu-seclabel{color:var(--muted) !important;
+    font-size:var(--text-sm) !important;
+    padding:var(--sp-2) var(--sp-4) var(--sp-1) !important}
+  .oxide-menu-topbtn{border:1px solid var(--border) !important;
+    border-radius:var(--r-lg) !important;font-size:var(--text-sm) !important;
+    padding:var(--sp-2) var(--sp-1) !important}
+  .oxide-menu-topbtn:hover{background:var(--brand-hover) !important;
+    border-color:var(--accent) !important}
+  .oxide-menu-bottombtn{border-radius:var(--r-md) !important;
+    font-size:var(--text) !important;padding:var(--sp-2) var(--sp-1) !important}
+  .oxide-menu-bottombtn:hover{background:var(--brand-hover) !important}
+  #alltabs-popup{background:var(--menu-bg) !important;
+    border:1px solid var(--border) !important;
+    border-radius:var(--r-lg) !important;box-shadow:var(--shadow-menu) !important;
+    color:var(--text-c) !important}
+  /* Anchored sheets (Shield/downloads/extensions/burn): menu rows
+     + container on tokens; no gradient primary. */
+  #oxide-menu-sheet{background:var(--menu-bg) !important;
+    color:var(--text-c) !important;border:1px solid var(--border) !important;
+    border-radius:var(--r-lg) !important;padding:var(--sp-2) !important;
+    box-shadow:var(--shadow-sheet) !important}
+  #oxide-menu-sheet .mhead{gap:var(--sp-3) !important;
+    padding:var(--sp-1) var(--sp-4) var(--sp-2) !important}
+  #oxide-menu-sheet .mhead .ms,#oxide-menu-sheet .mnote,
+  #oxide-menu-sheet .murl{color:var(--muted) !important;
+    font-size:var(--text-sm) !important;line-height:var(--lh) !important}
+  #oxide-menu-sheet .mnote{padding:var(--sp-2) var(--sp-4) 0 !important}
+  #oxide-menu-sheet .mstatus{font-size:var(--text) !important;
+    padding:var(--sp-2) var(--sp-4) 0 !important}
+  #oxide-menu-sheet .mbtn{border-radius:var(--r-md) !important;
+    font-size:var(--text) !important;padding:var(--sp-3) !important;
+    background:var(--brand-hover) !important;
+    border:1px solid var(--accent) !important;color:var(--text-c) !important;
+    transition:background-color var(--dur-state) var(--ease) !important}
+  #oxide-menu-sheet .mbtn:hover{background:var(--brand-pressed) !important}
+  #oxide-menu-sheet.burn-sheet .mbtn.danger{background:var(--accent) !important;
+    background-image:none !important;color:var(--on-accent) !important;
+    border-color:var(--accent) !important}
+  #oxide-menu-sheet.burn-sheet .mbtn.danger:hover{
+    background:var(--brand-pressed) !important;color:var(--text-c) !important}
+  #oxide-menu-sheet .mrow{gap:var(--sp-3) !important;
+    padding:var(--sp-2) var(--sp-4) !important}
+  #oxide-menu-sheet .mrow .mt2{font-size:var(--text) !important}
+  #oxide-menu-sheet .mrow .md{color:var(--muted) !important;
+    font-size:var(--text-sm) !important}
+  #oxide-menu-sheet .miconbtn{border:1px solid var(--border) !important;
+    color:var(--muted) !important;width:var(--sp-8) !important;
+    height:var(--sp-8) !important;flex:0 0 var(--sp-8) !important;
+    border-radius:var(--r-md) !important}
+  #oxide-menu-sheet .miconbtn:hover{background:var(--brand-hover) !important;
+    color:var(--text-c) !important;border-color:var(--accent) !important}
+  #oxide-menu-sheet select{background:var(--raised) !important;
+    color:var(--text-c) !important;border:1px solid var(--border) !important;
+    border-radius:var(--r-md) !important;
+    padding:var(--sp-2) var(--sp-3) !important;font-size:var(--text) !important}
+  #oxide-menu-sheet .seg{background:var(--bg) !important;
+    border:1px solid var(--border) !important;
+    border-radius:var(--r-md) !important;padding:var(--sp-1) !important;
+    gap:var(--sp-1) !important}
+  #oxide-menu-sheet .seg button{color:var(--muted) !important;
+    font-size:var(--text) !important;padding:var(--sp-2) !important;
+    border-radius:var(--r-sm) !important;
+    transition:background-color var(--dur-state) var(--ease) !important}
+  #oxide-menu-sheet .seg button:hover{background:var(--brand-hover) !important;
+    color:var(--text-c) !important}
+  #oxide-menu-sheet .seg button.active{background:var(--brand-hover) !important;
+    color:var(--text-c) !important}
+  /* Density + corner user choices still reach menus. */
+  :root.ox-density-compact #oxide-main-menu .mm-row,
+  :root.ox-density-compact #oxide-context-menu .citem{
+    padding-top:var(--sp-1) !important;padding-bottom:var(--sp-1) !important}
+  :root.ox-density-spacious #oxide-main-menu .mm-row,
+  :root.ox-density-spacious #oxide-context-menu .citem{
+    padding-top:var(--sp-3) !important;padding-bottom:var(--sp-3) !important}
+  :root.ox-corners-square #oxide-main-menu,:root.ox-corners-square #oxide-context-menu,
+  :root.ox-corners-square #oxide-dropdown,:root.ox-corners-square #oxide-menu-sheet,
+  :root.ox-corners-square menupopup{border-radius:var(--r-sm) !important}
+  :root.ox-corners-soft #oxide-main-menu,:root.ox-corners-soft #oxide-context-menu,
+  :root.ox-corners-soft #oxide-dropdown,:root.ox-corners-soft #oxide-menu-sheet{
+    border-radius:var(--r-lg) !important}
+  @media (prefers-reduced-motion:reduce){
+    #oxide-main-menu .mm-row,#oxide-main-menu .mm-pill,#oxide-main-menu .mm-bbtn,
+    #oxide-context-menu .citem,#oxide-dropdown .ox-dd-item,
+    #oxide-recents .ox-rec-row,#oxide-menu-sheet .mitem,#oxide-menu-sheet .mbtn,
+    #oxide-menu-sheet .seg button,menupopup menuitem,menupopup menu,
+    .subviewbutton{transition:none !important}}
+  /* Token migration Area 6: Settings (2026-12-28, Qasim
+     approved continue). Centered design kept exactly: 680px
+     column, 260px sidebar labels, search pill centered above,
+     About PC-wide. Hover/pressed neutral grey in Settings
+     (Qasim 2026-12-28: grey is ok here); selected/active,
+     focus, primary and enabled switch keep brand orange.
+     Spacing/radius/text on token scale, switch
+     40x22, motion token + reduced motion, no scale/lift,
+     no cards in cards. Density/corner/glass choices stay.
+     Remaining slices are Area 7. */
+  #oxide-native-root .panel.settings-search-top{
+    padding:var(--sp-3) !important;gap:var(--sp-3) !important;
+    background:var(--bg) !important;color:var(--text-c) !important}
+  #oxide-native-root .panel.settings-search-top .main{
+    background:var(--bg) !important}
+  #oxide-native-root .panel.settings-search-top
+    .settings-top-label{left:var(--sp-3) !important;
+    top:var(--sp-6) !important;height:36px !important;
+    gap:var(--sp-3) !important;padding:0 var(--sp-4) !important}
+  :root.ox-sidebar-right #oxide-native-root
+    .panel.settings-search-top .settings-top-label{
+    left:auto !important;right:var(--sp-3) !important}
+  #oxide-native-root .panel.settings-search-top .nav{
+    margin-top:60px !important;max-height:calc(100% - 60px) !important;
+    width:260px !important;flex:0 0 260px !important;
+    border:1px solid var(--border) !important;
+    border-radius:var(--r-lg) !important;
+    box-shadow:var(--shadow-menu) !important;
+    padding:var(--sp-4) var(--sp-3) !important}
+  #oxide-native-root .panel.settings-search-top.sidebar-collapsed
+    .nav{left:var(--sp-3) !important;top:72px !important;
+    bottom:var(--sp-3) !important;margin-top:0 !important;
+    max-height:calc(100% - 84px) !important}
+  #oxide-native-root .panel.settings-search-top .brand{
+    gap:var(--sp-2) !important;padding:var(--sp-1) var(--sp-3)
+    var(--sp-2) !important}
+  #oxide-native-root .panel.settings-search-top .nav button{
+    gap:var(--sp-3) !important;font-size:var(--text) !important;
+    line-height:var(--lh) !important;
+    padding:var(--sp-2) var(--sp-3) !important;
+    border-radius:var(--r-md) !important;margin-bottom:0 !important;
+    transition:background-color var(--dur-state) var(--ease),
+      color var(--dur-state) var(--ease) !important}
+  #oxide-native-root .panel.settings-search-top .nav button:hover,
+  :root.ox-light #oxide-native-root .panel.settings-search-top
+    .nav button:hover{
+    background:var(--hover) !important;
+    color:var(--text-c) !important}
+  #oxide-native-root .panel.settings-search-top .nav button:active{
+    background:var(--pressed) !important}
+  #oxide-native-root .panel.settings-search-top .nav button.active,
+  #oxide-native-root .panel.settings-search-top
+    .nav .shield-top.active{
+    background:color-mix(in srgb,var(--ox-accent,#FF6B2B) 16%,transparent) !important;
+    color:var(--ox-accent-text,#FF8A4D) !important}
+  #oxide-native-root .panel.settings-search-top
+    .nav .shield-top.active{
+    border-color:color-mix(in srgb,var(--ox-accent,#FF6B2B) 55%,transparent) !important}
+  #oxide-native-root .panel.settings-search-top
+    .nav button:focus-visible{
+    background:var(--hover) !important;
+    outline:var(--focus) !important;outline-offset:-2px !important}
+  #oxide-native-root .panel.settings-search-top .nav .nav-sep{
+    background:var(--border) !important;
+    margin:var(--sp-2) !important}
+  /* Search pill: centered, pill radius, focus accent. */
+  #oxide-native-root .panel.settings-search-top
+    .settings-search-wrap{width:min(640px,calc(100% - 48px)) !important;
+    margin:var(--sp-3) auto var(--sp-1) !important}
+  #oxide-native-root .panel.settings-search-top .settings-search{
+    height:36px !important;gap:var(--sp-3) !important;
+    padding:0 var(--sp-1) 0 var(--sp-4) !important;
+    border:1px solid var(--border) !important;
+    border-radius:var(--r-pill) !important;
+    box-shadow:var(--shadow-menu) !important}
+  #oxide-native-root .panel.settings-search-top
+    .settings-search:focus-within{
+    border-color:var(--accent) !important;
+    box-shadow:0 0 0 2px var(--accent) !important}
+  #oxide-native-root .panel.settings-search-top
+    .settings-search input[type=text]{font-size:var(--text) !important;
+    line-height:var(--lh) !important;background:transparent !important;
+    border:0 !important;height:auto !important;min-height:0 !important;
+    padding:0 !important;border-radius:0 !important}
+  #oxide-native-root .panel.settings-search-top
+    .settings-search input::placeholder{color:var(--faint) !important}
+  #oxide-native-root .panel.settings-search-top
+    .settings-search-clear{width:var(--sp-8) !important;
+    height:var(--sp-8) !important;border-radius:var(--r-pill) !important;
+    color:var(--muted) !important;font-size:var(--text) !important}
+  #oxide-native-root .panel.settings-search-top
+    .settings-search-clear:hover{color:var(--text-c) !important;
+    background:var(--hover) !important}
+  #oxide-native-root .panel.settings-search-top
+    .settings-search-results{top:calc(100% + var(--sp-2)) !important;
+    padding:var(--sp-1) !important;border-radius:var(--r-lg) !important;
+    border:1px solid var(--border) !important;
+    box-shadow:var(--shadow-menu) !important}
+  #oxide-native-root .panel.settings-search-top
+    .settings-search-result{gap:var(--sp-3) !important;
+    border-radius:var(--r-md) !important;
+    padding:var(--sp-2) var(--sp-3) !important;
+    transition:background-color var(--dur-state) var(--ease) !important}
+  #oxide-native-root .panel.settings-search-top
+    .settings-search-result:hover{
+    background:var(--hover) !important}
+  #oxide-native-root .panel.settings-search-top
+    .settings-search-result.active{
+    background:color-mix(in srgb,var(--ox-accent,#FF6B2B) 16%,transparent) !important}
+  #oxide-native-root .panel.settings-search-top
+    .settings-search-result .rt{font-size:var(--text) !important;
+    line-height:var(--lh) !important}
+  #oxide-native-root .panel.settings-search-top
+    .settings-search-result .rw{font-size:var(--text-sm) !important;
+    line-height:var(--lh-sm) !important;color:var(--muted) !important;
+    margin-top:0 !important}
+  #oxide-native-root .panel.settings-search-top
+    .settings-search-empty{padding:var(--sp-4) !important;
+    color:var(--muted) !important;font-size:var(--text) !important}
+  /* Centered column + headings (heading sizes are the
+     approved exception: 22 title / 15 section). */
+  #oxide-native-root .panel.settings-search-top .head{
+    width:100% !important;max-width:680px !important;
+    margin:0 auto !important;gap:var(--sp-3) !important;
+    padding:var(--sp-4) 0 var(--sp-1) !important}
+  #oxide-native-root .panel.settings-search-top .head h1{
+    font-size:22px !important;line-height:28px !important}
+  #oxide-native-root .panel.settings-search-top .body{
+    padding:var(--sp-2) var(--sp-6) var(--sp-6) !important}
+  #oxide-native-root .panel.settings-search-top .body>*{
+    width:100% !important;max-width:680px !important;
+    margin-inline:auto !important}
+  #oxide-native-root .panel.settings-search-top
+    .body>.about-pc,
+  #oxide-native-root .panel.settings-search-top .about-pc,
+  #oxide-native-root .panel.settings-search-top
+    .body>.ox-section:has(.about-pc){max-width:1180px !important}
+  #oxide-native-root .panel.settings-search-top .secthead{
+    font-size:15px !important;line-height:20px !important;
+    gap:var(--sp-3) !important}
+  #oxide-native-root .panel.settings-search-top
+    .ox-section>.secthead{margin:var(--sp-4) 0 var(--sp-2) !important}
+  #oxide-native-root .panel.settings-search-top
+    .ox-section:first-child>.secthead{margin-top:0 !important}
+  #oxide-native-root .panel.settings-search-top .sub{
+    color:var(--muted) !important;font-size:var(--text-sm) !important;
+    line-height:var(--lh-sm) !important;margin:0 0 var(--sp-3) !important}
+  #oxide-native-root .panel.settings-search-top .ox-block{
+    margin:0 0 var(--sp-3) !important}
+  /* Cards + full-bleed rows: hover is neutral grey, divider
+     inset, no inner card surfaces. */
+  #oxide-native-root .panel.settings-search-top .card{
+    border:1px solid var(--border) !important;
+    border-radius:var(--r-lg) !important;
+    padding:var(--sp-1) 0 !important;margin:0 !important;
+    overflow:hidden !important;box-shadow:none !important}
+  /* No top/bottom card padding when a row is first/last, so
+     its hover fill bleeds edge-to-edge to the card border
+     (card overflow:hidden + radius clips the corners). */
+  #oxide-native-root .panel.settings-search-top .card:has(
+    >.row:first-child,>.listitem:first-child,
+    >.drillrow:first-child,>.pickitem:first-child){
+    padding-top:0 !important}
+  #oxide-native-root .panel.settings-search-top .card:has(
+    >.row:last-child,>.listitem:last-child,
+    >.drillrow:last-child,>.pickitem:last-child){
+    padding-bottom:0 !important}
+  #oxide-native-root .panel.settings-search-top .about-pc .card{
+    padding:var(--sp-2) var(--sp-4) var(--sp-3) !important;
+    overflow:visible !important}
+  #oxide-native-root .panel.settings-search-top .row,
+  #oxide-native-root .panel.settings-search-top .listitem,
+  #oxide-native-root .panel.settings-search-top .drillrow,
+  #oxide-native-root .panel.settings-search-top .pickitem{
+    gap:var(--sp-3) !important;margin:0 !important;
+    border-radius:0 !important;border-bottom:0 !important;
+    padding:var(--sp-2) var(--sp-4) !important;
+    min-height:48px !important;
+    transition:background-color var(--dur-state) var(--ease) !important}
+  #oxide-native-root .panel.settings-search-top .row::after,
+  #oxide-native-root .panel.settings-search-top .listitem::after,
+  #oxide-native-root .panel.settings-search-top .drillrow::after{
+    left:var(--sp-4) !important;right:var(--sp-4) !important;
+    background:var(--border) !important}
+  #oxide-native-root .panel.settings-search-top .row:hover,
+  #oxide-native-root .panel.settings-search-top button.row:hover,
+  #oxide-native-root .panel.settings-search-top .listitem:hover,
+  #oxide-native-root .panel.settings-search-top .drillrow:hover,
+  #oxide-native-root .panel.settings-search-top .pickitem:hover,
+  :root.ox-light #oxide-native-root .panel.settings-search-top
+    .row:hover,
+  :root.ox-light #oxide-native-root .panel.settings-search-top
+    .listitem:hover,
+  :root.ox-light #oxide-native-root .panel.settings-search-top
+    .drillrow:hover{
+    background:var(--hover) !important}
+  /* Hover text/icon stay neutral too (older drill/list rules
+     turned them accent on hover). */
+  #oxide-native-root .panel.settings-search-top .drillrow:hover,
+  #oxide-native-root .panel.settings-search-top .pickitem:hover{
+    color:var(--text-c) !important}
+  #oxide-native-root .panel.settings-search-top
+    .drillrow:hover .drillicon{color:var(--muted) !important}
+  #oxide-native-root .panel.settings-search-top
+    .listitem:hover .lt{color:var(--text-c) !important}
+  #oxide-native-root .panel.settings-search-top .smallbtn:hover{
+    color:var(--text-c) !important;
+    border-color:var(--border) !important;
+    background:var(--hover) !important}
+  #oxide-native-root .panel.settings-search-top .row:active,
+  #oxide-native-root .panel.settings-search-top .listitem:active,
+  #oxide-native-root .panel.settings-search-top .drillrow:active,
+  #oxide-native-root .panel.settings-search-top .pickitem:active,
+  :root.ox-light #oxide-native-root .panel.settings-search-top
+    .row:active{
+    background:var(--pressed) !important;
+    transform:none !important}
+  #oxide-native-root .panel.settings-search-top
+    button.row:focus-visible,
+  #oxide-native-root .panel.settings-search-top
+    .drillrow:focus-visible{outline:none !important;
+    box-shadow:inset 0 0 0 2px var(--accent) !important}
+  #oxide-native-root .panel.settings-search-top .row .t{
+    font-size:var(--text) !important;line-height:var(--lh) !important}
+  #oxide-native-root .panel.settings-search-top .row .d{
+    color:var(--muted) !important;font-size:var(--text-sm) !important;
+    line-height:var(--lh-sm) !important;margin-top:0 !important}
+  #oxide-native-root .panel.settings-search-top .lt{
+    font-size:var(--text) !important;line-height:var(--lh) !important}
+  #oxide-native-root .panel.settings-search-top .lu{
+    color:var(--muted) !important;font-size:var(--text-sm) !important;
+    line-height:var(--lh-sm) !important}
+  #oxide-native-root .panel.settings-search-top .note{
+    color:var(--faint) !important;font-size:var(--text-sm) !important;
+    line-height:var(--lh-sm) !important;margin-top:var(--sp-2) !important}
+  #oxide-native-root .panel.settings-search-top .empty{
+    color:var(--muted) !important;padding:var(--sp-8) var(--sp-4) !important;
+    font-size:var(--text) !important;line-height:var(--lh) !important}
+  #oxide-native-root .panel.settings-search-top .sc-fav{
+    width:var(--sp-8) !important;height:var(--sp-8) !important;
+    flex:0 0 var(--sp-8) !important;border-radius:var(--r-md) !important;
+    border:1px solid var(--border) !important}
+  /* Controls: one geometry, flat, accent focus/switch. */
+  #oxide-native-root .panel.settings-search-top .toggle{
+    width:40px !important;height:22px !important;flex:0 0 40px !important;
+    border-radius:var(--r-pill) !important;
+    background:var(--border) !important;
+    transition:background-color var(--dur-state) var(--ease) !important}
+  #oxide-native-root .panel.settings-search-top .toggle::after{
+    top:3px !important;left:3px !important;width:16px !important;
+    height:16px !important;background:#FFFFFF !important;
+    transition:left var(--dur-state) var(--ease) !important}
+  #oxide-native-root .panel.settings-search-top .toggle.on{
+    background:var(--ox-accent,#FF6B2B) !important}
+  #oxide-native-root .panel.settings-search-top .toggle.on::after{
+    left:21px !important}
+  #oxide-native-root .panel.settings-search-top .toggle:disabled{
+    opacity:.38 !important}
+  #oxide-native-root .panel.settings-search-top select,
+  #oxide-native-root .panel.settings-search-top input[type=text],
+  #oxide-native-root .panel.settings-search-top input[type=password],
+  #oxide-native-root .panel.settings-search-top input[type=search],
+  #oxide-native-root .panel.settings-search-top input[type=url],
+  #oxide-native-root .panel.settings-search-top .codebox{
+    background:var(--raised) !important;color:var(--text-c) !important;
+    border:1px solid var(--border) !important;
+    border-radius:var(--r-md) !important;
+    min-height:var(--sp-8) !important;height:var(--sp-8) !important;
+    padding:0 var(--sp-3) !important;
+    font-size:var(--text) !important;line-height:var(--lh) !important}
+  #oxide-native-root .panel.settings-search-top select{
+    padding-right:var(--sp-8) !important;appearance:none !important;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239E9EA8' stroke-width='2.4'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+    background-repeat:no-repeat !important;
+    background-position:right var(--sp-3) center !important}
+  #oxide-native-root .panel.settings-search-top .codebox{
+    height:auto !important;padding:var(--sp-3) !important;
+    font-size:var(--text-sm) !important}
+  #oxide-native-root .panel.settings-search-top select:focus-visible,
+  #oxide-native-root .panel.settings-search-top input:focus-visible,
+  #oxide-native-root .panel.settings-search-top .toggle:focus-visible,
+  #oxide-native-root .panel.settings-search-top .btn:focus-visible{
+    outline:var(--focus) !important;outline-offset:2px !important}
+  #oxide-native-root .panel.settings-search-top select:disabled{
+    opacity:.38 !important}
+  #oxide-native-root .panel.settings-search-top .btn{
+    gap:var(--sp-2) !important;min-height:var(--sp-8) !important;
+    padding:0 var(--sp-4) !important;
+    border-radius:var(--r-md) !important;
+    font-size:var(--text) !important;line-height:var(--lh) !important;
+    background:color-mix(in srgb,var(--ox-accent,#FF6B2B) 16%,transparent) !important;
+    background-image:none !important;
+    border:1px solid color-mix(in srgb,var(--ox-accent,#FF6B2B) 55%,transparent) !important;
+    color:var(--ox-accent-text,#FF8A4D) !important;
+    transition:background-color var(--dur-state) var(--ease),
+      color var(--dur-state) var(--ease) !important}
+  #oxide-native-root .panel.settings-search-top .btn:hover{
+    background:color-mix(in srgb,var(--ox-accent,#FF6B2B) 26%,transparent) !important}
+  #oxide-native-root .panel.settings-search-top .btn:active{
+    background:color-mix(in srgb,var(--ox-accent,#FF6B2B) 26%,transparent) !important;
+    filter:none !important;transform:none !important}
+  #oxide-native-root .panel.settings-search-top .btn.ghost{
+    background:transparent !important;
+    border-color:var(--border) !important;color:var(--muted) !important}
+  #oxide-native-root .panel.settings-search-top .btn.ghost:hover{
+    color:var(--text-c) !important;
+    background:var(--hover) !important}
+  #oxide-native-root .panel.settings-search-top .btn.danger{
+    background:color-mix(in srgb,var(--danger) 12%,transparent) !important;
+    border-color:color-mix(in srgb,var(--danger) 55%,transparent) !important;
+    color:var(--danger) !important}
+  #oxide-native-root .panel.settings-search-top button:disabled{
+    opacity:.38 !important}
+  #oxide-native-root .panel.settings-search-top .btnrow,
+  #oxide-native-root .panel.settings-search-top .pwrow{
+    gap:var(--sp-2) !important;padding:var(--sp-2) 0 !important}
+  #oxide-native-root .panel.settings-search-top .iconbtn{
+    width:var(--sp-8) !important;height:var(--sp-8) !important;
+    border:1px solid var(--border) !important;
+    border-radius:var(--r-md) !important;color:var(--muted) !important;
+    transition:background-color var(--dur-state) var(--ease),
+      color var(--dur-state) var(--ease) !important}
+  #oxide-native-root .panel.settings-search-top .iconbtn:hover{
+    color:var(--text-c) !important;
+    border-color:var(--border) !important;
+    background:var(--hover) !important}
+  #oxide-native-root .panel.settings-search-top .iconbtn.on{
+    color:var(--accent) !important;border-color:var(--accent) !important;
+    background:color-mix(in srgb,var(--ox-accent,#FF6B2B) 16%,transparent) !important}
+  #oxide-native-root .panel.settings-search-top .seg{
+    background:var(--bg) !important;
+    border:1px solid var(--border) !important;
+    border-radius:var(--r-md) !important;
+    padding:var(--sp-1) !important;gap:var(--sp-1) !important;
+    margin:0 !important}
+  #oxide-native-root .panel.settings-search-top .seg button{
+    color:var(--muted) !important;font-size:var(--text) !important;
+    line-height:var(--lh) !important;padding:var(--sp-2) !important;
+    border-radius:var(--r-sm) !important;
+    transition:background-color var(--dur-state) var(--ease),
+      color var(--dur-state) var(--ease) !important}
+  #oxide-native-root .panel.settings-search-top .seg button:hover{
+    color:var(--text-c) !important;
+    background:var(--hover) !important}
+  #oxide-native-root .panel.settings-search-top .seg button.active{
+    color:var(--ox-accent-text,#FF8A4D) !important;
+    background:color-mix(in srgb,var(--ox-accent,#FF6B2B) 16%,transparent) !important}
+  #oxide-native-root .panel.settings-search-top .del{
+    color:var(--faint) !important;padding:var(--sp-2) !important;
+    border-radius:var(--r-md) !important}
+  #oxide-native-root .panel.settings-search-top .searchbar{
+    margin-bottom:var(--sp-3) !important;
+    padding:0 var(--sp-4) !important;border-radius:var(--r-md) !important}
+  /* Dialogs inside Settings + wallpaper tiles + About. */
+  #oxide-native-root .panel.settings-search-top .ox-eng-dialog,
+  #oxide-native-root .panel.settings-search-top .ox-warn{
+    background:var(--raised) !important;color:var(--text-c) !important;
+    border:1px solid var(--border) !important;
+    border-radius:var(--r-lg) !important;padding:var(--sp-6) !important;
+    box-shadow:var(--shadow-sheet) !important}
+  #oxide-native-root .panel.settings-search-top .ox-eng-opt{
+    gap:var(--sp-3) !important;font-size:var(--text) !important;
+    padding:var(--sp-2) var(--sp-3) !important;
+    border-radius:var(--r-md) !important;min-height:48px !important;
+    transition:background-color var(--dur-state) var(--ease) !important}
+  #oxide-native-root .panel.settings-search-top .ox-eng-opt:hover{
+    background:var(--hover) !important}
+  #oxide-native-root .panel.settings-search-top
+    .ox-eng-opt[aria-checked="true"]{
+    border-color:color-mix(in srgb,var(--ox-accent,#FF6B2B) 55%,transparent) !important;
+    background:color-mix(in srgb,var(--ox-accent,#FF6B2B) 16%,transparent) !important}
+  #oxide-native-root .panel.settings-search-top .ox-eng-foot,
+  #oxide-native-root .panel.settings-search-top .ox-warnbtns{
+    gap:var(--sp-2) !important;margin-top:var(--sp-4) !important}
+  #oxide-native-root .panel.settings-search-top .wpgrid{
+    gap:var(--sp-3) !important;padding:var(--sp-3) 0 !important}
+  #oxide-native-root .panel.settings-search-top .wptile{
+    border-radius:var(--r-lg) !important}
+  #oxide-native-root .panel.settings-search-top .wptile span{
+    padding:var(--sp-6) var(--sp-3) var(--sp-2) !important;
+    font-size:var(--text-sm) !important}
+  #oxide-native-root .panel.settings-search-top .about-badge{
+    margin-top:var(--sp-3) !important;
+    padding:var(--sp-1) var(--sp-3) !important;
+    border-radius:var(--r-pill) !important;
+    border:1px solid var(--border) !important;
+    color:var(--muted) !important;font-size:var(--text-sm) !important}
+  #oxide-native-root .panel.settings-search-top .about-tag{
+    color:var(--muted) !important;font-size:var(--text) !important;
+    line-height:var(--lh) !important;margin:var(--sp-3) 0 0 !important}
+  #oxide-native-root .panel.settings-search-top .about-default{
+    height:var(--sp-8) !important;margin-top:var(--sp-4) !important;
+    border-radius:var(--r-pill) !important;
+    background:var(--accent) !important;background-image:none !important;
+    color:var(--on-accent) !important;font-size:var(--text) !important;
+    transition:background-color var(--dur-state) var(--ease) !important}
+  #oxide-native-root .panel.settings-search-top .about-group{
+    gap:var(--sp-2) !important;
+    padding:var(--sp-3) 0 var(--sp-2) !important;
+    color:var(--muted) !important;font-size:var(--text-sm) !important}
+  /* Density + corner user choices still reach Settings. */
+  :root.ox-density-compact #oxide-native-root
+    .panel.settings-search-top .row{
+    padding:var(--sp-1) var(--sp-4) !important;min-height:40px !important}
+  :root.ox-density-compact #oxide-native-root
+    .panel.settings-search-top .nav button{
+    padding:var(--sp-1) var(--sp-3) !important}
+  :root.ox-density-compact #oxide-native-root
+    .panel.settings-search-top .drillrow{
+    padding:var(--sp-1) var(--sp-4) !important}
+  :root.ox-density-spacious #oxide-native-root
+    .panel.settings-search-top .row{
+    padding:var(--sp-4) !important;min-height:60px !important}
+  :root.ox-density-spacious #oxide-native-root
+    .panel.settings-search-top .nav button{
+    padding:var(--sp-3) !important}
+  :root.ox-density-spacious #oxide-native-root
+    .panel.settings-search-top .drillrow{
+    padding:var(--sp-4) !important}
+  :root.ox-corners-square #oxide-native-root
+    .panel.settings-search-top .card,
+  :root.ox-corners-square #oxide-native-root
+    .panel.settings-search-top .nav{border-radius:var(--r-sm) !important}
+  :root.ox-corners-soft #oxide-native-root
+    .panel.settings-search-top .card,
+  :root.ox-corners-soft #oxide-native-root
+    .panel.settings-search-top .nav{border-radius:var(--r-lg) !important}
+  @media (prefers-reduced-motion:reduce){
+    #oxide-native-root .panel.settings-search-top .nav button,
+    #oxide-native-root .panel.settings-search-top .row,
+    #oxide-native-root .panel.settings-search-top .listitem,
+    #oxide-native-root .panel.settings-search-top .drillrow,
+    #oxide-native-root .panel.settings-search-top .pickitem,
+    #oxide-native-root .panel.settings-search-top .btn,
+    #oxide-native-root .panel.settings-search-top .seg button,
+    #oxide-native-root .panel.settings-search-top .toggle,
+    #oxide-native-root .panel.settings-search-top .toggle::after,
+    #oxide-native-root .panel.settings-search-top .iconbtn,
+    #oxide-native-root .panel.settings-search-top
+      .settings-search-result,
+    #oxide-native-root .panel.settings-search-top .ox-eng-opt{
+      transition:none !important}}
 `;
+
 
   // Titles/icons for every surface. This is NOT the sidebar order:
   // the sidebar is built per surface by buildNav() from the pure
@@ -6158,9 +7084,24 @@
     try {
       const n = win.document.getElementById("oxide-dropdown");
       if (n) n.remove();
-      if (win.__oxideDropdownAnchor)
-        win.__oxideDropdownAnchor.setAttribute("aria-expanded", "false");
+      const anchor = win.__oxideDropdownAnchor;
+      if (anchor) {
+        anchor.setAttribute("aria-expanded", "false");
+        if (anchor.dataset.oxideTitle) {
+          anchor.title = anchor.dataset.oxideTitle;
+          delete anchor.dataset.oxideTitle;
+        }
+      }
       win.__oxideDropdownAnchor = null;
+      // The engine chip is only shown while the bar is focused/
+      // empty/internal, but it must stay visible as the anchor
+      // while its list is open (focus moves into the list, the
+      // blur handler hid the chip, and the list floated with no
+      // trigger — Qasim 2026-12-28). Re-evaluate after close so
+      // it hides again on a loaded web page. Deferred: opening a
+      // new list calls close first and re-expands the chip.
+      if (anchor && anchor.id === "oxide-engine-chip")
+        win.setTimeout(() => updateEngineChip(win), 0);
     } catch (e) {}
   }
   function openOxDropdown(win, anchor, items, current, onPick) {
@@ -6200,6 +7141,11 @@
     win.__oxideDropdownAnchor = anchor;
     anchor.setAttribute("aria-haspopup", "listbox");
     anchor.setAttribute("aria-expanded", "true");
+    // No anchor tooltip floating over the open list.
+    if (anchor.title) {
+      anchor.dataset.oxideTitle = anchor.title;
+      anchor.title = "";
+    }
     // Anchor under the control, flip above when the window bottom
     // is too close, clamp horizontally. Below the URL bar always:
     // never overlap it (defect 4 pattern).
@@ -6209,12 +7155,19 @@
       list.style.minWidth = Math.min(360, Math.max(220, r.width)) + "px";
       const h = list.offsetHeight || 200;
       let top = r.bottom + 6;
+      let flipped = false;
       // Flip above when <240px below (handover dropdown spec).
-      if (win.innerHeight - r.bottom < 240 && r.top - h - 6 > 8)
+      if (win.innerHeight - r.bottom < 240 && r.top - h - 6 > 8) {
         top = r.top - h - 6;
+        flipped = true;
+      }
       const nav = doc.getElementById("nav-bar");
       const navBottom = nav ? nav.getBoundingClientRect().bottom : 0;
-      if (top < navBottom + 4 && r.bottom >= navBottom)
+      // Anchors inside the toolbar (engine chip in the URL bar)
+      // drop below the whole nav bar, left-aligned to the chip,
+      // so the list reads as attached to its trigger instead of
+      // overlapping the bar/banner under it.
+      if (!flipped && top < navBottom + 4 && r.top < navBottom)
         top = navBottom + 4;
       list.style.top = Math.max(8, top) + "px";
       list.style.left = Math.max(8,
@@ -19479,6 +20432,12 @@
     };
     const labelFor = (node) => {
       if (!node || !node.closest) return null;
+      // Never tooltip a menu/dropdown row: the row label is
+      // already visible and the tooltip covers the next row
+      // (engine dropdown screenshot, Qasim 2026-12-28).
+      if (node.closest("#oxide-dropdown,#oxide-main-menu," +
+          "#oxide-context-menu,#oxide-recents,menupopup"))
+        return null;
       /* Tab-group chip (Chrome): delayed tooltip is
          "Name \u2013 'First tab' and N other tabs". The chip is
          the engine tab-group label; group.tabs/label are live. */
@@ -29405,11 +30364,11 @@
       }
     } catch (e) { /* suggestions stay stock rather than break */ }
   }
-  // Brave-style search-engine selector inside the URL bar
-  // (defect 20): favicon + name + chevron pill at the left of
-  // the bar, shown when the bar is empty/focused or on
-  // Home/internal (icons only when needed on web pages).
-  // Click opens the anchored radio-style list; picking applies
+  // Search-engine selector inside the URL bar (defect 20):
+  // icon-only pill at the left of the bar (Qasim 2026-12-28),
+  // shown when the bar is empty/focused or on Home/internal
+  // (icons only when needed on web pages). Click opens the
+  // anchored list with full icon + name rows; picking applies
   // to this window's scope (Normal/Private/Tor) for real.
   function updateEngineChip(win) {
     win = chromeWin(win);
@@ -29456,13 +30415,24 @@
       const key = scope + "|" + eng.id + "|" + eng.name;
       if (chip.dataset.oxideEngine !== key) {
         chip.dataset.oxideEngine = key;
-        chip.innerHTML = OxideCore.engineLogo(eng.id, 18) +
-          '<span class="ox-eng-name">' + esc(eng.name) + "</span>" +
-          icon("chevD", 14);
+        chip.innerHTML = OxideCore.engineLogo(eng.id, 18);
+        // While the popup is open the title is parked in
+        // dataset.oxideTitle (no tooltip over the list);
+        // update the parked copy instead of reviving it.
+        if (chip.dataset.oxideTitle)
+          chip.dataset.oxideTitle = "Search engine: " + eng.name;
+        else chip.title = "Search engine: " + eng.name;
+        chip.setAttribute("aria-label",
+          "Search engine: " + eng.name);
+        if (chip.dataset.oxTipTitle)
+          chip.dataset.oxTipTitle = "Search engine: " + eng.name;
       }
       const spec = win.gBrowser.selectedBrowser.currentURI.spec;
       const show = !win.gURLBar.value || win.gURLBar.focused ||
-        internalPageKind(win) || isOxideHomeSpec(spec);
+        internalPageKind(win) || isOxideHomeSpec(spec) ||
+        // Anchor stays visible while its dropdown is open.
+        chip.getAttribute("aria-expanded") === "true" ||
+        win.__oxideDropdownAnchor === chip;
       chip.style.display = show ? "inline-flex" : "none";
     } catch (e) { /* chrome not ready; poll retries */ }
   }
