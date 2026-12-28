@@ -9,9 +9,11 @@
     align-items:center;justify-content:center}
   p{color:#A7A7B3;font-size:15px}
 </style>
+<link rel="stylesheet" href="state-edge.css">
 </head>
 <body>
-<p>Opening Oxide Settings…</p>
+<p role="status" aria-busy="true" id="opening">Opening Oxide Settings…</p>
+<script src="state-edge.js"></script>
 <script src="redirect.js"></script>
 </body>
 </html>

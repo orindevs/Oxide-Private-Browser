@@ -1,4 +1,25 @@
 "use strict";
+/* Audit batch 4 slice A: native mirrors the resolved theme into
+   slice storage ({oxideTheme}); applying it as html[data-theme]
+   lets Obsidian pitch black differ from Dark (CSS mirror at the
+   end of the stylesheet). Live via storage.onChanged. */
+(function () {
+  const apply = (t) => {
+    if (t === "light" || t === "dark" || t === "obsidian")
+      document.documentElement.dataset.theme = t;
+  };
+  try {
+    const s = (typeof browser !== "undefined" && browser.storage)
+      ? browser.storage : null;
+    if (!s) return;
+    s.local.get("oxideTheme").then((r) => apply(r && r.oxideTheme))
+      .catch(() => {});
+    s.onChanged.addListener((c) => {
+      if (c.oxideTheme) apply(c.oxideTheme.newValue);
+    });
+  } catch (e) {}
+})();
+
 /* Oxide Spaces (slice 5) — each Space is a container (contextualIdentities),
    tab groups = native tabGroups where available, sleeping = tabs.discard().
    Opened outside Oxide (file:// screenshot) there are no extension APIs, so
@@ -42,7 +63,24 @@ let filter = "";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g,
   c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const domainOf = url => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url || ""; } };
+/* Plain subtitle for a tab row: never an internal identifier.
+   Extension pages have a UUID hostname (moz-extension://<uuid>/…)
+   which used to be shown raw as the subtitle. */
+const domainOf = url => {
+  try {
+    const u = new URL(url);
+    if (u.protocol === "moz-extension:" ||
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+          .test(u.hostname))
+      return "Extension page";
+    if (u.protocol === "about:" || u.protocol === "chrome:" ||
+        u.protocol === "resource:")
+      return "Browser page";
+    if (u.protocol === "file:") return "File on this computer";
+    if (u.protocol === "data:" || u.protocol === "blob:") return "";
+    return u.hostname.replace(/^www\./, "");
+  } catch { return ""; }
+};
 
 /* Plain note + optional Retry button. State is only changed after
    the browser confirms success (or after a live reload), so a
@@ -54,6 +92,7 @@ function showNote(msg, retry) {
     note.id = "spacesNote";
     note.className = "meta";
     note.setAttribute("role", "status");
+    note.setAttribute("aria-live", "polite");
     $("spaceMeta").after(note);
   }
   note.textContent = msg;
@@ -233,7 +272,7 @@ function render() {
 
   $("spaceTitle").textContent = space ? space.name : "Spaces";
   $("spaceMeta").innerHTML =
-    `${tabs.length} tabs · <b>${sleeping.length} sleeping</b> · own logins &amp; cookies, separate from other Spaces`;
+    `${tabs.length} tab${tabs.length === 1 ? "" : "s"} · ${sleeping.length} sleeping · own logins &amp; cookies, separate from other Spaces`;
   $("previewChip").hidden = !state.preview;
 
   const groups = state.groups.filter(g => g.space === state.activeSpace);
@@ -244,7 +283,7 @@ function render() {
       <button class="group-head" data-group="${g.id}" aria-expanded="${!g.collapsed}">
         <span class="gdot" style="background:${/^#[0-9a-f]{6}$/i.test(g.color || "") ? g.color : "#FF6B2B"}"></span>
         <span class="gname">${esc(g.title)}</span>
-        <span class="gcount">${gt.length} tabs${gz ? ` · ${gz} sleeping` : ""}</span>
+        <span class="gcount">${gt.length} tab${gt.length === 1 ? "" : "s"}${gz ? ` · ${gz} sleeping` : ""}</span>
         <span class="chev">${svg("chev")}</span></button>
       <div class="tablist">${gt.map(tabRow).join("") || '<p class="empty">No tabs match.</p>'}</div>
       <div class="group-actions">
@@ -516,6 +555,15 @@ const prefStore = {
     } catch { return false; }
   },
 };
+function syncToggleState(id) {
+  const on = $(id).classList.contains("on");
+  const el = $(id + "State");
+  if (el) el.textContent = (on ? "On" : "Off") +
+    " · set in Settings, under Performance";
+  $(id).setAttribute("aria-label",
+    $(id).dataset.label + " (" + (on ? "on" : "off") +
+    ", set in Settings, under Performance)");
+}
 async function loadPrefs() {
   const prefs = await prefStore.get();
   for (const id of ["keepPinned", "keepAudio"]) {
@@ -523,6 +571,7 @@ async function loadPrefs() {
       $(id).classList.toggle("on", prefs[id]);
       $(id).setAttribute("aria-checked", String(prefs[id]));
     }
+    syncToggleState(id);
   }
   if ([0, 15, 30, 60, 240].includes(prefs.sleepAfter))
     $("sleepAfter").value = String(prefs.sleepAfter);
@@ -537,6 +586,7 @@ for (const id of ["keepPinned", "keepAudio"]) {
     }
     $(id).classList.toggle("on", on);
     $(id).setAttribute("aria-checked", String(on));
+    syncToggleState(id);
     clearNote();
   }, "Could not save that choice. It has not changed."));
 }

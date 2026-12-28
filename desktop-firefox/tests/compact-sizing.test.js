@@ -13,37 +13,63 @@ const check = (n, ok) => { ok ? pass++ : fail++;
   console.log(ok ? "PASS" : "FAIL", n); };
 const has = (src, ...x) => x.every((y) => src.includes(y));
 
-check("chrome type: tabs 12 token, urlbar 14, menus 13",
+check("chrome type: tabs 12 token, urlbar 13 token, menus 13",
   has(native, ".tab-label{font-size:var(--text-sm) !important;",
-    "#urlbar-input{font-size:14px !important}",
-    ".subviewbutton,menuitem,menu{font-size:13px !important}"));
-check("toolbar buttons 32px hit target",
-  has(native, "#nav-bar .toolbarbutton-1{min-width:32px"));
-check("settings title 22/28, row label 13/18, desc 12/17",
-  has(native, ".head h1{font-size:22px;line-height:28px;",
-    ".row .t{font-size:13px;line-height:18px;",
-    ".row .d{color:#9E9EA8;font-size:12px;line-height:17px;"));
+    "#urlbar-input{font-size:var(--text) !important;",
+    ".subviewbutton,menuitem,menu{font-size:13px !important}",
+    "--text:13px;--text-sm:12px;--lh:18px;--lh-sm:16px;"));
+check("toolbar buttons 32px hit target (sp-8 token)",
+  has(native, "#nav-bar .toolbarbutton-1{color:var(--text-c) !important;",
+    "min-width:var(--sp-8) !important", "--sp-8:32px;"));
+check("settings title 22/28, row label 13/18, desc 12/16 tokens",
+  has(native, ".panel.settings-search-top .head h1{",
+    "font-size:22px !important;line-height:28px !important}",
+    ".panel.settings-search-top .row .t{",
+    "font-size:var(--text) !important;line-height:var(--lh) !important}",
+    ".panel.settings-search-top .row .d{",
+    "color:var(--muted) !important;font-size:var(--text-sm) !important;",
+    "line-height:var(--lh-sm) !important;margin-top:0 !important}"));
 check("settings row min 48px, content max 680px",
-  has(native, "padding:10px 0;min-height:48px;",
-    "#oxide-native-root .body>*{max-width:680px}"));
-check("toggle 40x22 (not mobile 52x30)",
-  has(native, ".toggle{width:40px;height:22px;",
-    ".toggle.on::after{left:21px}") &&
-  !native.includes(".toggle{width:52px"));
-check("controls 32px / 13px",
-  has(native, "min-height:32px;box-sizing:border-box;max-width:280px}",
-    "font-size:13px;line-height:18px;font-weight:600;padding:7px 14px"));
-check("settings search 36px, input 13px",
-  has(native, "height:36px;padding:0 6px 0 14px;",
-    "font:inherit;font-size:13px;"));
-check("sidebar kept 260px (Qasim), rows 13px",
-  has(native, ".nav{width:260px;flex:0 0 260px;",
-    ".nav button{padding:7px 10px;font-size:13px}"));
-check("main menu 340px, rows 32px/13px",
+  has(native, "padding:var(--sp-2) var(--sp-4) !important;",
+    "min-height:48px !important",
+    ".panel.settings-search-top .body>*{",
+    "width:100% !important;max-width:680px !important;"));
+check("toggle 40x22, thumb left:3+translateX(18)=21 (not 52x30)",
+  has(native, ".panel.settings-search-top .toggle{",
+    "width:40px !important;height:22px !important;flex:0 0 40px !important;",
+    ".panel.settings-search-top .toggle::after{",
+    "top:3px !important;left:3px !important;width:16px !important;",
+    ".panel.settings-search-top .toggle.on::after{",
+    "transform:translateX(18px) !important}") &&
+  !native.includes(".toggle{width:52px") &&
+  !native.includes(".toggle.on::after{left:21px}"));
+check("controls 32px (sp-8) / 13px token",
+  has(native, ".panel.settings-search-top .btn{",
+    "gap:var(--sp-2) !important;min-height:var(--sp-8) !important;",
+    "padding:0 var(--sp-4) !important;",
+    "font-size:var(--text) !important;line-height:var(--lh) !important;",
+    "min-height:var(--sp-8) !important;height:var(--sp-8) !important;"));
+check("settings search 36px, input 13px token",
+  has(native, ".panel.settings-search-top .settings-search{",
+    "height:36px !important;gap:var(--sp-3) !important;",
+    "padding:0 var(--sp-1) 0 var(--sp-4) !important;",
+    ".settings-search input[type=text]{font-size:var(--text) !important;"));
+check("sidebar kept 260px (Qasim), rows 13px token",
+  has(native, ".panel.settings-search-top .nav{",
+    "margin-top:60px !important;max-height:calc(100% - 60px) !important;",
+    "width:260px !important;flex:0 0 260px !important;",
+    ".panel.settings-search-top .nav button{",
+    "gap:var(--sp-3) !important;font-size:var(--text) !important;",
+    "padding:var(--sp-2) var(--sp-3) !important;"));
+check("main menu 340px, rows 32px (sp-8)/13px token",
   has(native, "#oxide-main-menu{box-sizing:border-box;position:fixed;" +
-    "z-index:2147483647;width:340px;", "min-height:32px}"));
-check("context menu 272px, rows 30px/13px",
-  has(native, "width:272px;", "cursor:pointer;min-height:30px}"));
+    "z-index:2147483647;width:340px;",
+    "#oxide-main-menu .mm-row,#oxide-context-menu .citem,",
+    "border-radius:var(--r-md) !important;min-height:var(--sp-8) !important;"));
+check("context menu 272px, rows 32px (sp-8)/13px token",
+  has(native, "#oxide-context-menu{position:fixed;z-index:2147483647;width:272px;",
+    "padding:var(--sp-1) var(--sp-3) !important;",
+    "font-size:var(--text) !important;line-height:var(--lh) !important;"));
 check("sheet big toggle 44x26, host 15px",
   has(native, ".bigtoggle{width:44px;height:26px;",
     ".ox-sheet .host{font-size:15px;"));
@@ -74,8 +100,11 @@ const slices = ["sync/sync.css","tools/tools.css","site/site.css",
 check("standard card: radius 12, padding 14/16, gap 12",
   has(slices, "border-radius:12px;padding:14px 16px") &&
   !/\.card\{[^}]*border-radius:(18|20|22)px/.test(slices));
-check("native row card 2/16 radius 12, ext card compact",
-  has(native, "#oxide-native-root .card{padding:2px 16px;",
+check("native row card sp-1/0 radius r-lg, ext card compact",
+  has(native, ".panel.settings-search-top .card{",
+    "border:1px solid var(--border) !important;",
+    "border-radius:var(--r-lg) !important;",
+    "padding:var(--sp-1) 0 !important;margin:0 !important;",
     ".ext-card{border:1px solid #2C2C32;border-radius:12px;",
     "minmax(320px,1fr));gap:12px}"));
 check("about cards compact: gap 12, logo 80, name 24",

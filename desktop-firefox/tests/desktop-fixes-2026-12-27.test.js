@@ -176,7 +176,8 @@ check("suggestions domain-only + real favicon, no globe/tracking URL", () => {
   assert.ok(native.includes("cleanUrlbarSuggestions(win);"));
 });
 check("translate in-page both engines, no translate.goog/panel", () => {
-  assert.ok(native.includes("translate_a/element.js?cb=__oxideGtInit"));
+  assert.ok(native.includes("translate.googleapis.com/translate_a/single")); // chrome-driven, widget bootstrap was blocked (2026-12-28)
+  assert.ok(!native.includes("translate_a/element.js"));
   assert.ok(!native.includes("openInCurrentTab(win, OxideCore.googleTranslateUrl"));
   assert.ok(native.includes("TP.getTranslationsActor(ctx.browser)"));
   assert.ok(native.includes("actor.translate("));
@@ -185,7 +186,7 @@ check("translate in-page both engines, no translate.goog/panel", () => {
 });
 check("find in page native findbar + Ctrl+F routing", () => {
   assert.ok(native.includes("async function openFindInPage(win)"));
-  assert.ok(native.includes("win.gBrowser.getFindBar(browser)"));
+  assert.ok(native.includes("win.gBrowser.getFindBar("));
   assert.ok(native.includes("findBar.startFind(findBar.FIND_NORMAL)"));
   assert.ok(native.includes('toLowerCase() === "f"'));
 });

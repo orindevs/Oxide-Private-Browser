@@ -52,8 +52,10 @@
           <h2>New container</h2>
           <p class="desc">For banking, shopping, or anything you want walled off.</p>
           <div class="form-row">
-            <input type="text" id="newName" placeholder="Name your profile, e.g. Banking" maxlength="40" aria-label="Container name">
-            <select id="newIcon" aria-label="Icon">
+            <label class="sr-only" for="newName">Container name</label>
+            <input type="text" id="newName" placeholder="Name your profile, e.g. Banking" maxlength="40" aria-describedby="containersStatus">
+            <label class="sr-only" for="newIcon">Icon</label>
+            <select id="newIcon" aria-describedby="containersStatus">
               <option value="circle">Circle</option><option value="briefcase">Briefcase</option>
               <option value="fingerprint">Fingerprint</option><option value="dollar">Money</option>
               <option value="cart">Cart</option><option value="gift">Gift</option>
@@ -74,20 +76,22 @@
           <h2>Always open a site in…</h2>
           <p class="desc">Send a site to its container automatically, every time.</p>
           <div class="form-row">
-            <input type="text" id="assignSite" placeholder="example.com" aria-label="Site">
-            <select id="assignContainer" aria-label="Container"></select>
+            <label class="sr-only" for="assignSite">Site to always open in a container</label>
+            <input type="text" id="assignSite" placeholder="example.com" aria-describedby="containersStatus">
+            <label class="sr-only" for="assignContainer">Container</label>
+            <select id="assignContainer" aria-describedby="containersStatus"></select>
             <button class="btn" id="assignBtn">Assign</button>
           </div>
           <div class="row" style="margin-top:8px">
             <div class="tx"><strong>Auto-open assigned sites</strong>
             <span>Off by default. When on, an assigned site reopens in its container.</span></div>
-            <label class="switch"><input type="checkbox" id="autoOpen"><i></i></label>
+            <label class="switch"><input type="checkbox" id="autoOpen" aria-label="Auto-open assigned sites"><i></i></label>
           </div>
           <div id="assignList"></div>
         </div>
       </div>
       <p class="note"><b>Honest limit:</b> Personal and Work here are containers — separate cookies and logins inside one browser profile. A fully separate browser profile (own history, own settings) needs the Oxide launcher; an extension cannot switch profiles.</p>
-      <p class="status" id="containersStatus" role="status"></p>
+      <p class="status" id="containersStatus" role="status" aria-live="polite"></p>
     </section>
 
     <!-- ================= Split view ================= -->
@@ -132,7 +136,7 @@
         </div>
         <p class="note">Arranging moves the right tab into a new window and sizes both windows to fill the screen. Nothing is reloaded and no site is framed — logins, video and extensions keep working. Some window managers may refuse exact placement; then drag the edges once and Oxide remembers nothing about it.</p>
       </div>
-      <p class="status" id="splitStatus" role="status"></p>
+      <p class="status" id="splitStatus" role="status" aria-live="polite"></p>
     </section>
   </main>
 </div>

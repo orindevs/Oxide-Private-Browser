@@ -154,12 +154,35 @@
       if (ext) { var o = {}; o["oxideReader-" + k] = v; ext.storage.local.set(o).catch(function () {}); }
     }
   };
-  function setTheme(name) {
+  function setTheme(name, persist) {
     document.body.dataset.theme = name;
     document.querySelectorAll("[data-set-theme]").forEach(function (b) {
       b.classList.toggle("selected", b.dataset.setTheme === name);
     });
-    store.set("theme", name);
+    if (persist !== false) { readerThemeStored = true; store.set("theme", name); }
+  }
+  /* Audit batch 3: with no stored Reader theme, the article
+     follows the app theme (native forces prefers-color-scheme
+     for explicit Light/Dark/Obsidian). The default is not
+     persisted, so it keeps following until the user picks a
+     Reader theme themselves; a stored choice always wins.
+     Audit batch 4: native mirrors the resolved theme into slice
+     storage ({oxideTheme} -> html[data-theme]), so Obsidian is
+     distinct from Dark: pitch-black chrome (reader.css) and a
+     Black article default. */
+  var readerThemeStored = false;
+  function applyAppTheme(t) {
+    if (t !== "light" && t !== "dark" && t !== "obsidian") return;
+    root.dataset.theme = t;
+    if (!readerThemeStored) setTheme(defaultTheme(), false);
+  }
+  function defaultTheme() {
+    if (root.dataset.theme === "obsidian") return "black";
+    if (root.dataset.theme === "light") return "light";
+    try {
+      return window.matchMedia("(prefers-color-scheme: light)").matches
+        ? "light" : "dark";
+    } catch (e) { return "dark"; }
   }
   document.querySelectorAll("[data-set-theme]").forEach(function (b) {
     b.addEventListener("click", function () { setTheme(b.dataset.setTheme); });
@@ -194,7 +217,8 @@
     store.set("leading", leading.value);
   });
   function applyStored(prefs) {
-    setTheme(prefs.theme || "dark");
+    readerThemeStored = !!prefs.theme;
+    setTheme(prefs.theme || defaultTheme(), !!prefs.theme);
     fontSize = Math.min(32, Math.max(12,
       parseInt(prefs["font-size"] || "19", 10) || 19));
     applyFontSize();
@@ -215,6 +239,7 @@
   // Extension storage is the source of truth (Settings panel writes there).
   if (ext) {
     ext.storage.local.get(null).then(function (all) {
+      applyAppTheme(all && all.oxideTheme);
       var prefs = {};
       Object.keys(all || {}).forEach(function (k) {
         if (k.indexOf("oxideReader-") === 0)
@@ -223,6 +248,8 @@
       applyStored(prefs);
     }).catch(function () { applyStored({}); });
     ext.storage.onChanged.addListener(function (changes) {
+      if (changes.oxideTheme)
+        applyAppTheme(changes.oxideTheme.newValue);
       var prefs = {};
       var any = false;
       Object.keys(changes).forEach(function (k) {
@@ -235,7 +262,7 @@
       if (any) {
         // Merge over current control values so one key does not reset rest.
         applyStored(Object.assign({
-          theme: document.body.dataset.theme,
+          theme: readerThemeStored ? document.body.dataset.theme : "",
           "font-size": String(fontSize),
           font: article.classList.contains("sans") ? "sans" : "serif",
           width: width.value, leading: leading.value,
@@ -243,7 +270,7 @@
       }
     });
   } else {
-    applyStored({ theme: store.get("theme", "dark"),
+    applyStored({ theme: store.get("theme", ""),
       "font-size": store.get("font-size", "19"), font: store.get("font", "serif"),
       width: store.get("width", "680"), leading: store.get("leading", "170"),
       engine: store.get("engine", "google") });

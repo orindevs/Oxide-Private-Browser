@@ -43,7 +43,11 @@ const EXTRACTOR = `(() => {
     if (el.tagName === "ARTICLE") score *= 1.5;
     if (score > bestScore) { bestScore = score; best = el; }
   }
-  const root = bestScore > 200 ? best : document.body;
+  const rootEl = bestScore > 200 ? best : document.body;
+  // Clone so style/script text (Wikipedia .mw-parser-output CSS)
+  // never leaks into article blocks, without mutating the page.
+  const root = rootEl.cloneNode(true);
+  root.querySelectorAll("script, style, noscript").forEach((e) => e.remove());
   const blocks = [];
   const seen = new Set();
   for (const el of root.querySelectorAll("h2, h3, p, blockquote, li, pre")) {
@@ -58,14 +62,25 @@ const EXTRACTOR = `(() => {
   }
   const title = clean(document.querySelector("h1")?.textContent) ||
     clean(document.title);
-  const byline = clean(document.querySelector(
+  let byline = clean(document.querySelector(
     "meta[name=author], meta[property='article:author']")?.content) ||
     clean(document.querySelector("[rel=author], .byline, [class*=author]")?.textContent)
       .slice(0, 80);
+  // Reject navigation/authority-control junk masquerading as an
+  // author (Wikipedia: "showAuthority control databases ...").
+  if (/authority control/i.test(byline) ||
+      (byline.length > 40 &&
+        byline.length / Math.max(1, byline.split(" ").length) > 11))
+    byline = "";
   const standfirst = clean(document.querySelector(
     "meta[name=description], meta[property='og:description']")?.content);
   const pageText = clean(document.body?.innerText).slice(0, 20000).toLowerCase();
-  const gated = /sign in to (continue|read)|subscribe to (continue|read)|already a subscriber|members? only|paywall/.test(pageText);
+  // Only call it gated when little readable text actually loaded;
+  // a long article mentioning sign-in/subscribe (Wikipedia) is not
+  // behind a wall.
+  const extractedChars = blocks.reduce((n, b) => n + b.text.length, 0);
+  const gated = extractedChars < 1500 &&
+    /sign in to (continue|read)|subscribe to (continue|read)|already a subscriber|members? only|paywall/.test(pageText);
   return { title, byline, standfirst, blocks, gated,
     lang: document.documentElement.lang || "",
     url: location.href, host: location.hostname };

@@ -42,7 +42,7 @@ select{font:inherit;font-size:13px;color:var(--text);background:var(--surface2);
 select:hover{border-color:var(--accent)}
 .toggle{position:relative;flex:0 0 auto;cursor:pointer}.toggle input{position:absolute;opacity:0}
 .toggle i{display:block;width:42px;height:24px;border-radius:999px;background:#34343B;position:relative}
-.toggle i::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:18px;height:18px;border-radius:50%;background:#F4F4F6;transition:transform .15s}
+.toggle i::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:18px;height:18px;border-radius:50%;background:#F4F4F6;transition:transform var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1))}
 .toggle input:checked+i{background:var(--accent)}
 .toggle input:checked+i::after{transform:translateX(18px)}
 .toggle input:focus-visible+i{outline:2px solid var(--accent-text);outline-offset:2px}
@@ -69,11 +69,11 @@ button,input,select,textarea{font-family:inherit}
    more), hover colour settles, reduced-motion stills it. */
 @keyframes ox-ob-page-in{from{opacity:0;transform:translateY(10px) scale(.995)}to{opacity:1;transform:none}}
 .panel{animation:ox-ob-page-in .25s cubic-bezier(0,0,.2,1) both}
-.btn,.accents button,select{transition:background-color .2s ease,color .2s ease,border-color .2s ease,transform .2s ease}
+.btn,.accents button,select{transition:background-color var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1)),color var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1)),border-color var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1)),transform var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1))}
 .btn:active,.accents button:active{transform:scale(.97)}
 .btn:focus-visible,select:focus-visible,.accents button:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
-.toggle i{transition:background-color .2s ease}
-.toggle i::after{transition:transform .2s ease}
+.toggle i{transition:background-color var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1))}
+.toggle i::after{transition:transform var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1))}
 @media (prefers-reduced-motion:reduce){
   .panel{animation:none}
   .btn,.accents button,select,.toggle i,.toggle i::after{transition:none}

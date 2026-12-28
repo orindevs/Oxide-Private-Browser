@@ -20,26 +20,13 @@
   --lwt-text-color:var(--oxide-text)!important;
   --tab-selected-bgcolor:var(--oxide-surface)!important;
   --tab-selected-textcolor:var(--oxide-text)!important;
-  --toolbar-field-background-color:var(--oxide-surface)!important;
-  --toolbar-field-color:var(--oxide-text)!important;
-  --toolbar-field-border-color:rgba(255,107,43,.3)!important;
-  --toolbar-field-focus-border-color:var(--oxide-ember)!important;
-  --toolbarbutton-hover-background:rgba(255,107,43,.18)!important;
-  --toolbarbutton-active-background:rgba(255,107,43,.28)!important;
   --chrome-content-separator-color:rgba(255,107,43,.25)!important;
 }
 #navigator-toolbox{background:var(--oxide-bg)!important;color:var(--oxide-text)!important;
   border-bottom:1px solid rgba(255,107,43,.25)!important}
-#TabsToolbar{background:transparent!important;color:var(--oxide-text)!important}
-.tabbrowser-tab{color:rgba(244,244,246,.72)!important}
-.tabbrowser-tab[selected]{color:var(--oxide-text)!important}
-.tabbrowser-tab .tab-background{border-radius:12px 12px 0 0!important;margin-block:4px 0!important}
-.tabbrowser-tab[selected] .tab-background{background:var(--oxide-surface)!important;
-  box-shadow:inset 0 2px 0 var(--oxide-ember)!important}
+
 .tabbrowser-tab:hover .tab-background{background:rgba(255,107,43,.10)!important}
-#nav-bar{background:var(--oxide-bg)!important;box-shadow:none!important;
-  color:var(--oxide-text)!important;padding-block:4px!important}
-#urlbar,#searchbar{color:var(--oxide-text)!important}
+
 #urlbar-background,.urlbar-background{background:var(--oxide-surface)!important;
   background-image:none!important;
   border:1px solid rgba(255,107,43,.3)!important;border-radius:999px!important}
@@ -50,74 +37,44 @@
   border-color:rgba(255,107,43,.55)!important;
   box-shadow:inset 0 0 0 1px rgba(255,107,43,.28)!important}
 #urlbar[focused] #urlbar-background{border-color:var(--oxide-ember)!important}
-#urlbar-input::placeholder{color:rgba(244,244,246,.55)!important}
 .toolbarbutton-1{color:var(--oxide-text)!important}
-/* Header icons explicit colour both themes (never stock-theme
-   dark-on-dark); light override below wins in Light. */
-#nav-bar{--toolbarbutton-icon-fill:#E8E8EC!important}
-#nav-bar .toolbarbutton-1{color:#E8E8EC!important;margin:0 1px;
-  --toolbarbutton-icon-fill:#E8E8EC!important;fill:#E8E8EC!important}
+
 :root.ox-light #nav-bar{--toolbarbutton-icon-fill:#3C3C44!important}
 :root.ox-light #nav-bar .toolbarbutton-1{color:#3C3C44!important;
   --toolbarbutton-icon-fill:#3C3C44!important;fill:#3C3C44!important}
 #nav-bar .toolbarbutton-1>.toolbarbutton-icon,
 #nav-bar .toolbarbutton-1>.toolbarbutton-badge-stack>.toolbarbutton-icon{
-  -moz-context-properties:fill!important;fill:#E8E8EC!important}
-:root.ox-light #nav-bar .toolbarbutton-1>.toolbarbutton-icon,
-:root.ox-light #nav-bar .toolbarbutton-1>.toolbarbutton-badge-stack>.toolbarbutton-icon{
-  fill:#3C3C44!important}
-#nav-bar .toolbarbutton-1{min-width:36px!important;-moz-context-properties:fill!important}
+  -moz-context-properties:fill!important;}
+#nav-bar .toolbarbutton-1{-moz-context-properties:fill!important}
 #nav-bar .toolbarbutton-1>.toolbarbutton-icon{box-sizing:content-box!important}
-.toolbarbutton-1:hover>.toolbarbutton-icon,
-.toolbarbutton-1:hover>.toolbarbutton-badge-stack{
-  background:rgba(255,107,43,.18)!important;border-radius:10px!important}
-.toolbarbutton-1[disabled]{opacity:.38!important}
-#PersonalToolbar{background:var(--oxide-bg)!important;color:var(--oxide-text)!important}
+
 /* No Firefox-account / Firefox-View entry points in Oxide chrome
    (also disabled by prefs in profile/user.js; this is belt-and-braces). */
 #fxa-toolbar-menu-button,#firefox-view-button{display:none!important}
-panelview,.PanelUI-subView{background:var(--oxide-surface)!important;color:var(--oxide-text)!important}
+panelview,.PanelUI-subView{color:var(--oxide-text)!important}
 /* Flat menus (Qasim 2026-12-26): one surface, rows transparent —
    no thick pill/card background per row. Hover row only. */
 /* Chrome-quality rounded menus: popup itself carries the opaque
    Oxide surface (transparent popup = native grey + black corners
    without an alpha compositor; real ESR capture 2026-12-27). */
-menupopup{-moz-appearance:none!important;appearance:none!important;
-  --panel-background:var(--oxide-surface);--panel-background-color:var(--oxide-surface);--panel-text-color:var(--oxide-text);--panel-padding:8px;--arrowpanel-background:var(--oxide-surface);
-  --panel-border-color:#34343B;--arrowpanel-border-color:#34343B;
-  --panel-border-radius:14px;--panel-box-shadow-margin:0px;
-  background:var(--oxide-surface)!important;color:var(--oxide-text)!important;
-  border:1px solid #34343B!important;border-radius:14px!important;padding:0!important;
+menupopup{-moz-appearance:none!important;appearance:none!important;--panel-padding:8px;--panel-box-shadow-margin:0px;padding:0!important;
   box-shadow:none!important}
-menupopup::part(arrowscrollbox){background:var(--oxide-surface)!important;
-  color:var(--oxide-text)!important;border:1px solid #34343B!important;
-  border-radius:14px!important;padding:8px!important;margin:0!important;
-  box-shadow:0 12px 36px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4)!important}
+menupopup::part(arrowscrollbox){margin:0!important;}
 @media (-moz-platform: linux) and (not (-moz-gtk-csd-transparency-available)){
   menupopup,menupopup::part(arrowscrollbox){border-radius:0!important}}
 menupopup menuitem,menupopup menu{background:transparent!important;border:0!important;
-  margin:0!important;box-shadow:none!important;border-radius:8px!important;
-  color:var(--oxide-text)!important;padding:7px 12px 7px 10px!important;min-height:34px!important}
-menupopup menuitem:hover,menupopup menu:hover,
-menupopup menuitem[_moz-menuactive="true"],menupopup menu[_moz-menuactive="true"]{
-  background:#2A2A2E!important}
-menupopup menuseparator{border-top:1px solid #2C2C32!important;margin:6px 8px!important}
+  margin:0!important;box-shadow:none!important;}
+
 #appMenu-popup{background:transparent!important;border:0!important;box-shadow:none!important}
 #appMenu-popup .panel-arrow{display:none!important}
-#appMenu-popup .panel-arrowcontent{background:var(--oxide-surface)!important;
-  border:1px solid #34343B!important;border-radius:16px!important;
-  box-shadow:0 12px 36px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4)!important}
 .subviewbutton{background:transparent!important;border:0!important;margin:0!important;
-  box-shadow:none!important;border-radius:8px!important;color:var(--oxide-text)!important}
-.subviewbutton:hover{background:#2A2A2E!important}
+  box-shadow:none!important;}
 /* Empty bookmarks bar: hide stock placeholder + cyan link */
 #PersonalToolbar #PlacesToolbarEmpty,#personal-toolbar-empty{display:none!important}
 /* Notification bars (e.g. sandbox warning) in Oxide colours — styled, never hidden. */
 notification-message,.notificationbox-stack notification{
   background:var(--oxide-surface)!important;color:var(--oxide-text)!important;
   border-inline-start:3px solid var(--oxide-ember)!important}
-/* Extension toolbar icons: force square 16px (SVG icons otherwise squeeze). */
-[id$="-browser-action"] .toolbarbutton-icon{width:16px!important;height:16px!important}
 /* New-tab extension identity chip label ("Extension (Oxide Home)") is Firefox
    wording; keep the identity icon, drop the label. Fork should remove both. */
 #identity-icon-label{display:none!important}
@@ -137,16 +94,13 @@ notification-message,.notificationbox-stack notification{
 :root.ox-light{--oxide-bg:#F4F4F6;--oxide-surface:#FFFFFF;--oxide-raised:#F0F0F3;--oxide-border:#D8D8E0;--oxide-text:#17171A;
   --toolbar-field-background-color:#F0F0F3!important;
   --toolbar-field-border-color:#D8D8E0!important;
-  --toolbarbutton-hover-background:rgba(23,23,26,.08)!important;
-  --toolbarbutton-active-background:rgba(23,23,26,.14)!important;
   --chrome-content-separator-color:#D8D8E0!important}
 :root.ox-light #navigator-toolbox{border-bottom-color:#D8D8E0!important}
 :root.ox-light .tabbrowser-tab{color:#4A4A55!important}
 :root.ox-light #urlbar-background{background:#F0F0F3!important;border-color:#D8D8E0!important}
-:root.ox-light #urlbar-input::placeholder{color:#767682!important}
 :root.ox-light .toolbarbutton-1:hover>.toolbarbutton-icon{background:rgba(23,23,26,.08)!important}
-:root.ox-light menupopup{--panel-background:#FFFFFF;--panel-background-color:#FFFFFF;--panel-text-color:#17171A;--arrowpanel-background:#FFFFFF;background:#FFFFFF!important;border-color:#D8D8E0!important}
-:root.ox-light menupopup::part(arrowscrollbox){background:#FFFFFF!important;border-color:#D8D8E0!important;box-shadow:0 12px 36px rgba(23,23,26,.18)!important}
+:root.ox-light menupopup{--panel-background:#FFFFFF;--panel-background-color:#FFFFFF;--panel-text-color:#17171A;--arrowpanel-background:#FFFFFF;border-color:#D8D8E0!important}
+:root.ox-light menupopup::part(arrowscrollbox){border-color:#D8D8E0!important;box-shadow:0 12px 36px rgba(23,23,26,.18)!important}
 :root.ox-light menupopup menuitem:hover,:root.ox-light menupopup menu:hover{background:#ECECF0!important}
 :root.ox-light menupopup menuseparator{border-top-color:#E2E2E8!important}
 :root.ox-light #appMenu-popup .panel-arrowcontent{border-color:#D8D8E0!important;box-shadow:0 12px 36px rgba(23,23,26,.18)!important}
@@ -154,7 +108,6 @@ notification-message,.notificationbox-stack notification{
 :root.ox-light #PanelUI-menu-button .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='%233C3C44'%3E%3Ccircle cx='12' cy='5' r='1.9'/%3E%3Ccircle cx='12' cy='12' r='1.9'/%3E%3Ccircle cx='12' cy='19' r='1.9'/%3E%3C/svg%3E")!important}
 
 :root.ox-obsidian{--oxide-bg:#000000;--oxide-surface:#050505;--oxide-raised:#0A0A0B;--oxide-border:#1E1E22}
-:root.ox-obsidian #nav-bar{background:#000000!important}
 :root.ox-obsidian #urlbar-background{background:#050505!important;border-color:#26262B!important}
 
 /* Oxide Inspect/DevTools (Qasim 2026-12-26): ember/obsidian over
@@ -171,14 +124,14 @@ notification-message,.notificationbox-stack notification{
   --theme-toolbar-hover:#242428!important;
   --theme-toolbar-separator:rgba(255,107,43,.25)!important;
   --theme-selection-background:#FF6B2B!important;
-  --theme-selection-color:#FFFFFF!important;
+  --theme-selection-color:#1C1C1F!important;
   --theme-focus-outline-color:#FF6B2B!important;
   --blue-50:#FF6B2B!important;--blue-40:#FF8A50!important;
 }
 :root.theme-light{
   --theme-toolbar-selected-color:#C2410C!important;
   --theme-selection-background:#FF6B2B!important;
-  --theme-selection-color:#FFFFFF!important;
+  --theme-selection-color:#1C1C1F!important;
   --theme-focus-outline-color:#C2410C!important;
   --blue-50:#E55A1F!important;--blue-60:#C2410C!important;
 }
@@ -221,7 +174,7 @@ notification-message,.notificationbox-stack notification{
 #sidebar-box[sidebarcommand="spaces_oxide_orin-sidebar-action"]>#sidebar-header{display:none!important}
 /* Spaces floating popup: overlay the page, transparent gap — no
    grey sidebar column behind the card (Qasim 2026-12-27). */
-#browser{position:relative!important;background:transparent!important}
+#browser{position:relative!important;}
 #sidebar-box[sidebarcommand="spaces_oxide_orin-sidebar-action"]{
  position:absolute!important;top:14px!important;bottom:14px!important;
  right:14px!important;margin:0!important;z-index:50!important;
@@ -243,12 +196,11 @@ notification-message,.notificationbox-stack notification{
    pill chip (dot when unnamed), group-colour underline on grouped
    tabs (engine), flat Oxide group editor. Mirrors the native
    layer CSS so the shipped profile matches. */
-.tab-group-label{border-radius:999px!important;padding:2px 11px!important;
-  font-size:12.5px!important;font-weight:650!important;min-width:22px;text-align:center}
+.tab-group-label{font-weight:650!important;min-width:22px;text-align:center}
 .tab-group-label-hover-highlight{border-radius:999px!important}
 /* Paint every layer, not only the variables: the panel body kept
    the stock grey canvas (theme vars, not this element's). */
-.tab-group-editor-panel{background:#17171A!important;color:#F4F4F6!important;
+.tab-group-editor-panel{color:#F4F4F6!important;
   --panel-background-color:#17171A!important;--panel-background:#17171A!important;--background-color-canvas:#17171A!important;--background-color-box:#17171A!important;--panel-color:#F4F4F6!important;
   --arrowpanel-background:#17171A!important;--arrowpanel-color:#F4F4F6!important;
   --arrowpanel-border-color:#2C2C32!important;--panel-border-color:#2C2C32!important;
@@ -262,39 +214,26 @@ notification-message,.notificationbox-stack notification{
 .tab-group-editor-swatch{border-radius:50%!important;width:19px!important;height:19px!important}
 .tab-group-editor-panel .subviewbutton{border-radius:8px!important;padding:7px 10px!important}
 .tab-group-editor-panel .subviewbutton:hover{background:#242428!important}
-.tab-group-editor-panel::part(content){background:#17171A!important;color:#F4F4F6!important;border:1px solid #2C2C32!important;border-radius:14px!important}
+.tab-group-editor-panel::part(content){color:#F4F4F6!important;border:1px solid #2C2C32!important;border-radius:14px!important}
 .tab-group-editor-panel .panel-view-body,.tab-group-editor-panel .panel-subview-body,.tab-group-editor-panel .panel-header,.tab-group-editor-panel .tab-group-editor-actions{background:#17171A!important;color:#F4F4F6!important}
-:root.ox-light .tab-group-editor-panel{background:#FFFFFF!important;color:#17171A!important;--panel-background:#FFFFFF!important;--panel-background-color:#FFFFFF!important;--background-color-canvas:#FFFFFF!important;--background-color-box:#FFFFFF!important;--panel-color:#17171A!important;--arrowpanel-background:#FFFFFF!important;--arrowpanel-color:#17171A!important;--arrowpanel-border-color:#E2E2E8!important;--panel-border-color:#E2E2E8!important}
+:root.ox-light .tab-group-editor-panel{color:#17171A!important;--panel-background:#FFFFFF!important;--panel-background-color:#FFFFFF!important;--background-color-canvas:#FFFFFF!important;--background-color-box:#FFFFFF!important;--panel-color:#17171A!important;--arrowpanel-background:#FFFFFF!important;--arrowpanel-color:#17171A!important;--arrowpanel-border-color:#E2E2E8!important;--panel-border-color:#E2E2E8!important}
 :root.ox-light .tab-group-editor-panel::part(content),:root.ox-light .tab-group-editor-panel .panel-view-body,:root.ox-light .tab-group-editor-panel .panel-subview-body,:root.ox-light .tab-group-editor-panel .panel-header{background:#FFFFFF!important;color:#17171A!important;border-color:#E2E2E8!important}
-:root.ox-obsidian .tab-group-editor-panel{background:#050505!important;--panel-background:#050505!important;--panel-background-color:#050505!important;--background-color-canvas:#050505!important;--background-color-box:#050505!important;--arrowpanel-background:#050505!important;--arrowpanel-border-color:#1E1E22!important;--panel-border-color:#1E1E22!important}
+:root.ox-obsidian .tab-group-editor-panel{--panel-background:#050505!important;--panel-background-color:#050505!important;--background-color-canvas:#050505!important;--background-color-box:#050505!important;--arrowpanel-background:#050505!important;--arrowpanel-border-color:#1E1E22!important;--panel-border-color:#1E1E22!important}
 :root.ox-obsidian .tab-group-editor-panel::part(content),:root.ox-obsidian .tab-group-editor-panel .panel-view-body,:root.ox-obsidian .tab-group-editor-panel .panel-subview-body,:root.ox-obsidian .tab-group-editor-panel .panel-header{background:#050505!important;border-color:#1E1E22!important}
 :root.ox-light #tab-group-name{background:#F4F4F6!important;color:#17171A!important;border-color:#D8D8E0!important}
 :root.ox-light .tab-group-editor-panel .subviewbutton:hover{background:#ECECF0!important}
-
-/* Chrome polish (2026-12-27, mirrors oxide-native.js): selected
-   tab merges into nav bar, no red tab outline, ember toolbar
-   hover/active (ESR 153 vars), suggestions without Firefox
-   Suggest/search pill, print preview without grey line. */
-:root{--toolbarbutton-background-color-hover:rgba(255,107,43,.16)!important;
-  --toolbarbutton-background-color-active:rgba(255,107,43,.26)!important;
-  --button-background-color-hover:rgba(255,107,43,.16)!important;
-  --button-background-color-active:rgba(255,107,43,.26)!important}
-#TabsToolbar{background:var(--oxide-bg)!important;border-bottom:0!important}
-#nav-bar{background:var(--oxide-surface)!important;border-top:0!important;box-shadow:none!important}
+#TabsToolbar{border-bottom:0!important}
+#nav-bar{border-top:0!important;}
 .tabbrowser-tab,.tabbrowser-tab .tab-background,
 .tabbrowser-tab[selected] .tab-background{outline:none!important;box-shadow:none!important}
-.tabbrowser-tab[selected] .tab-background{background:var(--oxide-surface)!important;
+.tabbrowser-tab[selected] .tab-background{
   border:0!important;border-radius:12px 12px 0 0!important;margin-bottom:-1px!important}
-#nav-bar .toolbarbutton-1:active>.toolbarbutton-icon,
-#nav-bar .toolbarbutton-1[open="true"]>.toolbarbutton-icon{
-  background:rgba(255,107,43,.26)!important;border-radius:10px!important}
 .urlbarView-row[type="sponsored"],.urlbarView-row[type="quickSuggest"],
 .urlbarView .search-one-offs,#urlbar-one-offs,
 #urlbar-search-mode-indicator,.searchmode-switcher,
 #searchmode-switcher,.urlbarView-action{display:none!important}
-.urlbarView{padding:6px!important;overflow:hidden!important}
-.urlbarView-row-inner{display:flex!important;align-items:center!important;
-  gap:10px!important;padding:8px 10px!important;min-width:0!important}
+.urlbarView{overflow:hidden!important}
+.urlbarView-row-inner{display:flex!important;align-items:center!important;min-width:0!important}
 .urlbarView-title,.urlbarView-url{white-space:nowrap!important;
   overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important}
 .tabDialogBox,.tab-modal-dialog,.dialogBox{background:var(--oxide-bg)!important;
@@ -347,15 +286,12 @@ panel[type="arrow"] .panel-arrowcontent,.tab-group-editor-panel,
 menupopup menuitem,menupopup menu,.subviewbutton,.urlbarView-row{
   transition:background-color var(--ox-motion-hover) var(--ox-ease-out),
     color var(--ox-motion-hover) var(--ox-ease-out)}
-#nav-bar .toolbarbutton-1>.toolbarbutton-icon{
-  transition:background-color var(--ox-motion-hover) var(--ox-ease-out),
-    transform 70ms var(--ox-ease-out)}
-#nav-bar .toolbarbutton-1:active>.toolbarbutton-icon{transform:none}
+
 @media (prefers-reduced-motion:reduce){
   #nav-bar .toolbarbutton-1>.toolbarbutton-icon,
   #nav-bar .toolbarbutton-1>.toolbarbutton-badge-stack,
   .tabbrowser-tab .tab-background,menupopup menuitem,menupopup menu,
-  .subviewbutton,.urlbarView-row{transition:none !important;animation:none !important}
+  .subviewbutton,.urlbarView-row{animation:none !important}
   #nav-bar .toolbarbutton-1:active>.toolbarbutton-icon{transform:none}
 }
 
@@ -463,7 +399,6 @@ menupopup menuitem,menupopup menu,.subviewbutton,.urlbarView-row{
     fill:var(--text-c)!important}
   :root.ox-obsidian #nav-bar{background:var(--surface)!important}
 
-
   /* Token migration Area 3: address bar (2026-12-28). Mirrors
    oxide-native.js. Brand orange hover/selected kept. */
   :root:not(.ox-density-spacious) #urlbar{min-height:var(--sp-8) !important;
@@ -504,7 +439,31 @@ menupopup menuitem,menupopup menu,.subviewbutton,.urlbarView-row{
     color:var(--muted) !important;background:transparent !important;
     transition:background-color var(--dur-state) var(--ease),
       color var(--dur-state) var(--ease) !important}
-  #oxide-shield-btn{color:var(--accent) !important}
+  /* Oxide logo Shield, right corner of the address bar
+     (Qasim 2026-12-28): logo 19 -> 19.5px (+0.5px) and a
+     little 4px gap from the bar's right corner. */
+  #oxide-shield-btn{color:var(--accent) !important;
+    margin-inline-end:4px !important}
+  #oxide-shield-btn svg{width:19.5px !important;
+    height:19.5px !important;display:block}
+  /* Accent saturation (audit batch3): slice toolbar glyphs ship
+     orange-stroked SVGs; at rest they read neutral like every
+     other chrome icon, brand orange on hover/open and for the
+     bookmarked state. Shield in the URL bar stays accent.
+     Same Lucide paths as the slice toolbar SVGs. */
+  #home_oxide_orin-browser-action .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23C9C9D1' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3Cpolyline points='9 22 9 12 15 12 15 22'/%3E%3C/svg%3E") !important}
+  #identity_oxide_orin-browser-action .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23C9C9D1' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4'/%3E%3Cpath d='M14 13.12c0 2.38 0 6.38-1 8.88'/%3E%3Cpath d='M17.29 21.02c.12-.6.43-2.3.5-3.02'/%3E%3Cpath d='M2 12a10 10 0 0 1 18-6'/%3E%3Cpath d='M2 16h.01'/%3E%3Cpath d='M21.8 16c.2-2 .131-5.354 0-6'/%3E%3Cpath d='M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2'/%3E%3Cpath d='M8.65 22c.21-.66.45-1.32.57-2'/%3E%3Cpath d='M9 6.8a6 6 0 0 1 9 5.2v2'/%3E%3C/svg%3E") !important}
+  #burn_oxide_orin-browser-action .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23C9C9D1' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2 0 0 0 2.5 2.5z'/%3E%3C/svg%3E") !important}
+  #library_oxide_orin-browser-action .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23C9C9D1' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z'/%3E%3C/svg%3E") !important}
+  :root.ox-light #home_oxide_orin-browser-action .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%233C3C44' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3Cpolyline points='9 22 9 12 15 12 15 22'/%3E%3C/svg%3E") !important}
+  :root.ox-light #identity_oxide_orin-browser-action .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%233C3C44' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4'/%3E%3Cpath d='M14 13.12c0 2.38 0 6.38-1 8.88'/%3E%3Cpath d='M17.29 21.02c.12-.6.43-2.3.5-3.02'/%3E%3Cpath d='M2 12a10 10 0 0 1 18-6'/%3E%3Cpath d='M2 16h.01'/%3E%3Cpath d='M21.8 16c.2-2 .131-5.354 0-6'/%3E%3Cpath d='M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2'/%3E%3Cpath d='M8.65 22c.21-.66.45-1.32.57-2'/%3E%3Cpath d='M9 6.8a6 6 0 0 1 9 5.2v2'/%3E%3C/svg%3E") !important}
+  :root.ox-light #burn_oxide_orin-browser-action .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%233C3C44' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2 0 0 0 2.5 2.5z'/%3E%3C/svg%3E") !important}
+  :root.ox-light #library_oxide_orin-browser-action .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%233C3C44' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z'/%3E%3C/svg%3E") !important}
+  #home_oxide_orin-browser-action:hover .toolbarbutton-icon,#home_oxide_orin-browser-action[open="true"] .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23FF6B2B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3Cpolyline points='9 22 9 12 15 12 15 22'/%3E%3C/svg%3E") !important}
+  #identity_oxide_orin-browser-action:hover .toolbarbutton-icon,#identity_oxide_orin-browser-action[open="true"] .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23FF6B2B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4'/%3E%3Cpath d='M14 13.12c0 2.38 0 6.38-1 8.88'/%3E%3Cpath d='M17.29 21.02c.12-.6.43-2.3.5-3.02'/%3E%3Cpath d='M2 12a10 10 0 0 1 18-6'/%3E%3Cpath d='M2 16h.01'/%3E%3Cpath d='M21.8 16c.2-2 .131-5.354 0-6'/%3E%3Cpath d='M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2'/%3E%3Cpath d='M8.65 22c.21-.66.45-1.32.57-2'/%3E%3Cpath d='M9 6.8a6 6 0 0 1 9 5.2v2'/%3E%3C/svg%3E") !important}
+  #burn_oxide_orin-browser-action:hover .toolbarbutton-icon,#burn_oxide_orin-browser-action[open="true"] .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23FF6B2B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2 0 0 0 2.5 2.5z'/%3E%3C/svg%3E") !important}
+  #library_oxide_orin-browser-action:hover .toolbarbutton-icon,#library_oxide_orin-browser-action[open="true"] .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23FF6B2B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z'/%3E%3C/svg%3E") !important}
+  #library_oxide_orin-browser-action[oxide-bookmarked='true'] .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23FF6B2B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z'/%3E%3C/svg%3E") !important}
   #oxide-lock:hover,#oxide-shield-btn:hover,.oxide-urlbar-btn:hover,
   :root.ox-light #oxide-lock:hover{
     background:var(--brand-hover) !important;color:var(--text-c) !important}
@@ -606,6 +565,7 @@ menupopup menuitem,menupopup menu,.subviewbutton,.urlbarView-row{
     transition:background-color var(--dur-state) var(--ease),
       border-color var(--dur-state) var(--ease) !important}
   #oxide-main-menu .mm-pill:hover{background:var(--brand-hover) !important;
+    color:var(--accent-text) !important;
     border-color:var(--accent) !important}
   #oxide-main-menu .mm-pill:active{background:var(--brand-pressed) !important}
   #oxide-main-menu .mm-pill svg{width:var(--icon) !important;
@@ -667,7 +627,8 @@ menupopup menuitem,menupopup menu,.subviewbutton,.urlbarView-row{
     font-size:var(--text) !important;padding:var(--sp-2) var(--sp-1) !important;
     border-radius:var(--r-md) !important;
     transition:background-color var(--dur-state) var(--ease) !important}
-  #oxide-main-menu .mm-bbtn:hover{background:var(--brand-hover) !important}
+  #oxide-main-menu .mm-bbtn:hover{background:var(--brand-hover) !important;
+    color:var(--accent-text) !important}
   #oxide-main-menu .mm-bbtn:active{background:var(--brand-pressed) !important}
   #oxide-main-menu .mm-edit-btn{color:var(--muted) !important;
     font-size:var(--text) !important;padding:var(--sp-1) var(--sp-2) !important;
@@ -738,10 +699,12 @@ menupopup menuitem,menupopup menu,.subviewbutton,.urlbarView-row{
     border-radius:var(--r-lg) !important;font-size:var(--text-sm) !important;
     padding:var(--sp-2) var(--sp-1) !important}
   .oxide-menu-topbtn:hover{background:var(--brand-hover) !important;
+    color:var(--accent-text) !important;
     border-color:var(--accent) !important}
   .oxide-menu-bottombtn{border-radius:var(--r-md) !important;
     font-size:var(--text) !important;padding:var(--sp-2) var(--sp-1) !important}
-  .oxide-menu-bottombtn:hover{background:var(--brand-hover) !important}
+  .oxide-menu-bottombtn:hover{background:var(--brand-hover) !important;
+    color:var(--accent-text) !important}
   #alltabs-popup{background:var(--menu-bg) !important;
     border:1px solid var(--border) !important;
     border-radius:var(--r-lg) !important;box-shadow:var(--shadow-menu) !important;
@@ -1068,11 +1031,11 @@ menupopup menuitem,menupopup menu,.subviewbutton,.urlbarView-row{
   #oxide-native-root .panel.settings-search-top .toggle::after{
     top:3px !important;left:3px !important;width:16px !important;
     height:16px !important;background:#FFFFFF !important;
-    transition:left var(--dur-state) var(--ease) !important}
+    transition:transform var(--dur-state) var(--ease) !important}
   #oxide-native-root .panel.settings-search-top .toggle.on{
     background:var(--ox-accent,#FF6B2B) !important}
   #oxide-native-root .panel.settings-search-top .toggle.on::after{
-    left:21px !important}
+    transform:translateX(18px) !important}
   #oxide-native-root .panel.settings-search-top .toggle:disabled{
     opacity:.38 !important}
   #oxide-native-root .panel.settings-search-top select,
@@ -1259,3 +1222,36 @@ menupopup menuitem,menupopup menu,.subviewbutton,.urlbarView-row{
       .settings-search-result,
     #oxide-native-root .panel.settings-search-top .ox-eng-opt{
       transition:none !important}}
+
+/* No bookmark icon in the toolbar (Qasim 2026-12-28): Bookmarks in the three-dot menu under History. */
+#library_oxide_orin-browser-action{display:none !important}
+
+/* State/edge (audit batch4 slice B): mirror of the native
+   data-ox-state layer in oxide-native.js. Needed here because
+   user-origin !important above (260px sidebar, token surfaces)
+   would otherwise beat the native author sheet in real
+   profiles. Settings/Sync + Private/Tor Home only. */
+@media (max-width:760px){
+  #oxide-native-root[data-ox-state] .panel:not(.sidebar-collapsed)
+    .nav{flex:0 0 200px !important;width:200px !important}}
+@media (forced-colors:active){
+  #oxide-native-root[data-ox-state],
+  #oxide-native-root[data-ox-state] .panel,
+  #oxide-native-root[data-ox-state] .main,
+  #oxide-native-root[data-ox-state] .nav,
+  #oxide-native-root[data-ox-state] .card,
+  #oxide-native-root[data-ox-state] .ox-state-banner{
+    background:Canvas !important;color:CanvasText !important;
+    box-shadow:none !important}
+  #oxide-native-root[data-ox-state] .card,
+  #oxide-native-root[data-ox-state] .nav,
+  #oxide-native-root[data-ox-state] button,
+  #oxide-native-root[data-ox-state] input,
+  #oxide-native-root[data-ox-state] select,
+  #oxide-native-root[data-ox-state] textarea{
+    border:1px solid ButtonText !important}
+  #oxide-native-root[data-ox-state] .toggle.on,
+  #oxide-native-root[data-ox-state] .nav button.active{
+    background:Highlight !important;color:HighlightText !important}
+  #oxide-native-root[data-ox-state] :focus-visible{
+    outline:2px solid Highlight !important;outline-offset:2px !important}}

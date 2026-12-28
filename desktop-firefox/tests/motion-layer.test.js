@@ -23,18 +23,24 @@ check("toolbar/tab/menu hover transitions, press dip no jitter",
     "#nav-bar .toolbarbutton-1:active>.toolbarbutton-icon",
     "background:var(--brand-pressed) !important") &&
   !uc.includes("transform:scale(.92)"));
-check("popup arrival from trigger side, toast rise",
-  has(native, "@keyframes ox-pop-in", "transform-origin:top right",
-    "@keyframes ox-toast-in", "#oxide-context-menu,"));
+check("popup/toast arrival instant, no pop keyframes (batch2)",
+  has(native, ":root.ox-anim-on .ox-sheet,:root.ox-anim-on #oxide-main-menu{animation:none}",
+    ":root.ox-anim-on #oxide-toast{animation:none}",
+    "#oxide-dropdown{animation:none}",
+    "menupopup,panel,.tab-group-editor-panel{animation:none !important}") &&
+  !native.includes("@keyframes ox-pop-in") &&
+  !native.includes("@keyframes ox-toast-in") &&
+  !native.includes("transform-origin:top right"));
 check("focus-visible parity with hover",
   has(native, "#oxide-main-menu .mm-row:focus-visible",
     ".oxide-urlbar-btn:focus-visible"));
 check("reduced motion stills chrome movement",
   has(native, "@media (prefers-reduced-motion:reduce)",
     "transition:none !important;animation:none !important"));
-check("tooltip warm neighbour + focus + fade + light",
-  has(native, "warmUntil", "warm ? 60", "focusin",
-    ":focus-visible", "opacity 125ms", "ox-light"));
+check("tooltip warm neighbour + focus + instant + light",
+  has(native, "warmUntil", "warm ? 60 : dwelt ? 150 : 500", "focusin",
+    ":focus-visible", "openPopupAtScreen", "ox-light") &&
+  !native.includes("opacity 125ms"));
 check("userChrome mirror motion + reduced",
   has(uc, '@import url("tokens.css")', "prefers-reduced-motion:reduce"));
 check("onboarding compact 760 card + entrance + reduced (both)",

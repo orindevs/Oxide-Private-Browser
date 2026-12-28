@@ -1,0 +1,89 @@
+/* Oxide state/edge layer (audit batch3 slice C, finding 10).
+   Canonical copy in shared/; each owned slice carries an identical
+   state-edge.css because XPIs cannot reference files outside their
+   slice (build-xpis.py local_refs). Keep copies byte-identical.
+   Loaded AFTER the slice stylesheet. Orange hover is untouched:
+   nothing here sets a hover background outside forced-colors. */
+
+/* ---- long text / narrow: never push controls off screen ---- */
+html,body{max-width:100%}
+body{overflow-x:clip}
+img,svg,video,canvas{max-width:100%}
+main,section,aside,.card,.row,.list-row,.shell,.panel,.grid2,
+.boost-grid,.customgrid,.stack,.target,.site-head,.toolbar,
+.cardhead,.card-head,.actions,.btn-row{min-width:0}
+p,li,dd,dt,span,strong,b,small,label,button,a,h1,h2,h3{
+  overflow-wrap:break-word}
+code,.mono,.host,.ttl,.sub,.title,.t,.d,.hint,.note,.status,
+#site,#seed,#canvasHash{overflow-wrap:anywhere}
+input,select,textarea{max-width:100%;min-width:0}
+.grow{min-width:0}
+/* URL/description lines wrap instead of overflowing their card
+   (tools target card overflowed at 1600px before this layer). */
+.target .d,.row .d{white-space:normal}
+button{white-space:normal}
+table{display:block;max-width:100%;overflow-x:auto}
+@media (max-width:640px){
+  main{padding-inline:16px}
+  .grid2,.boost-grid,.customgrid,.palette-grid{
+    grid-template-columns:1fr!important}
+  .actions,.btn-row{flex-wrap:wrap}
+  .seg{flex-wrap:wrap}
+}
+
+/* ---- offline + error banners, live region ---- */
+.oxide-state-stack{position:fixed;top:12px;left:50%;
+  transform:translateX(-50%);z-index:9999;display:grid;gap:8px;
+  width:min(720px,calc(100vw - 24px));pointer-events:none;
+  max-height:calc(100vh - 24px);overflow-y:auto}
+.oxide-state-banner{pointer-events:auto;display:flex;gap:12px;
+  align-items:flex-start;background:#242428;color:#F4F4F6;
+  border:1px solid rgba(255,107,43,.65);border-radius:12px;
+  padding:12px 14px;font-size:13.5px;line-height:1.5;
+  box-shadow:0 12px 32px rgba(0,0,0,.45);overflow-wrap:anywhere}
+.oxide-state-banner b{color:#FF6B2B;flex:0 0 auto}
+.oxide-state-banner .oxide-state-text{flex:1;min-width:0}
+.oxide-state-dismiss{flex:0 0 auto;background:none;border:0;
+  color:inherit;font:inherit;font-size:16px;line-height:1;
+  cursor:pointer;padding:2px 4px;border-radius:6px}
+.oxide-state-dismiss:hover{color:#FF6B2B}
+.oxide-visually-hidden{position:absolute!important;width:1px;
+  height:1px;margin:-1px;padding:0;overflow:hidden;
+  clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* ---- loading ---- */
+[aria-busy="true"]{cursor:progress}
+.oxide-spinner{display:inline-block;width:14px;height:14px;
+  flex:0 0 auto;border-radius:50%;vertical-align:-2px;
+  border:2px solid rgba(255,107,43,.3);border-top-color:#FF6B2B;
+  animation:oxide-state-spin .8s linear infinite}
+@keyframes oxide-state-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){
+  .oxide-spinner{animation:none}
+}
+
+/* ---- forced colors (Windows High Contrast) ----
+   System colours only; state must not rely on the orange tint. */
+@media (forced-colors:active){
+  *,*::before,*::after{forced-color-adjust:auto;
+    box-shadow:none!important;text-shadow:none!important}
+  body,main,aside,section,.card,.panel,.shell,.row,.list-row,
+  dialog,.oxide-state-banner{background:Canvas!important;
+    color:CanvasText!important}
+  button,input,select,textarea,.card,.panel,dialog,
+  .oxide-state-banner{border:1px solid ButtonText!important}
+  a{color:LinkText!important}
+  .switch>span,.switch>i,.toggle>i,.toggle>span{
+    border:1px solid ButtonText!important;background:Canvas!important}
+  :focus-visible{outline:2px solid Highlight!important;
+    outline-offset:2px!important}
+  button:disabled,input:disabled,select:disabled{
+    color:GrayText!important;border-color:GrayText!important}
+  input:checked,button[aria-checked="true"],.sel,.on,.active{
+    background:Highlight!important;color:HighlightText!important}
+  input:checked+span,input:checked+i{
+    background:Highlight!important;border:1px solid Highlight!important}
+  .oxide-state-banner b{color:CanvasText!important}
+  .oxide-spinner{border-color:GrayText;border-top-color:Highlight}
+  svg{color:currentColor}
+}

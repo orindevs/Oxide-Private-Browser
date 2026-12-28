@@ -27,7 +27,7 @@
       <div class="head-actions">
         <label class="search">
           <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="filter" type="search" placeholder="Find a tab" autocomplete="off">
+          <input id="filter" type="search" placeholder="Find a tab" autocomplete="off" aria-label="Find a tab in this Space">
         </label>
         <button class="btn ghost" id="newTab">
           <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New tab</button>
@@ -61,8 +61,8 @@
         <div class="section-head"><h2>Auto-sleep</h2></div>
         <div class="card settings">
           <div class="setting">
-            <div><strong>Sleep tabs after</strong><span>Set in Settings, under Performance</span></div>
-            <select id="sleepAfter" aria-label="Sleep tabs after" disabled title="Set in Settings, under Performance">
+            <div><strong>Sleep tabs after</strong><span id="sleepAfterSub">Set in Settings, under Performance</span></div>
+            <select id="sleepAfter" aria-label="Sleep tabs after (set in Settings, under Performance)" aria-describedby="sleepAfterSub" disabled title="Set in Settings, under Performance">
               <option value="0">Never</option>
               <option value="15">15 minutes</option>
               <option value="30">30 minutes</option>
@@ -71,12 +71,12 @@
             </select>
           </div>
           <div class="setting">
-            <div><strong>Never sleep pinned tabs</strong><span>Pinned tabs stay awake</span></div>
-            <button class="toggle on" disabled id="keepPinned" role="switch" title="Set in Settings, under Performance" aria-checked="true" aria-label="Never sleep pinned tabs"><i></i></button>
+            <div><strong>Never sleep pinned tabs</strong><span>Pinned tabs stay awake</span><span id="keepPinnedState">On · set in Settings, under Performance</span></div>
+            <button class="toggle on" disabled id="keepPinned" role="switch" title="On — set in Settings, under Performance" aria-checked="true" aria-label="Never sleep pinned tabs (on, set in Settings, under Performance)" aria-describedby="keepPinnedState" data-label="Never sleep pinned tabs"><i></i></button>
           </div>
           <div class="setting">
-            <div><strong>Never sleep playing audio</strong><span>Music and video keep playing</span></div>
-            <button class="toggle on" disabled id="keepAudio" role="switch" title="Set in Settings, under Performance" aria-checked="true" aria-label="Never sleep playing audio"><i></i></button>
+            <div><strong>Never sleep playing audio</strong><span>Music and video keep playing</span><span id="keepAudioState">On · set in Settings, under Performance</span></div>
+            <button class="toggle on" disabled id="keepAudio" role="switch" title="On — set in Settings, under Performance" aria-checked="true" aria-label="Never sleep playing audio (on, set in Settings, under Performance)" aria-describedby="keepAudioState" data-label="Never sleep playing audio"><i></i></button>
           </div>
           <div class="setting">
             <div><strong>Keep this Space separate</strong><span>Own cookies and logins, always</span></div>

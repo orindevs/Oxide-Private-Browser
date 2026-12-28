@@ -38,6 +38,8 @@ const ICON = {
 
 let toastTimer;
 function toast(msg, err) {
+  /* Toast is the visible surface; live region only, no duplicate banner. */
+  window.OxideState?.announce(msg);
   const t = $("#toast");
   t.textContent = msg; t.className = "toast" + (err ? " err" : ""); t.hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 4200);
@@ -189,6 +191,8 @@ async function viewTranslate() {
     if (privateTab)
       return toast("Translation is off in Private and Tor windows.", true);
     const useGoogle = s.translateEngine === "google" && s.googleTranslateOptIn;
+    if (useGoogle && window.OxideState?.isOffline())
+      return toast("You appear to be offline, so Google Translate was not opened. On-device translation still works.", true);
     if (!hasBrowser) return toast("Translation runs inside Oxide Browser.", true);
     if (useGoogle) {
       const url = kind === "page"
@@ -677,9 +681,12 @@ function route() {
   document.querySelectorAll("#nav a").forEach(a =>
     a.classList.toggle("on", a.dataset.view === (VIEWS[view] ? view : "translate")));
   main.innerHTML = "";
-  Promise.resolve(fn()).catch(e => {
+  OxideState.busy(main, Promise.resolve(fn()).catch(e => {
     main.innerHTML = `<h1>Something went wrong</h1><p class="sub">${esc(e.message || e)}</p>`;
-  });
+    window.OxideState?.announce("Something went wrong: " + (e.message || e), true);
+  }), "Loading");
+  if (window.OxideState?.isOffline())
+    window.OxideState.announce("You appear to be offline.");
   refreshMediaCount();
 }
 window.addEventListener("hashchange", route);

@@ -11,6 +11,27 @@
 // External stays selectable even if the vault part is not answering,
 // because External means Oxide stores and fills nothing.
 "use strict";
+/* Audit batch 4 slice A: native mirrors the resolved theme into
+   slice storage ({oxideTheme}); applying it as html[data-theme]
+   lets Obsidian pitch black differ from Dark (CSS mirror at the
+   end of the stylesheet). Live via storage.onChanged. */
+(function () {
+  const apply = (t) => {
+    if (t === "light" || t === "dark" || t === "obsidian")
+      document.documentElement.dataset.theme = t;
+  };
+  try {
+    const s = (typeof browser !== "undefined" && browser.storage)
+      ? browser.storage : null;
+    if (!s) return;
+    s.local.get("oxideTheme").then((r) => apply(r && r.oxideTheme))
+      .catch(() => {});
+    s.onChanged.addListener((c) => {
+      if (c.oxideTheme) apply(c.oxideTheme.newValue);
+    });
+  } catch (e) {}
+})();
+
 const $ = (s) => document.querySelector(s);
 const providers = [...document.querySelectorAll(".provider")];
 const ext = (typeof browser !== "undefined" && browser.runtime) ? browser : null;
@@ -66,6 +87,48 @@ function maskPendingPassword() {
     eye.setAttribute("aria-label", "Show password"); }
 }
 
+/* Vault-local live region (#vaultLive): lock-state changes are
+   announced even though they are not hint text. Hint/banner/chip
+   elements are themselves role=status/alert + aria-live. */
+function announce(msg) {
+  const el = $("#vaultLive"); if (!el || !msg) return;
+  el.textContent = "";
+  setTimeout(() => { el.textContent = msg; }, 30);
+}
+/* aria-invalid on the fields an error is about; cleared as soon
+   as the user edits any field. Errors stay tied to fields via
+   aria-describedby -> the hint element in vault.html. */
+function markInvalid(ids) {
+  ids.forEach((id) => { const el = $("#" + id);
+    if (el && !el.hidden) el.setAttribute("aria-invalid", "true"); });
+}
+document.addEventListener("input", (e) => {
+  if (e.target && e.target.removeAttribute)
+    e.target.removeAttribute("aria-invalid");
+});
+/* Backup/change-password gating: export, CSV import and changing
+   the master password need an unlocked vault, so they stay
+   disabled (with the reason in #backupHint/#changePwSub) until
+   refresh() proves the vault is open. Importing a backup stays
+   enabled while locked: it is the restore path and needs the
+   backup's own master password. */
+let vaultLocked = true;
+const GATED = ["exportBtn", "importCsvBtn", "changePwBtn",
+  "newMasterPw", "newMasterPwConfirm"];
+function syncVaultGates(locked) {
+  vaultLocked = !!locked;
+  GATED.forEach((id) => { const el = $("#" + id);
+    if (el) el.disabled = vaultLocked; });
+  const bh = $("#backupHint");
+  if (bh) bh.textContent = vaultLocked
+    ? "Unlock the vault first to export a backup or import a CSV " +
+      "— those buttons stay off until then. Importing a backup " +
+      "works while locked and needs that backup's master " +
+      "password in the field above."
+    : "Vault is unlocked: export and CSV import are available. " +
+      "Importing a backup needs that backup's master password " +
+      "in the field above and replaces this vault.";
+}
 function hint(id, msg) {
   const el = $(id); if (!el) return;
   el.textContent = msg || ""; el.classList.toggle("show", !!msg);
@@ -101,7 +164,8 @@ async function busy(btn, fn) {
   const label = btn.innerHTML; // icon buttons (eye) keep their SVG
   btn.disabled = true; btn.classList.add("busy");
   try { return await fn(); }
-  finally { btn.disabled = false; btn.classList.remove("busy");
+  finally { btn.disabled = GATED.includes(btn.id) ? vaultLocked : false;
+    btn.classList.remove("busy");
     btn.innerHTML = label; }
 }
 function syncControls() {
@@ -246,6 +310,11 @@ async function refresh() {
     : "Choose a master password (8+ characters). Logins are encrypted with it on this computer — if you forget it, the vault cannot be opened.";
   $("#unlockBtn").textContent = st.exists ? "Unlock" : "Create vault";
   $("#masterPwConfirm").hidden = !!st.exists;
+  const confirmField = $("#masterPwConfirmField");
+  if (confirmField) confirmField.hidden = !!st.exists;
+  if (vaultLocked !== !!st.locked)
+    announce(st.locked ? "Vault locked." : "Vault unlocked.");
+  syncVaultGates(st.locked);
   if (!st.locked) await drawList();
 }
 async function drawList() {
@@ -346,7 +415,10 @@ $("#unlockBtn").addEventListener("click", () => busy($("#unlockBtn"),
       $("#masterPw").value = ""; $("#masterPwConfirm").value = "";
       vaultHint("");
       await refresh();
-    } catch (e) { vaultHint(e.message); }
+    } catch (e) {
+      markInvalid(["masterPw", "masterPwConfirm"]);
+      vaultHint(e.message);
+    }
   }));
 ["masterPw", "masterPwConfirm"].forEach((id) =>
   $("#" + id).addEventListener("keydown", (e) => {
@@ -401,7 +473,11 @@ $("#loginForm").addEventListener("submit", async (e) => {
         ? "Saved, encrypted on this computer, with 2FA. The setup key will not be shown again."
         : "Saved, encrypted on this computer.");
       await refresh();
-    } catch (err) { vaultHint(err.message); }
+    } catch (err) {
+      markInvalid([!item.title && "fTitle", !item.password && "fPw"]
+        .filter(Boolean));
+      vaultHint(err.message);
+    }
   });
 });
 $("#pendingConfirm").addEventListener("click", () =>
@@ -507,6 +583,7 @@ $("#fileInput").addEventListener("change", async (e) => {
       if (!pw) {
         vaultHint("Type the backup's master password in the " +
           "“Backup master password” field, then import again.");
+        markInvalid(["importPw"]);
         $("#importPw").focus(); return;
       }
       if (!confirm("This replaces the vault already on this device. Continue?"))
@@ -531,7 +608,10 @@ $("#changePwBtn").addEventListener("click", () => busy($("#changePwBtn"),
       await send({ type: "vault:changePassword", password: $("#newMasterPw").value });
       $("#newMasterPw").value = ""; $("#newMasterPwConfirm").value = "";
       vaultHint("Master password changed and vault re-encrypted.");
-    } catch (e) { vaultHint(e.message); }
+    } catch (e) {
+      markInvalid(["newMasterPw", "newMasterPwConfirm"]);
+      vaultHint(e.message);
+    }
   }));
 
 // saving settings
@@ -588,7 +668,8 @@ async function grantBitwardenOrigins(server) {
 }
 $("#testBtn").addEventListener("click", () => busy($("#testBtn"), async () => {
   const server = $("#server").value.trim();
-  if (!server) { hint("#hint", "Type the Bitwarden server address first."); return; }
+  if (!server) { markInvalid(["server"]);
+    hint("#hint", "Type the Bitwarden server address first."); return; }
   if (!await persist({ server, email: $("#email").value.trim() })) return;
   try {
     await grantBitwardenOrigins(server);
@@ -598,6 +679,7 @@ $("#testBtn").addEventListener("click", () => busy($("#testBtn"), async () => {
       ? "Server answered. On a login page, tap Oxide fill."
       : "Server answered with an error (" + r.status + "). Check the address."));
   } catch (e) {
+    markInvalid(["server"]);
     hint("#hint", e.message);
   }
   if (!$("#email").value.trim())
@@ -649,7 +731,11 @@ $("#bwFetchBtn").addEventListener("click", () => busy($("#bwFetchBtn"),
         : "No Bitwarden login matches " + r.host + "." +
           (r.skippedOrg ? " (" + r.skippedOrg +
             " organisation logins are not fetched.)" : ""));
-    } catch (e) { hint("#hint", e.message); }
+    } catch (e) {
+      markInvalid(["bwMasterPw",
+        !$("#email").value.trim() && "email"].filter(Boolean));
+      hint("#hint", e.message);
+    }
     finally {
       // Master password never lingers in the field, win or lose.
       $("#bwMasterPw").value = "";

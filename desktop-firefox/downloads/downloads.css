@@ -33,9 +33,9 @@ main{flex:1;min-width:0}.panel{display:none}.panel.active{display:block}
 .strip strong{display:block;font-size:15.5px}.strip span{color:#9E9EA8;font-size:13.5px}
 .row-toggle{display:flex;align-items:center;gap:12px;font-size:14px;color:#D4D4D8;cursor:pointer}
 .toggle{position:absolute;opacity:0;pointer-events:none}
-.toggle+span{width:46px;height:27px;flex:none;border-radius:999px;background:rgba(255,255,255,.16);position:relative;transition:.15s}
-.toggle+span::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#F4F4F6;transition:.15s}
-.toggle:checked+span{background:#FF6B2B}.toggle:checked+span::after{left:22px;background:#1C1C1F}
+.toggle+span{width:46px;height:27px;flex:none;border-radius:999px;background:rgba(255,255,255,.16);position:relative;transition:background-color var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1))}
+.toggle+span::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#F4F4F6;transition:transform var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1)),background-color var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1))}
+.toggle:checked+span{background:#FF6B2B}.toggle:checked+span::after{transform:translateX(19px);background:#1C1C1F}
 .toggle:disabled+span{opacity:.55}
 .empty{text-align:center;padding:52px 24px 46px;margin-bottom:16px}
 .empty-icon{width:72px;height:72px;margin:0 auto 18px;border-radius:22px;display:grid;place-items:center;
@@ -88,9 +88,10 @@ button:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visib
 .card{margin-bottom:12px}.item{margin-bottom:12px;padding:14px 16px}.grid{gap:12px}.grid>.card{margin-bottom:0}.primary{min-height:36px;padding:0 16px}.ghost{min-height:32px;padding:0 12px}.item button{min-height:32px;padding:5px 12px}.nav{min-height:40px}
 header{backdrop-filter:none}
 /* Chrome press grammar: darker fill only (active rule above),
-   never scale; toggle thumb 80ms. */
+   never scale; toggle thumb 100ms token. */
 button:not(:disabled):active{transform:none}
-.switch span,.switch i,.toggle i,.toggle-wrap i,.switch span::after,.toggle-wrap i::after{transition:all .08s linear}
+.switch span,.switch i,.toggle i,.toggle-wrap i{transition:background-color var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1)),border-color var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1))}
+.switch span::after,.toggle-wrap i::after,.toggle i::after,.switch i::after{transition:transform var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1)),background-color var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1))}
 @media (hover:none){button:hover{box-shadow:none}}
 
 /* Chrome video recheck: date groups, file icon, source URL,
@@ -144,7 +145,7 @@ button:not(:disabled):active{transform:none}
   --hover:rgba(255,255,255,.06); --pressed:rgba(255,255,255,.10);
   --brand-hover:rgba(255,107,43,.16); --brand-pressed:rgba(255,107,43,.26);
   --brand-tab-hover:rgba(255,107,43,.10);
-  --accent:#FF6B2B; --on-accent:#1C1C1F; --danger:#FF4D2A;
+  --accent:#FF6B2B; --on-accent:#FFFFFF; --danger:#FF4D2A;
   --dur-state:100ms; --dur-menu:160ms; --ease:cubic-bezier(0,0,.2,1);
   --shadow-menu:0 12px 36px rgba(0,0,0,.45);
   --shadow-sheet:0 18px 44px rgba(0,0,0,.5);
@@ -183,7 +184,7 @@ nav{gap:var(--sp-1)}
 .grid{gap:var(--sp-3)}
 .mini{padding:var(--sp-4)}
 .mini-head{gap:var(--sp-2)}
-.mini-head svg{width:var(--icon-lg);height:var(--icon-lg);color:var(--accent)}
+.mini-head svg{width:var(--icon-lg);height:var(--icon-lg);color:var(--muted)} /* heading icon grey Dark/Obsidian, orange Light */
 .mini p{color:var(--muted);font-size:var(--text);line-height:var(--lh);margin:var(--sp-3) 0}
 .linklike{color:var(--accent);font-size:var(--text)}
 .settings{padding:0 var(--sp-4);margin-bottom:var(--sp-3)}
@@ -220,9 +221,9 @@ footer{color:var(--faint);font-size:var(--text-sm);padding:var(--sp-6) 0 var(--s
 .toggle+span{width:40px;height:22px;border-radius:var(--r-pill);
   background:var(--border);transition:background-color var(--dur-state) var(--ease)}
 .toggle+span::after{top:3px;left:3px;width:16px;height:16px;background:var(--text-c);
-  transition:left var(--dur-state) var(--ease)}
+  transition:transform var(--dur-state) var(--ease),background-color var(--dur-state) var(--ease)}
 .toggle:checked+span{background:var(--accent)}
-.toggle:checked+span::after{left:21px;background:var(--on-accent)}
+.toggle:checked+span::after{transform:translateX(18px);background:var(--on-accent)}
 .toggle:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
 /* State: orange brand hover/pressed (replaces grey currentColor
    inset overlay); containers get no hover tint, no scale/lift */
@@ -253,3 +254,47 @@ button,.nav,.item,.setting{
   *,*::before,*::after{transition:none !important;animation:none !important}
 }
 @media (hover:none){button:hover{box-shadow:none}}
+
+/* ---- Audit batch 3 slice A: Light mirror (finding 9) ----
+   Extension pages cannot read oxide.appearance.theme, but native
+   forces ui.systemUsesDarkTheme for an explicit Light/Dark/
+   Obsidian choice (cleared only for System), so
+   prefers-color-scheme here IS the app theme, not the OS
+   (verified in ESR harness: app Light -> matchMedia dark=false).
+   Values mirror profile/chrome/tokens.css .ox-light (batch 1
+   contrast: faint #6B6B78, accent-text #B23A0A). Orange fills,
+   brand hover and white-on-orange primaries are unchanged;
+   only orange used as small text drops to --accent-text.
+   Obsidian is told apart from Dark by the batch-4 storage
+   mirror below (html[data-theme="obsidian"]). */
+:root{--faint:#8A8A96;--accent-text:#FF6B2B;color-scheme:dark}
+@media (prefers-color-scheme:light){
+  :root{--bg:#F4F4F6;--surface:#FFFFFF;--raised:#F0F0F3;
+    --menu-bg:#FFFFFF;--border:#D8D8E0;--text-c:#17171A;
+    --muted:#5C5C68;--faint:#6B6B78;
+    --hover:rgba(23,23,26,.06);--pressed:rgba(23,23,26,.10);
+    --brand-hover:rgba(255,107,43,.14);
+    --brand-pressed:rgba(255,107,43,.22);
+    --brand-tab-hover:rgba(255,107,43,.10);
+    --accent-text:#B23A0A;
+    --shadow-menu:0 12px 36px rgba(23,23,26,.18);
+    --shadow-sheet:0 18px 44px rgba(23,23,26,.18);
+    color-scheme:light}
+  .nav.active,.linklike,.item .dl-name,.undo-toast button,
+  .mini-head svg,.dl-icon{color:var(--accent-text)}
+  button:focus-visible,select:focus-visible,a:focus-visible,
+  [tabindex]:focus-visible{outline-color:var(--accent-text)}
+}
+
+/* ---- Audit batch 4 slice A: Obsidian mirror ----
+   Native mirrors the resolved theme into this slice's storage
+   ({oxideTheme}); the slice JS sets html[data-theme], so Obsidian
+   is now distinct from Dark. Pitch-black values mirror
+   tokens.css .ox-obsidian. Orange brand hover and white-on-orange
+   primaries unchanged; heading icons grey in Obsidian (orange in
+   Light only, Qasim rule). Aliases (--surface2/--line/--card/
+   --elev) are var() refs and follow automatically. */
+html[data-theme="obsidian"]{--bg:#000000;--surface:#050505;
+  --raised:#0A0A0B;--menu-bg:#0A0A0B;--border:#1E1E22;
+  color-scheme:dark}
+html[data-theme="obsidian"] .mini-head svg{color:var(--muted)}

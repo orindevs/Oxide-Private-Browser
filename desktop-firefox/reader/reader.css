@@ -193,9 +193,10 @@ button:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visib
 /* Deep-research: 360px side drawer/panel, 16px padding. */
 .panel{width:360px}.panel-card{padding:16px}
 /* Chrome press grammar: darker fill only (active rule above),
-   never scale; toggle thumb 80ms. */
+   never scale; toggle thumb 100ms token. */
 button:not(:disabled):active{transform:none}
-.switch span,.switch i,.toggle i,.toggle-wrap i,.switch span::after,.toggle-wrap i::after{transition:all .08s linear}
+.switch span,.switch i,.toggle i,.toggle-wrap i{transition:background-color var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1)),border-color var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1))}
+.switch span::after,.toggle-wrap i::after,.toggle i::after,.switch i::after{transition:transform var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1)),background-color var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1))}
 @media (hover:none){button:hover{box-shadow:none}}
 /* Finding 9 (Chrome study): flat, unmistakable text selection.
    Same accent-at-45% grammar as Settings (settings.css ::selection)
@@ -219,7 +220,7 @@ button:not(:disabled):active{transform:none}
   --fs:13px; --fs-sm:12px; --lh:18px; --lh-sm:16px;
   --ox-bg:#121214; --ox-surface:#17171A; --ox-raised:#1C1C1F; --ox-border:#2C2C32;
   --brand-hover:rgba(255,107,43,.16); --brand-pressed:rgba(255,107,43,.26);
-  --accent:#FF6B2B; --on-accent:#1C1C1F;
+  --accent:#FF6B2B; --on-accent:#FFFFFF;
   --dur-state:100ms; --dur-menu:160ms; --ease:cubic-bezier(0,0,.2,1);
   --shadow-sheet:0 18px 44px rgba(0,0,0,.5);
   --icon:16px; --icon-lg:20px;
@@ -263,7 +264,7 @@ button:not(:disabled):active{transform:none}
   border-radius:var(--r-lg);padding:var(--sp-4);box-shadow:var(--shadow-sheet)}
 .panel-head{margin-bottom:var(--sp-2)}
 .panel-head h2{font-size:var(--fs);line-height:var(--lh);gap:var(--sp-2)}
-.panel-head h2 svg{color:var(--accent)}
+.panel-head h2 svg{color:var(--muted)} /* heading icon grey Dark/Obsidian, orange Light */
 .badge{font-size:var(--fs-sm);line-height:var(--lh-sm);
   padding:var(--sp-1) var(--sp-2);border-radius:var(--r-pill)}
 .lang-row{gap:var(--sp-2)}
@@ -353,3 +354,60 @@ button:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visib
   *,*::before,*::after{transition:none!important;animation:none!important;
     scroll-behavior:auto!important}
 }
+
+/* ---- Audit batch 3 slice A: Light mirror (finding 9) ----
+   Extension pages cannot read oxide.appearance.theme, but native
+   forces ui.systemUsesDarkTheme for an explicit Light/Dark/
+   Obsidian choice (cleared only for System), so
+   prefers-color-scheme here IS the app theme, not the OS
+   (verified in ESR harness: app Light -> matchMedia dark=false).
+   Values mirror profile/chrome/tokens.css .ox-light (batch 1
+   contrast: faint #6B6B78, accent-text #B23A0A). Orange fills,
+   brand hover and white-on-orange primaries are unchanged;
+   only orange used as small text drops to --accent-text.
+   Obsidian is told apart from Dark by the batch-4 storage
+   mirror below (html[data-theme="obsidian"]). */
+:root{--accent-text:#FF6B2B;color-scheme:dark}
+@media (prefers-color-scheme:light){
+  :root{--bg:#F4F4F6;--surface:#FFFFFF;--raised:#F0F0F3;
+    --menu-bg:#FFFFFF;--border:#D8D8E0;--text-c:#17171A;
+    --muted:#5C5C68;--faint:#6B6B78;
+    --hover:rgba(23,23,26,.06);--pressed:rgba(23,23,26,.10);
+    --brand-hover:rgba(255,107,43,.14);
+    --brand-pressed:rgba(255,107,43,.22);
+    --brand-tab-hover:rgba(255,107,43,.10);
+    --accent-text:#B23A0A;
+    --shadow-menu:0 12px 36px rgba(23,23,26,.18);
+    --shadow-sheet:0 18px 44px rgba(23,23,26,.18);
+    color-scheme:light}
+  :root{--bg:#F4F4F6;--surface:#FFFFFF;--text:#17171A;
+    --muted:#5C5C68;--line:#D8D8E0;
+    --ox-bg:#F4F4F6;--ox-surface:#FFFFFF;--ox-raised:#F0F0F3;
+    --ox-border:#D8D8E0}
+  /* Article colours stay the reader's own Light/Sepia/Dark/Black
+     choice (body[data-theme]); only the chrome around it and
+     the no-choice default follow the app theme. */
+  .kicker,.address .lock,.addr-btn.active,.panel-head h2 svg,
+  .gated-note svg,.guard-note svg{color:var(--accent-text)}
+  body[data-theme="light"]{--article-muted:#5C5C68}
+  button:focus-visible,select:focus-visible,a:focus-visible,
+  [tabindex]:focus-visible{outline-color:var(--accent-text)}
+}
+
+/* ---- Audit batch 4 slice A: Obsidian mirror ----
+   Native mirrors the resolved theme into this slice's storage
+   ({oxideTheme}); the slice JS sets html[data-theme], so Obsidian
+   is now distinct from Dark. Pitch-black values mirror
+   tokens.css .ox-obsidian. Orange brand hover and white-on-orange
+   primaries unchanged; heading icons grey in Obsidian (orange in
+   Light only, Qasim rule). Aliases (--surface2/--line/--card/
+   --elev) are var() refs and follow automatically. */
+html[data-theme="obsidian"]{--bg:#000000;--surface:#050505;
+  --raised:#0A0A0B;--menu-bg:#0A0A0B;--border:#1E1E22;
+  color-scheme:dark}
+html[data-theme="obsidian"]{--ox-bg:#000000;--ox-surface:#050505;
+  --ox-raised:#0A0A0B;--ox-border:#1E1E22;--line:#1E1E22}
+html[data-theme="obsidian"] .panel-head h2 svg{color:var(--muted)}
+/* Article colours stay the reader's own choice; with no stored
+   Reader theme the default article is Black under Obsidian
+   (reader.js defaultTheme). */

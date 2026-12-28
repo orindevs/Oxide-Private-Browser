@@ -1,4 +1,25 @@
 "use strict";
+/* Audit batch 4 slice A: native mirrors the resolved theme into
+   slice storage ({oxideTheme}); applying it as html[data-theme]
+   lets Obsidian pitch black differ from Dark (CSS mirror at the
+   end of the stylesheet). Live via storage.onChanged. */
+(function () {
+  const apply = (t) => {
+    if (t === "light" || t === "dark" || t === "obsidian")
+      document.documentElement.dataset.theme = t;
+  };
+  try {
+    const s = (typeof browser !== "undefined" && browser.storage)
+      ? browser.storage : null;
+    if (!s) return;
+    s.local.get("oxideTheme").then((r) => apply(r && r.oxideTheme))
+      .catch(() => {});
+    s.onChanged.addListener((c) => {
+      if (c.oxideTheme) apply(c.oxideTheme.newValue);
+    });
+  } catch (e) {}
+})();
+
 /* Oxide Profiles: Personal/Work + containers via browser.contextualIdentities
    (real cookie-store isolation), site assignment, and split view by tiling
    two real windows (browser.windows) — sites are never framed. */

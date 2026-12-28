@@ -7,6 +7,27 @@
    is shown — never a fetched/guessed favicon. Outside the extension
    (no APIs) every panel shows its honest empty state. */
 const api = (typeof browser !== "undefined" && browser.storage) ? browser : null;
+/* Audit batch 4 slice A: native mirrors the resolved theme into
+   slice storage ({oxideTheme}); applying it as html[data-theme]
+   lets Obsidian pitch black differ from Dark (CSS mirror at the
+   end of the stylesheet). Live via storage.onChanged. */
+(function () {
+  const apply = (t) => {
+    if (t === "light" || t === "dark" || t === "obsidian")
+      document.documentElement.dataset.theme = t;
+  };
+  try {
+    const s = (typeof browser !== "undefined" && browser.storage)
+      ? browser.storage : null;
+    if (!s) return;
+    s.local.get("oxideTheme").then((r) => apply(r && r.oxideTheme))
+      .catch(() => {});
+    s.onChanged.addListener((c) => {
+      if (c.oxideTheme) apply(c.oxideTheme.newValue);
+    });
+  } catch (e) {}
+})();
+
 /* Encrypted Library keys (readingList, pageWatches, rssFeeds,
    bookmarkTags, lastWebTab): oxideEnc: envelopes in storage.local,
    device key in IndexedDB; legacy plaintext migrated on first run. */

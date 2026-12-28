@@ -38,8 +38,7 @@ check("header layout order back..extensions",
     "back-button", "forward-button", "stop-reload-button",
     "home_oxide_orin-browser-action", "urlbar-container",
     "identity_oxide_orin-browser-action",
-    "burn_oxide_orin-browser-action",
-    "library_oxide_orin-browser-action", "downloads-button",
+    "burn_oxide_orin-browser-action", "downloads-button",
     "unified-extensions-button"]));
 check("no duplicate home/shield in layout",
   !ids.includes("home-button") &&
@@ -48,6 +47,14 @@ check("no duplicate home/shield in layout",
 check("layout seeded once, user choice respected after",
   native.includes('getBool("oxide.toolbar.layout.v1", false)') &&
   native.includes('setBool("oxide.toolbar.layout.v1", true)'));
+check("no bookmark icon in toolbar (Qasim 2026-12-28)",
+  !ids.includes("library_oxide_orin-browser-action") &&
+  native.includes("#library_oxide_orin-browser-action{display:none") &&
+  native.includes('getBool("oxide.toolbar.layout.v2", false)') &&
+  !native.includes('"Bookmark button"'));
+check("Bookmarks in three-dot menu directly under History",
+  /"history", "History", "Ctrl\+H"[^\]]*\],\s*\["bookmark", "Bookmarks"/.test(native) &&
+  /"oxide-appmenu-history"[\s\S]*?"oxide-appmenu-bookmarks"[\s\S]*?"oxide-appmenu-downloads"/.test(native));
 check("springs + stock duplicates removed on seed",
   native.includes('"customizableui-special-spring1"') &&
   native.includes('"fxa-toolbar-menu-button"') &&
@@ -59,13 +66,16 @@ check("downloads icon not autohidden",
 check("logo Shield visible on internal/Home, lock web-only",
   !native.includes('#urlbar[oxide-internal="true"] #oxide-shield-btn') &&
   native.includes('#urlbar[oxide-internal="true"] #oxide-lock{display:none'));
-check("header icon colour explicit dark + light",
-  native.includes("#nav-bar .toolbarbutton-1{color:#E8E8EC") &&
-  native.includes(":root.ox-light #nav-bar .toolbarbutton-1{color:#3C3C44") &&
+check("header icon colour text-c token dark + light, mirrored",
+  native.includes("#nav-bar .toolbarbutton-1{color:var(--text-c) !important;") &&
+  native.includes("--toolbarbutton-icon-fill:var(--text-c) !important;") &&
+  native.includes("--text-c:#F4F4F6;") &&
+  native.includes(":root.ox-light{--bg:#F4F4F6;") &&
+  native.includes("--text-c:#17171A;") &&
   read("profile/chrome/userChrome.css")
-    .includes(":root.ox-light #nav-bar .toolbarbutton-1{color:#3C3C44"));
+    .includes("#nav-bar .toolbarbutton-1{color:var(--text-c)!important;"));
 check("stock icon fill var explicit + ESR CUI module path",
-  native.includes("--toolbarbutton-icon-fill:#E8E8EC") &&
+  native.includes("--toolbarbutton-icon-fill:var(--text-c) !important;") &&
   native.includes("moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs") &&
   !native.includes("resource:///modules/CustomizableUI.sys.mjs"));
 check("stock glyph not crushed by icon padding (content-box)",

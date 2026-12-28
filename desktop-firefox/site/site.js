@@ -116,7 +116,8 @@ function registrable(h) {
   return parts.length > 2 ? parts.slice(-2).join(".") : h.replace(/^www\./, "");
 }
 const icon = (p) => `<svg viewBox="0 0 24 24">${p}</svg>`;
-function status(id, msg) { const el = $(id); if (el) el.textContent = msg; }
+function status(id, msg) { const el = $(id); if (el) el.textContent = msg;
+  if (msg) window.OxideState?.announce(msg); }
 
 async function loadTabs() {
   if (!api?.tabs?.query) return;
@@ -165,9 +166,11 @@ function renderSiteHead() {
   if (!current) return;
   const u = new URL(current.url);
   $("#siteHost").textContent = host;
+  $("#siteHost").title = host; /* full host when ellipsised */
   $("#siteTitle").textContent =
     current.title && current.title.trim().toLowerCase() !== host.toLowerCase()
       ? current.title : "";
+  $("#siteTitle").title = $("#siteTitle").textContent;
   $("#controlsHost").textContent = host;
   $("#boostsHost").textContent = host;
   const chip = $("#schemeChip");
@@ -427,6 +430,11 @@ async function whoisLookup() {
   }
   const domain = registrable(host);
   const body = $("#whoisBody");
+  if (window.OxideState?.isOffline()) {
+    body.innerHTML = `<div class="empty">You appear to be offline, so no lookup was sent. Try again when the connection is back.</div>`;
+    status("#certStatus", "Offline — domain lookup not sent.");
+    return;
+  }
   body.innerHTML = `<div class="empty">Asking the registry about ${esc(domain)}…</div>`;
   try {
     const r = await fetch(`https://rdap.org/domain/${encodeURIComponent(domain)}`,
@@ -689,7 +697,8 @@ $("#whoisToggle").addEventListener("change", async (e) => {
     ? "Lookup enabled. Nothing is sent until you press “Look up domain”."
     : "Lookup off. Oxide will not contact any registry.");
 });
-$("#whoisBtn").addEventListener("click", whoisLookup);
+$("#whoisBtn").addEventListener("click", (e) =>
+  OxideState.busy(e.currentTarget, whoisLookup(), "Looking up domain"));
 if (api?.storage?.onChanged)
   api.storage.onChanged.addListener((changes) => {
     if (changes.boosts) renderBoosts().catch(() => {});
@@ -717,7 +726,7 @@ if (api?.tabs?.onUpdated)
   });
 if (api?.tabs?.onRemoved) api.tabs.onRemoved.addListener(scheduleRefresh);
 
-(async () => {
+OxideState.busy(document.querySelector("main"), (async () => {
   route();
   await loadTabs();
   renderSiteHead();
@@ -729,7 +738,7 @@ if (api?.tabs?.onRemoved) api.tabs.onRemoved.addListener(scheduleRefresh);
   else if (results.some((r) => r.status === "rejected"))
     status("#controlsStatus",
       "Some site settings couldn't be loaded. Close and reopen Site controls to try again.");
-})();
+})(), "Loading site controls");
 /* PC-fix27 item 18: broken favicon -> letter tile. */
 document.addEventListener("error", (e) => {
   const img = e.target.closest?.("img[data-fav-fallback]");

@@ -15,7 +15,8 @@ const hasStorage = () =>
   typeof browser !== "undefined" && !!browser.storage?.local;
 const hasRuntime = () =>
   typeof browser !== "undefined" && !!browser.runtime?.sendMessage;
-function say(msg) { if (note) note.textContent = msg; }
+function say(msg) { if (note) note.textContent = msg;
+  window.OxideState?.announce(msg); }
 
 // Persist + apply a global change, awaiting both. Returns true only
 // when the stored state was written AND the background engine
@@ -113,7 +114,7 @@ master.addEventListener("change", async () => {
     const prevPatch = { master: prevGlobal };
     toggles.forEach(t => { prevPatch[t.dataset.key] = t.checked; });
     master.disabled = true;
-    const ok = await save(prevPatch);
+    const ok = await OxideState.busy(panel, save(prevPatch), "Saving Shield change");
     master.disabled = false;
     if (!ok) { globalMaster = prevGlobal; master.checked = prev; sync(); }
   }
@@ -125,7 +126,7 @@ toggles.forEach(t => t.addEventListener("change", async () => {
     prevPatch[x.dataset.key] = x === t ? !intended : x.checked;
   });
   t.disabled = true;
-  const ok = await save(prevPatch);
+  const ok = await OxideState.busy(panel, save(prevPatch), "Saving Shield change");
   t.disabled = false;
   if (!ok) t.checked = !intended;
 }));
@@ -136,12 +137,16 @@ if (!hasStorage() || !hasRuntime()) {
   say("Preview only — these switches are not saved or applied here. " +
     "Open Shield from the Oxide toolbar to change them.");
 } else {
-  browser.storage.local.get("oxideShield")
+  const tabsPromise = browser.tabs?.query
+    ? browser.tabs.query({ active: true, currentWindow: true }) : null;
+  OxideState.busy(panel, Promise.allSettled([
+    browser.storage.local.get("oxideShield")
     .then(r => apply(r.oxideShield))
     .catch(() => say("Couldn't load your saved Shield settings. " +
-      "The switches may not show the current choices."));
-  if (browser.tabs?.query) {
-    browser.tabs.query({ active: true, currentWindow: true }).then(async tabs => {
+      "The switches may not show the current choices.")),
+    tabsPromise || Promise.resolve([])]), "Loading Shield settings");
+  if (tabsPromise) {
+    tabsPromise.then(async tabs => {
       const tab = tabs[0];
       try {
         siteHost = new URL(tab.url).hostname;

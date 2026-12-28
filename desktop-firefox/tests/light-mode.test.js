@@ -44,10 +44,11 @@ check("system follows OS + live change listener",
   native.includes('addEventListener("change"'));
 check("stock in-content dark-mode follows theme",
   native.includes('setBool("browser.in-content.dark-mode", !light)'));
-check("home warm glass in every theme (Android), dataset theme wired",
+check("home warm dark glass, light glass in Light (batch3), theme wired",
   homeCss.includes("html[data-theme=light] body,html[data-theme=dark] body,html[data-theme=obsidian] body") &&
   homeCss.includes("--cream:#F7EFE6") &&
-  !homeCss.includes("rgba(244,244,246") &&
+  homeCss.includes("html[data-theme=light] body{background-color:#F4F4F6;") &&
+  homeCss.includes("--glass:linear-gradient(160deg,rgba(255,255,255,.80),rgba(244,244,246,.80))") &&
   native.includes("dataset.theme=") &&
   homeJs.includes('"obsidian"'));
 check("profile chrome+content light/obsidian",
@@ -55,6 +56,6 @@ check("profile chrome+content light/obsidian",
   content.includes("prefers-color-scheme: light"));
 check("light+glass sidebar nav is light glass (labels readable)",
   native.includes(":root.ox-light.ox-glass-subtle #oxide-native-root .nav{background:rgba(255,255,255,.86)}") &&
-  native.includes(":root.ox-light.ox-glass-strong #oxide-native-root .nav{background:rgba(255,255,255,.72)}"));
+  native.includes(":root.ox-light.ox-glass-strong #oxide-native-root .nav{background:rgba(255,255,255,.78)}"));
 console.log(pass + "/" + (pass + fail));
 process.exit(fail ? 1 : 0);

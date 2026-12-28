@@ -70,7 +70,7 @@ function tabRow(tab, opts = {}) {
     : (!tab.active
       ? `<button class="icon-btn" data-sleep="${tab.id}" title="Sleep tab" aria-label="Sleep ${esc(tab.title || "")}">${svg("moon")}</button>` : "");
   return `<div class="row${tab.discarded ? " sleeping" : ""}">${check}${favHtml(tab)}
-    <div class="meta"><div class="title">${esc(tab.title || tab.url)}</div>
+    <div class="meta"><div class="title" title="${esc(tab.title || tab.url)}">${esc(tab.title || tab.url)}</div>
     ${subLabel(tab) && subLabel(tab).toLowerCase() !== String(tab.title || "").trim().toLowerCase() ? `<div class="sub">${esc(subLabel(tab))}</div>` : ""}</div>
     ${opts.inactive ? `<span class="when">inactive ${inactiveFor(tab)}</span>` : ""}
     ${badges}${sleepBtn}
@@ -227,6 +227,7 @@ $("new-group").addEventListener("click", async () => {
     const hint = $("groups-hint");
     hint.textContent = `Could not create the group: ${err.message}`;
     hint.hidden = false;
+    window.OxideState?.announce(hint.textContent, true);
   }
   selected.clear();
   load();
@@ -277,12 +278,12 @@ if (api) {
     api.tabGroups.onRemoved?.addListener(load);
   }
 }
-(async () => {
+OxideState.busy(document.querySelector("main"), (async () => {
   await loadSettings();
   await load();
   const start = location.hash.replace("#", "");
   showPanel(TITLES[start] ? start : "groups");
-})();
+})(), "Loading tabs");
 /* PC-fix27 item 18: broken real favicon -> letter tile, never a broken img. */
 document.addEventListener("error", e => {
   const img = e.target.closest?.("img[data-fav-fallback]");

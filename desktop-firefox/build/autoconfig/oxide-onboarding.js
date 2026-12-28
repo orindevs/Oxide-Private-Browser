@@ -682,9 +682,12 @@
     }
   `;
   // One-time splash: same tokens as onboarding (dark #121214 /
-  // light #EFEFF2, ember #FF6B2B progress only), flat, no gradient.
+  // light #EFEFF2, ember #FF6B2B bar only), flat, no gradient.
   // The background is in the first painted frame of the overlay so
-  // there is no white flash; only logo+wordmark fade (240ms).
+  // there is no white flash; only logo+wordmark fade (160ms, inside
+  // the <=200ms motion cap). The bottom bar is indeterminate: there
+  // is no real loading fraction to report, so it must not sweep a
+  // timer as if it were progress (audit 2026-12-28).
   const SPLASH_CSS = `
     /* Full-window splash (Qasim 2026-12-28): opaque overlay
        covering the whole window from y=0, AND the toolbox
@@ -708,7 +711,7 @@
     #oxide-splash .inner{position:absolute;inset:0;display:flex;
       flex-direction:column;align-items:center;justify-content:center;
       text-align:center;padding:24px 24px 72px;
-      animation:oxide-splash-in .24s ease both}
+      animation:oxide-splash-in .16s ease both}
     @keyframes oxide-splash-in{from{opacity:0}to{opacity:1}}
     #oxide-splash .mark{width:128px;height:128px;display:block}
     #oxide-splash .mark svg{width:100%;height:100%;display:block}
@@ -724,12 +727,20 @@
       line-height:18px}
     #oxide-splash .skip{position:absolute;right:24px;bottom:24px;
       color:var(--faint);font-size:12px;line-height:18px}
+    /* Indeterminate, not progress: a fixed-width segment travels
+       the track on transform only (compositor, no layout width).
+       It claims no percentage and is not tied to the hand-off
+       timer, so it cannot finish early/late against real startup.
+       The loop is a loading indicator, not a UI transition; the
+       entrance fade above stays inside the <=200ms cap. */
     #oxide-splash .bar{position:absolute;left:0;right:0;bottom:0;
-      height:3px;background:var(--border)}
-    #oxide-splash .bar i{display:block;height:100%;width:0;
-      background:var(--ember);
-      animation:oxide-splash-progress var(--splash-ms,700ms) linear both}
-    @keyframes oxide-splash-progress{from{width:0}to{width:100%}}
+      height:3px;background:var(--border);overflow:hidden}
+    #oxide-splash .bar i{display:block;height:100%;width:35%;
+      background:var(--ember);transform:translateX(-100%);
+      animation:oxide-splash-indeterminate .9s ease-in-out infinite alternate}
+    @keyframes oxide-splash-indeterminate{
+      from{transform:translateX(-100%)}
+      to{transform:translateX(286%)}}
     @media (max-height:620px){
       #oxide-splash .mark{width:88px;height:88px}
       #oxide-splash h1{font-size:34px;line-height:40px;margin-top:18px}
@@ -739,14 +750,16 @@
       #oxide-splash .skip{display:none}
       #oxide-splash h1{font-size:34px;line-height:40px}
     }
-    /* Reduced motion (or animations off): fully static, progress
-       shown complete instead of sweeping. */
+    /* Reduced motion (or animations off): fully static — no fade,
+       and the indeterminate segment rests centred instead of
+       travelling (never shown "complete": nothing was measured). */
     @media (prefers-reduced-motion:reduce){
       #oxide-splash .inner{animation:none}
-      #oxide-splash .bar i{animation:none;width:100%}
+      #oxide-splash .bar i{animation:none;transform:translateX(93%)}
     }
     #oxide-splash[data-animations="off"] .inner{animation:none}
-    #oxide-splash[data-animations="off"] .bar i{animation:none;width:100%}
+    #oxide-splash[data-animations="off"] .bar i{animation:none;
+      transform:translateX(93%)}
   `;
   // Lucide icons (lucide.dev, ISC) — stroke paths only, no emoji icons.
   const ICON = {
@@ -1737,7 +1750,6 @@
       root.dataset.theme = osTheme(win);
       root.dataset.animations =
         getBool("oxide.appearance.animations", true) ? "on" : "off";
-      root.style.setProperty("--splash-ms", SPLASH_MIN_MS + "ms");
       // Full window: inset:0 opaque overlay + toolbox hidden
       // (class removed at hand-off, before onboarding measures
       // the toolbar) — a splash never shows browser chrome.
@@ -1753,7 +1765,7 @@
         '<p class="sig">Made in Love with Pineapple 🍍<br/>' +
         "© 2026 Orin Developers</p>" +
         '<span class="skip">Click anywhere to skip</span>' +
-        '<div class="bar"><i></i></div>', "text/html");
+        '<div class="bar" aria-hidden="true"><i></i></div>', "text/html");
       root.replaceChildren(...[...parsed.body.childNodes]
         .map((n) => doc.importNode(n, true)));
       doc.documentElement.appendChild(root);

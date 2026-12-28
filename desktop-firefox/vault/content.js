@@ -134,12 +134,32 @@
       .primary:hover{filter:brightness(1.08)}
       .ghost:hover{background:rgba(255,107,43,.10)}
       button:focus-visible{outline:2px solid #FF6B2B;outline-offset:2px}
+      /* Audit batch 4 slice A: Obsidian pitch black (native mirrors
+         {oxideTheme} into vault storage; host carries data-theme).
+         Orange hover kept. */
+      :host([data-theme="obsidian"]) .pill,
+      :host([data-theme="obsidian"]) .panel{background:#050505;
+        border-color:#1E1E22}
+      :host([data-theme="obsidian"]) .pill{border-color:rgba(255,107,43,.55)}
+      :host([data-theme="obsidian"]) .pill:hover{background:#0A0A0B;
+        border-color:#FF6B2B}
     </style>
     <div class="panel" hidden></div>
     <button class="pill" type="button" aria-label="Fill with Oxide Vault">
       <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/>
       <path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Oxide fill</span></button>`;
     document.documentElement.appendChild(host);
+    try {
+      const applyTheme = (t) => {
+        if (t === "light" || t === "dark" || t === "obsidian")
+          host.dataset.theme = t;
+      };
+      browser.storage.local.get("oxideTheme")
+        .then((r) => applyTheme(r && r.oxideTheme)).catch(() => {});
+      browser.storage.onChanged.addListener((c) => {
+        if (c.oxideTheme) applyTheme(c.oxideTheme.newValue);
+      });
+    } catch (e) {}
     root.querySelector(".pill").addEventListener("click", () => {
       panelOpen = !panelOpen;
       // Unhide before rendering: renderPanel focuses the master

@@ -60,11 +60,15 @@ check("warm glass/border/cream/muted/ember tokens",
   has(homeCss, "rgba(44,31,25,.72)", "rgba(19,14,12,.72)",
     "--warm-border:rgba(255,190,145,.32)", "--cream:#F7EFE6",
     "--muted:#CDBBA8", "--accent:#FF6B2B"));
-check("wallpaper vignette only, no double dim / white / obsidian wash",
+check("wallpaper vignette per theme, no double dim (batch3)",
   has(homeCss, "rgba(0,0,0,.34),rgba(0,0,0,0) 42%,rgba(0,0,0,.42)",
     "max(0,var(--wp-dim,.35) - .35)") &&
-  !homeCss.includes("rgba(244,244,246") &&
-  !homeCss.includes("rgba(18,18,20"));
+  has(homeJs, 'homePrefs.theme === "light"',
+    '"linear-gradient(to bottom, rgba(244,244,246,.68), "',
+    'homePrefs.theme === "obsidian"',
+    '"linear-gradient(to bottom, rgba(0,0,0,.55), "',
+    '"linear-gradient(to bottom, rgba(0,0,0,.34), "') &&
+  homeCss.includes("html[data-theme=obsidian]"));
 check("cards radius 20 warm glass .52; weather honest off",
   has(homeCss, "border-radius:20px", "rgba(44,31,25,.52)") &&
   has(homeHtml, 'id="weather-card"', "Weather is off",

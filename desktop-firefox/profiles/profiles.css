@@ -77,7 +77,7 @@ textarea{width:100%;min-height:84px;resize:vertical;font-family:ui-monospace,Men
 .seg{display:inline-flex;background:var(--bg);border:1px solid var(--line2);border-radius:11px;padding:3px;gap:2px;flex:0 0 auto}
 .seg button{font:inherit;font-size:12.5px;font-weight:700;color:var(--muted);background:none;border:0;border-radius:8px;
 padding:6px 13px;cursor:pointer}
-.seg button.on{background:var(--ember);color:#fff}
+.seg button.on{background:var(--ember);color:var(--on-accent,#1C1C1F)}
 .seg button.on.block{background:#3A3A42;color:var(--text);box-shadow:inset 0 0 0 1px var(--line2)}
 .empty{color:var(--muted);font-size:13px;line-height:1.55;border:1px dashed #3A3A42;border-radius:13px;padding:16px 18px;text-align:center}
 .kv{display:grid;grid-template-columns:150px 1fr;gap:9px 16px;font-size:13.5px}
@@ -184,7 +184,7 @@ button,input,select,textarea{font-family:inherit}
   --hover:rgba(255,255,255,.06); --pressed:rgba(255,255,255,.10);
   --brand-hover:rgba(255,107,43,.16); --brand-pressed:rgba(255,107,43,.26);
   --brand-tab-hover:rgba(255,107,43,.10);
-  --accent:#FF6B2B; --on-accent:#1C1C1F;
+  --accent:#FF6B2B; --on-accent:#FFFFFF;
   --success:#22C55E; --danger:#FF4D2A;
   --dur-state:100ms; --dur-menu:160ms; --ease:cubic-bezier(0,0,.2,1);
   --shadow-menu:0 12px 36px rgba(0,0,0,.45);
@@ -357,3 +357,55 @@ button:focus-visible,a:focus-visible{
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none !important;animation:none !important}
 }
+
+/* Audit batch 2: sr-only labels for form-row fields (visible
+   placeholder + preview remain); headings already neutral,
+   orange kept for selected/hover/primary, white on orange. */
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;
+  overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* ---- Audit batch 3 slice A: Light mirror (finding 9) ----
+   Extension pages cannot read oxide.appearance.theme, but native
+   forces ui.systemUsesDarkTheme for an explicit Light/Dark/
+   Obsidian choice (cleared only for System), so
+   prefers-color-scheme here IS the app theme, not the OS
+   (verified in ESR harness: app Light -> matchMedia dark=false).
+   Values mirror profile/chrome/tokens.css .ox-light (batch 1
+   contrast: faint #6B6B78, accent-text #B23A0A). Orange fills,
+   brand hover and white-on-orange primaries are unchanged;
+   only orange used as small text drops to --accent-text.
+   Obsidian is told apart from Dark by the batch-4 storage
+   mirror below (html[data-theme="obsidian"]). */
+:root{--faint:#8A8A96;--accent-text:#FF6B2B;color-scheme:dark}
+@media (prefers-color-scheme:light){
+  :root{--bg:#F4F4F6;--surface:#FFFFFF;--raised:#F0F0F3;
+    --menu-bg:#FFFFFF;--border:#D8D8E0;--text-c:#17171A;
+    --muted:#5C5C68;--faint:#6B6B78;
+    --hover:rgba(23,23,26,.06);--pressed:rgba(23,23,26,.10);
+    --brand-hover:rgba(255,107,43,.14);
+    --brand-pressed:rgba(255,107,43,.22);
+    --brand-tab-hover:rgba(255,107,43,.10);
+    --accent-text:#B23A0A;
+    --shadow-menu:0 12px 36px rgba(23,23,26,.18);
+    --shadow-sheet:0 18px 44px rgba(23,23,26,.18);
+    color-scheme:light}
+  :root{--card:var(--surface);--elev:var(--raised);
+    --line:var(--border);--line2:var(--border)}
+  .sub b,.chip.ember,.status{color:var(--accent-text)}
+  .chip.ember{border-color:var(--accent-text)}
+  .btn.danger{color:#B3261E}
+  .chip.ok{color:#137333}.chip.warn{color:#8A5A00}
+  button:focus-visible,a:focus-visible{outline-color:var(--accent-text)}
+}
+
+/* ---- Audit batch 4 slice A: Obsidian mirror ----
+   Native mirrors the resolved theme into this slice's storage
+   ({oxideTheme}); the slice JS sets html[data-theme], so Obsidian
+   is now distinct from Dark. Pitch-black values mirror
+   tokens.css .ox-obsidian. Orange brand hover and white-on-orange
+   primaries unchanged; heading icons grey in Obsidian (orange in
+   Light only, Qasim rule). Aliases (--surface2/--line/--card/
+   --elev) are var() refs and follow automatically. */
+html[data-theme="obsidian"]{--bg:#000000;--surface:#050505;
+  --raised:#0A0A0B;--menu-bg:#0A0A0B;--border:#1E1E22;
+  color-scheme:dark}

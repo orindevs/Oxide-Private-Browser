@@ -181,7 +181,7 @@ button:not(:disabled):active{transform:none}
   --hover:rgba(255,255,255,.06); --pressed:rgba(255,255,255,.10);
   --brand-hover:rgba(255,107,43,.16); --brand-pressed:rgba(255,107,43,.26);
   --brand-tab-hover:rgba(255,107,43,.10);
-  --accent:#FF6B2B; --on-accent:#1C1C1F;
+  --accent:#FF6B2B; --on-accent:#FFFFFF;
   --success:#22C55E; --danger:#FF4D2A;
   --dur-state:100ms; --dur-menu:160ms; --ease:cubic-bezier(0,0,.2,1);
   --shadow-menu:0 12px 36px rgba(0,0,0,.45);
@@ -319,3 +319,64 @@ button,.card,.space,.tab,.group-head,.setting,.rail-foot,.toggle{
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none !important;animation:none !important}
 }
+
+/* ---- Audit batch 2: Spaces headings / ON toggles ----
+   Section headings neutral text (orange kept for brand hover,
+   selected Space/row, primary and link actions). Auto-sleep
+   switches are read-only mirrors of Settings > Performance:
+   disabled must not dim an ON switch into looking off/disabled,
+   so ON stays full accent with a white thumb and the state is
+   also written beside it ("On · set in Settings…"). */
+.section-head h2{color:var(--text-c)}
+.meta b{color:var(--muted);font-weight:650}
+.toggle:disabled{opacity:1;cursor:default}
+.toggle.on:disabled{background:var(--accent)}
+.toggle.on:disabled i{background:var(--on-accent)}
+.toggle:not(.on):disabled{background:var(--border)}
+.setting select:disabled{opacity:.75;cursor:default}
+
+/* ---- Audit batch 3 slice A: Light mirror (finding 9) ----
+   Extension pages cannot read oxide.appearance.theme, but native
+   forces ui.systemUsesDarkTheme for an explicit Light/Dark/
+   Obsidian choice (cleared only for System), so
+   prefers-color-scheme here IS the app theme, not the OS
+   (verified in ESR harness: app Light -> matchMedia dark=false).
+   Values mirror profile/chrome/tokens.css .ox-light (batch 1
+   contrast: faint #6B6B78, accent-text #B23A0A). Orange fills,
+   brand hover and white-on-orange primaries are unchanged;
+   only orange used as small text drops to --accent-text.
+   Obsidian is told apart from Dark by the batch-4 storage
+   mirror below (html[data-theme="obsidian"]). */
+:root{--faint:#8A8A96;--accent-text:#FF6B2B;color-scheme:dark}
+@media (prefers-color-scheme:light){
+  :root{--bg:#F4F4F6;--surface:#FFFFFF;--raised:#F0F0F3;
+    --menu-bg:#FFFFFF;--border:#D8D8E0;--text-c:#17171A;
+    --muted:#5C5C68;--faint:#6B6B78;
+    --hover:rgba(23,23,26,.06);--pressed:rgba(23,23,26,.10);
+    --brand-hover:rgba(255,107,43,.14);
+    --brand-pressed:rgba(255,107,43,.22);
+    --brand-tab-hover:rgba(255,107,43,.10);
+    --accent-text:#B23A0A;
+    --shadow-menu:0 12px 36px rgba(23,23,26,.18);
+    --shadow-sheet:0 18px 44px rgba(23,23,26,.18);
+    color-scheme:light}
+  :root{--surface2:var(--raised);--line:var(--border);
+    --ember-line:rgba(178,58,10,.45)}
+  .link,.new-space:hover,.chip-btn:hover,.tab .fav .letter,
+  .locked,.meta b{color:var(--accent-text)}
+  .section-head h2{color:var(--text-c)}
+  button:focus-visible,select:focus-visible,a:focus-visible,
+  [tabindex]:focus-visible{outline-color:var(--accent-text)}
+}
+
+/* ---- Audit batch 4 slice A: Obsidian mirror ----
+   Native mirrors the resolved theme into this slice's storage
+   ({oxideTheme}); the slice JS sets html[data-theme], so Obsidian
+   is now distinct from Dark. Pitch-black values mirror
+   tokens.css .ox-obsidian. Orange brand hover and white-on-orange
+   primaries unchanged; heading icons grey in Obsidian (orange in
+   Light only, Qasim rule). Aliases (--surface2/--line/--card/
+   --elev) are var() refs and follow automatically. */
+html[data-theme="obsidian"]{--bg:#000000;--surface:#050505;
+  --raised:#0A0A0B;--menu-bg:#0A0A0B;--border:#1E1E22;
+  color-scheme:dark}

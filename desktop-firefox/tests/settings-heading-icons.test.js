@@ -1,7 +1,8 @@
 "use strict";
-/* Settings main heading icons (Qasim 2026-12-27): every
-   category main heading shows its own icon in Oxide brand
-   ember orange. Run: node tests/settings-heading-icons.test.js */
+/* Settings main heading icons (Qasim 2026-12-28): every
+   category main heading shows its own icon -- orange in the
+   Light (white) theme, grey in Dark and Obsidian.
+   Run: node tests/settings-heading-icons.test.js */
 const fs = require("fs"), path = require("path");
 const root = path.join(__dirname, "..");
 const native = fs.readFileSync(
@@ -13,14 +14,15 @@ const check = (n, ok) => { ok ? pass++ : fail++;
   console.log(ok ? "PASS" : "FAIL", n); };
 const has = (...x) => x.every((y) => native.includes(y));
 
-check("head icon visible, brand ember (not accent var)",
-  has("#oxide-native-root .head .headicon{display:flex;color:#FF6B2B;"));
+check("head icon visible, grey in Dark/Obsidian",
+  has("#oxide-native-root .head .headicon{display:flex;color:var(--muted,#9E9EA8);"));
 check("head icon not hidden anywhere",
   !native.includes(".head .headicon{display:none"));
-check("light mode head icon darker brand orange",
+check("light (white) theme head icon orange",
   has(":root.ox-light #oxide-native-root .head .headicon{color:#E04F16}"));
-check("section heading icons brand ember too",
-  has("align-items:center;justify-content:center;color:#FF6B2B}",
+check("section heading icons grey dark, orange light",
+  has("#oxide-native-root .secthead .drillicon{display:flex;flex:0 0 22px;",
+    "align-items:center;justify-content:center;color:var(--muted,#9E9EA8)}",
     ":root.ox-light #oxide-native-root .secthead .drillicon{color:#E04F16}"));
 check("settings heading uses category's own icon",
   has("if (cat) headIc = cat[3];",

@@ -574,8 +574,18 @@ async function loadWeather() {
   renderWeather();
   if (Date.now() - (r.oxideWeatherFetchedAt || 0) > 3600000 &&
       r.oxideWeatherLat != null) {
-    const fresh = await fetchWeather(r.oxideWeatherCity,
-      r.oxideWeatherLat, r.oxideWeatherLon).catch(() => null);
+    if (window.OxideState && OxideState.isOffline()) {
+      OxideState.announce("You appear to be offline, so the " +
+        "last saved weather is shown. Nothing was sent.");
+      return;
+    }
+    const fresh = await (window.OxideState
+      ? OxideState.busy($("weather-card"),
+          fetchWeather(r.oxideWeatherCity,
+            r.oxideWeatherLat, r.oxideWeatherLon),
+          "Updating weather…")
+      : fetchWeather(r.oxideWeatherCity,
+          r.oxideWeatherLat, r.oxideWeatherLon)).catch(() => null);
     if (fresh) {
       weather = fresh;
       await store.set({ oxideWeatherCache: fresh,
@@ -597,16 +607,29 @@ function showWeatherDialog() {
       input.value = weather ? weather.city : weatherCity;
       const error = document.createElement("div");
       error.className = "sheet-error";
+      error.setAttribute("role", "alert");
       const list = document.createElement("div");
       list.className = "city-list";
       const actions = document.createElement("div");
       actions.className = "sheet-actions";
       const saveCity = async (c) => {
         error.textContent = "";
-        const data = await fetchWeather(c.name, c.latitude, c.longitude)
+        if (window.OxideState && OxideState.isOffline()) {
+          error.textContent = "You appear to be offline — weather " +
+            "needs a connection, so nothing was sent.";
+          OxideState.announce(error.textContent, true);
+          return;
+        }
+        const data = await (window.OxideState
+          ? OxideState.busy(body,
+              fetchWeather(c.name, c.latitude, c.longitude),
+              "Fetching weather…")
+          : fetchWeather(c.name, c.latitude, c.longitude))
           .catch(() => null);
         if (!data) {
           error.textContent = "Weather service did not answer. Try again.";
+          if (window.OxideState)
+            OxideState.announce(error.textContent, true);
           return;
         }
         await store.set({ oxideWeatherCity: c.name,
@@ -625,11 +648,21 @@ function showWeatherDialog() {
         }
         error.textContent = "";
         list.textContent = "";
+        if (window.OxideState && OxideState.isOffline()) {
+          error.textContent = "You appear to be offline — weather " +
+            "search needs a connection, so nothing was sent.";
+          OxideState.announce(error.textContent, true);
+          return;
+        }
         let matches = null;
         try {
-          const geo = await weatherJson(
+          const geo = await (window.OxideState
+            ? OxideState.busy(body, weatherJson(
             "https://geocoding-api.open-meteo.com/v1/search?name=" +
-            encodeURIComponent(name) + "&count=5&language=en&format=json");
+            encodeURIComponent(name) + "&count=5&language=en&format=json"),
+              "Searching for that city…") : weatherJson(
+            "https://geocoding-api.open-meteo.com/v1/search?name=" +
+            encodeURIComponent(name) + "&count=5&language=en&format=json"));
           if (geo) matches = (geo.results || []).slice(0, 5)
             .filter((c) => c.name && c.latitude != null && c.longitude != null)
             .map((c) => ({ name: c.name, latitude: c.latitude,
@@ -639,6 +672,8 @@ function showWeatherDialog() {
         } catch { matches = null; }
         if (matches === null) {
           error.textContent = "Weather service did not answer. Try again.";
+          if (window.OxideState)
+            OxideState.announce(error.textContent, true);
           return;
         }
         if (!matches.length) {
@@ -945,6 +980,8 @@ async function loadJump() {
     host.className = "j-host";
     host.textContent = t.host || "";
     text.append(title, host);
+    b.title = (t.title || t.host || "") +
+      (t.host && t.title ? " — " + t.host : "");
     b.append(icon, text);
     b.addEventListener("click", () => homeAction("jump-tab:" + t.url));
     list.appendChild(b);
@@ -1150,6 +1187,20 @@ function sectionVisible(id, on) {
   const el = document.querySelector('[data-section="' + id + '"]');
   if (el) el.hidden = !on;
 }
+/* Wallpaper vignette by app theme (audit batch 3): Dark keeps the
+   Android dim; Light washes the same wallpaper light so dark
+   text/light glass stay readable; Obsidian dims harder toward
+   pitch black. The wallpaper choice itself never changes. */
+function wallpaperVignette() {
+  if (homePrefs.theme === "light")
+    return "linear-gradient(to bottom, rgba(244,244,246,.68), " +
+      "rgba(244,244,246,.40) 42%, rgba(244,244,246,.74))";
+  if (homePrefs.theme === "obsidian")
+    return "linear-gradient(to bottom, rgba(0,0,0,.55), " +
+      "rgba(0,0,0,.18) 42%, rgba(0,0,0,.65))";
+  return "linear-gradient(to bottom, rgba(0,0,0,.34), " +
+    "rgba(0,0,0,0) 42%, rgba(0,0,0,.42))";
+}
 async function applyWallpaperPhoto() {
   const r = await store.get(["oxideWallpaperPhoto"]).catch(() => ({}));
   if (homePrefs.wallpaper !== "photo" ||
@@ -1158,8 +1209,7 @@ async function applyWallpaperPhoto() {
       !/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i
         .test(r.oxideWallpaperPhoto)) return;
   document.body.style.backgroundImage =
-    "linear-gradient(to bottom, rgba(0,0,0,.34), rgba(0,0,0,0) 42%, " +
-    'rgba(0,0,0,.42)), url("' + r.oxideWallpaperPhoto + '")';
+    wallpaperVignette() + ', url("' + r.oxideWallpaperPhoto + '")';
   document.body.style.backgroundSize = "cover";
   document.body.style.backgroundPosition = "center 35%";
 }
@@ -1229,12 +1279,16 @@ function applyHomePrefs(prefs) {
     document.body.style.backgroundImage =
       ["custom", "none", "photo"].includes(homePrefs.wallpaper)
         ? "none"
-        : "linear-gradient(to bottom, rgba(0,0,0,.34), rgba(0,0,0,0) 42%, " +
-          "rgba(0,0,0,.42)), url(wallpapers/" + file + ")";
+        : wallpaperVignette() + ", url(wallpapers/" + file + ")";
     document.body.style.backgroundSize = "cover";
     document.body.style.backgroundPosition = "center 35%";
+    /* Audit batch 3: base colour follows the app theme (Light
+       #F4F4F6, Obsidian pitch black); a custom colour the user
+       picked still wins in every theme. */
     document.body.style.backgroundColor =
-      homePrefs.wallpaper === "custom" ? custom : "#121214";
+      homePrefs.wallpaper === "custom" ? custom
+      : homePrefs.theme === "light" ? "#F4F4F6"
+      : homePrefs.theme === "obsidian" ? "#000000" : "#121214";
     if (homePrefs.wallpaper === "photo") applyWallpaperPhoto();
   }
   if (typeof homePrefs.showShortcuts === "boolean")
@@ -1899,7 +1953,12 @@ store.get(["oxideHomeSectionOrder"]).then((r) => {
   }
 }).catch(() => {});
 if (hasBrowser) {
-  browser.storage.local.get(["oxideShortcuts", "oxideHomePrefs"])
+  const bootLoad = browser.storage.local.get(
+    ["oxideShortcuts", "oxideHomePrefs"]);
+  if (window.OxideState)
+    OxideState.busy(document.querySelector("main"), bootLoad,
+      "Loading Home…");
+  bootLoad
     .then((r) => {
       const s = validSites(r.oxideShortcuts);
       if (s) renderTiles(s);

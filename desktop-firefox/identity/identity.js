@@ -152,7 +152,12 @@ $('#addSite').onsubmit = e => {
   e.preventDefault();
   const host = $('#siteInput').value.trim().toLowerCase()
     .replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host)) { $('#siteInput').focus(); return; }
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host)) {
+    $('#siteInput').setAttribute('aria-invalid', 'true');
+    window.OxideState?.announce('Enter a site like example.com.', true);
+    $('#siteInput').focus(); return;
+  }
+  $('#siteInput').removeAttribute('aria-invalid');
   sites = sites.filter(s => s.host !== host);
   sites.push({ host, mode: $('#siteMode').value });
   store.set('sites', sites); $('#siteInput').value = ''; renderSites();
@@ -199,11 +204,18 @@ async function readout() {
   });
   $('#canvasHash').textContent = await canvasHash();
 }
-$('#recheck').onclick = readout;
+const readoutSafe = () => readout().catch(() =>
+  window.OxideState?.announce(
+    "Couldn't finish checking what sites can see. Try Re-check.", true));
+$('#recheck').onclick = () => OxideState.busy(
+  document.querySelector('.readout'), readoutSafe(),
+  'Re-checking what sites can see');
 $('#burnSeed').onclick = () => { seed = newSeed(); store.set('seed', seed); renderSeed(); };
 function renderSeed() { $('#seed').textContent = seed; }
 function renderAll() { renderProtections(); renderCustom(); renderSites(); renderSeed(); }
-renderAll(); readout();
+renderAll();
+OxideState.busy(document.querySelector('.readout'), readoutSafe(),
+  'Checking what sites can see');
 if (ext) {
   ext.storage.local.get(['oxideIdentity-level', 'oxideIdentity-toggles',
     'oxideIdentity-sites', 'oxideIdentity-seed', 'oxideIdentity-custom']).then(r => {
@@ -213,7 +225,11 @@ if (ext) {
     if (r['oxideIdentity-seed']) seed = r['oxideIdentity-seed'];
     if (r['oxideIdentity-custom']) custom = { ...custom, ...r['oxideIdentity-custom'] };
     renderAll();
-  }).catch(() => {});
+  }).catch(() => {
+    window.OxideState?.announce(
+      "Couldn't load your saved Identity Shield choices. " +
+      "The switches may not show the current choices.", true);
+  });
 }
 
 /* Chrome whole-row click: protection row label/description toggles

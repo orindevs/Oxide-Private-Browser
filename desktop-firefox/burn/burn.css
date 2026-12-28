@@ -37,7 +37,7 @@ h2{margin:0;font-size:18px}
 .hint{margin:5px 0 14px;color:var(--muted);font-size:14px}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .choice{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;cursor:pointer;
- background:var(--surface2);border:1.5px solid rgba(255,255,255,.09);transition:border-color .1s,background .1s,box-shadow .1s}
+ background:var(--surface2);border:1.5px solid rgba(255,255,255,.09);transition:border-color var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1)),background-color var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1)),box-shadow var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1))}
 .choice:hover{border-color:rgba(255,107,43,.45);box-shadow:inset 0 0 0 999px rgba(255,255,255,.06)}
 .choice:has(input:checked){border-color:var(--ember);background:rgba(255,107,43,.09)}
 .choice input{position:absolute;opacity:0;pointer-events:none}
@@ -66,7 +66,7 @@ h2{margin:0;font-size:18px}
 .range{cursor:pointer}
 .range input{position:absolute;opacity:0;pointer-events:none}
 .range span{display:inline-block;padding:9px 17px;border-radius:999px;font-size:14.5px;font-weight:600;
- background:var(--surface2);border:1.5px solid rgba(255,255,255,.10);color:#D4D4D8;transition:border-color .1s,background .1s,box-shadow .1s}
+ background:var(--surface2);border:1.5px solid rgba(255,255,255,.10);color:#D4D4D8;transition:border-color var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1)),background-color var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1)),box-shadow var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1))}
 .range:hover span{border-color:rgba(255,107,43,.5);box-shadow:inset 0 0 0 999px rgba(255,255,255,.06)}
 .range:has(input:checked) span{background:var(--ember);border-color:var(--ember);color:#1C1C1F}
 .note{margin:12px 0 0;color:var(--muted);font-size:13.5px;line-height:1.55}
@@ -100,3 +100,154 @@ button,input,select,textarea{font-family:inherit}
 button:not(:disabled):active,.choice:active,.range:active span{box-shadow:inset 0 0 0 999px rgba(0,0,0,.14);transform:none}
 nav a:active{background:rgba(255,255,255,.09)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+/* ---- Audit batch 1: Burn token block (2026-12-28) ----
+   Mirrors profile/chrome/tokens.css (extension page cannot import
+   it): spacing 4/8/12/16/24/32, radius 6/8/12+pill, text 13/12,
+   neutral surfaces, motion 100/160ms + reduced motion.
+   Batch-1 contrast: --faint #8A8A96 (new here; radio border was
+   #686873), accent #FF6B2B, on-accent #FFFFFF (Qasim 2026-12-28: white text on orange buttons). Legacy --text here is a colour, so type
+   tokens are --fs/--fs-sm (vault precedent); --ember repointed
+   at --accent. Adds the missing :focus-visible ring (A7: was 0).
+   Chrome-like surface: orange brand hover/pressed (grey hover is
+   Settings-only); gradients/glows/blur removed, no scale/lift,
+   no cards-in-cards. Brand/h1/h2 are display, exempt. */
+:root{
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-6:24px; --sp-8:32px;
+  --r-sm:6px; --r-md:8px; --r-lg:12px; --r-pill:999px;
+  --fs:13px; --fs-sm:12px; --lh:18px; --lh-sm:16px;
+  --bg:#121214; --surface:#17171A; --raised:#1C1C1F; --menu-bg:#1C1C1F; --border:#2C2C32;
+  --text-c:#F4F4F6; --muted:#9E9EA8; --faint:#8A8A96;
+  --hover:rgba(255,255,255,.06); --pressed:rgba(255,255,255,.10);
+  --brand-hover:rgba(255,107,43,.16); --brand-pressed:rgba(255,107,43,.26);
+  --brand-tab-hover:rgba(255,107,43,.10);
+  --accent:#FF6B2B; --on-accent:#FFFFFF; --danger:#FF4D2A; --success:#22C55E;
+  --dur-state:100ms; --dur-menu:160ms; --ease:cubic-bezier(0,0,.2,1);
+  --shadow-menu:0 12px 36px rgba(0,0,0,.45);
+  --shadow-sheet:0 18px 44px rgba(0,0,0,.5);
+  --icon:16px; --icon-lg:20px;
+  /* legacy aliases onto tokens */
+  --surface2:var(--raised); --line:var(--border);
+  --ember:var(--accent); --text:var(--text-c);
+}
+/* Surfaces/type: flat bg (radial ember glows removed) */
+body{background:var(--bg);color:var(--text-c);
+  font-size:var(--fs);line-height:var(--lh)}
+aside{padding:var(--sp-6) var(--sp-4);border-right-color:var(--border)}
+.brand{gap:var(--sp-3)}
+.brand img{width:var(--sp-8);height:var(--sp-8)}
+.side-label{color:var(--faint);font-size:var(--fs-sm);
+  line-height:var(--lh-sm);margin:var(--sp-8) var(--sp-2) var(--sp-2)}
+nav{gap:var(--sp-1)}
+nav a{gap:var(--sp-2);min-height:var(--sp-8);padding:0 var(--sp-3);
+  border-radius:var(--r-md);color:var(--muted);
+  font-size:var(--fs);line-height:var(--lh)}
+nav a svg{width:var(--icon);height:var(--icon);stroke:var(--accent)}
+nav a.active{background:var(--brand-hover);color:var(--accent);box-shadow:none}
+.sig{color:var(--faint);font-size:var(--fs-sm);
+  line-height:var(--lh-sm);padding:0 var(--sp-2)}
+main{padding:var(--sp-6) var(--sp-8)}
+header{gap:var(--sp-4);margin-bottom:var(--sp-6)}
+.flame-badge{width:40px;height:40px;flex:0 0 40px;
+  border-radius:var(--r-lg);background:var(--accent);
+  color:var(--on-accent);box-shadow:none}
+.flame-badge svg{width:var(--icon-lg);height:var(--icon-lg)}
+header p{margin-top:var(--sp-1);color:var(--muted);
+  font-size:var(--fs);line-height:var(--lh)}
+section{background:var(--surface);border-color:var(--border);
+  border-radius:var(--r-lg);padding:var(--sp-4);
+  margin-bottom:var(--sp-3);backdrop-filter:none;box-shadow:none}
+.hint{margin:var(--sp-1) 0 var(--sp-3);color:var(--muted);
+  font-size:var(--fs);line-height:var(--lh)}
+.choices{gap:var(--sp-3)}
+.choice{gap:var(--sp-3);padding:var(--sp-3);border-radius:var(--r-lg);
+  background:var(--raised);border:1px solid var(--border)}
+.choice:has(input:checked){border-color:var(--accent);
+  background:var(--brand-tab-hover)}
+.choice-icon{width:var(--sp-8);height:var(--sp-8);flex:0 0 var(--sp-8);
+  border-radius:var(--r-md);background:var(--brand-tab-hover);
+  color:var(--accent)}
+.choice-icon svg{width:var(--icon);height:var(--icon)}
+.burn-icon{background:var(--accent);color:var(--on-accent)}
+.choice-text strong{font-size:var(--fs);line-height:var(--lh)}
+.choice-text small{margin-top:var(--sp-1);color:var(--muted);
+  font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.radio{width:20px;height:20px;flex:0 0 20px;border-color:var(--faint)}
+.choice:has(input:checked) .radio{border-color:var(--accent)}
+.choice:has(input:checked) .radio::after{background:var(--accent)}
+.dock-wrap{margin-top:var(--sp-4)}
+.dock{gap:var(--sp-6);padding:var(--sp-2) var(--sp-6);
+  border-radius:var(--r-pill);background:var(--surface);
+  border-color:var(--border);box-shadow:var(--shadow-sheet)}
+.dock-btn{color:var(--muted)}
+.dock-btn svg{width:var(--icon-lg);height:var(--icon-lg)}
+.dock-centre{width:40px;height:40px;border-radius:var(--r-lg);
+  background:var(--accent);color:var(--on-accent);box-shadow:none}
+.dock-centre.settings{background:var(--raised);color:var(--accent);
+  border-color:var(--border)}
+.dock-centre svg{width:var(--icon-lg);height:var(--icon-lg)}
+#dock-caption{margin:var(--sp-2) 0 0;color:var(--muted);
+  font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.ranges{gap:var(--sp-2)}
+.range span{display:inline-flex;align-items:center;
+  min-height:var(--sp-8);padding:0 var(--sp-4);
+  border-radius:var(--r-pill);font-size:var(--fs);line-height:var(--lh);
+  background:var(--raised);border:1px solid var(--border);color:var(--muted)}
+.range:has(input:checked) span{background:var(--accent);
+  border-color:var(--accent);color:var(--on-accent)}
+.note{margin:var(--sp-3) 0 0;color:var(--muted);
+  font-size:var(--fs);line-height:var(--lh)}
+/* No cards-in-cards: scope rows flatten into the section */
+.scope ul{margin:var(--sp-3) 0 0;gap:0 var(--sp-6)}
+.scope li{gap:var(--sp-4);font-size:var(--fs);line-height:var(--lh);
+  padding:var(--sp-2) 0;border-radius:0;background:transparent;
+  border-top:1px solid var(--border)}
+.scope li b{color:var(--accent)}
+.actions{gap:var(--sp-4);margin-top:var(--sp-4)}
+#status{color:var(--muted);font-size:var(--fs);line-height:var(--lh)}
+/* Controls 32px; primary flat accent + on-accent (gradient, glow
+   white-on-orange kept per Qasim; pill exception kept) */
+button{font-size:var(--fs);line-height:var(--lh);
+  min-height:var(--sp-8);padding:0 var(--sp-4);border-radius:var(--r-pill)}
+#burn-now,#confirm-burn{background:var(--accent);
+  color:var(--on-accent);box-shadow:none}
+#burn-now:hover,#confirm-burn:hover{filter:none;
+  box-shadow:inset 0 0 0 999px var(--pressed)}
+dialog{background:var(--surface);color:var(--text-c);
+  border-color:var(--border);border-radius:var(--r-lg);
+  padding:var(--sp-6);box-shadow:var(--shadow-sheet)}
+dialog::backdrop{background:rgba(8,8,10,.68);backdrop-filter:none}
+dialog p{color:var(--text-c);font-size:var(--fs);line-height:var(--lh)}
+.dialog-actions{gap:var(--sp-3);margin-top:var(--sp-6)}
+#cancel{background:var(--raised);color:var(--text-c);
+  border:1px solid var(--border)}
+/* State: orange brand hover/pressed; no scale/lift */
+nav a:hover{background:var(--brand-hover);color:var(--text-c)}
+nav a.active:hover{color:var(--accent)}
+nav a:active{background:var(--brand-pressed)}
+.choice:hover{border-color:var(--accent);background:var(--brand-tab-hover);
+  box-shadow:none}
+.range:hover span{border-color:var(--accent);
+  background:var(--brand-hover);color:var(--text-c);box-shadow:none}
+.range:has(input:checked):hover span{background:var(--accent);
+  color:var(--on-accent);box-shadow:inset 0 0 0 999px var(--pressed)}
+#cancel:hover{background:var(--brand-hover);border-color:var(--accent)}
+button:not(:disabled):active,.choice:active,.range:active span{
+  box-shadow:inset 0 0 0 999px var(--brand-pressed);transform:none}
+#burn-now:active,#confirm-burn:active{
+  box-shadow:inset 0 0 0 999px var(--pressed)}
+/* Focus ring (A7: burn had none) */
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px}
+.choice:has(input:focus-visible){outline:2px solid var(--accent);
+  outline-offset:2px}
+.range:has(input:focus-visible) span{outline:2px solid var(--accent);
+  outline-offset:2px}
+/* Motion token + reduced motion */
+button,nav a,.choice,.range span{
+  transition:background-color var(--dur-state) var(--ease),
+    color var(--dur-state) var(--ease),border-color var(--dur-state) var(--ease)}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none !important;animation:none !important}
+}
+@media (hover:none){button:hover{box-shadow:none}}

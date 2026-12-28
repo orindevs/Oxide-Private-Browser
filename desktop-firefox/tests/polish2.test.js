@@ -13,21 +13,24 @@ const check = (n, ok) => { ok ? pass++ : fail++;
 const has = (s, ...x) => x.every((y) => s.includes(y));
 
 check("native menupopup opaque Oxide surface, rounded, no black frame",
-  has(native, "menupopup::part(arrowscrollbox){",
-    "--panel-background-color:#1C1C1F", "border-radius:14px !important",
-    "padding:8px !important;margin:0 !important") &&
+  has(native, "menupopup::part(arrowscrollbox){background:var(--menu-bg) !important;",
+    ":root{--menu-bg:#1C1C1F}",
+    "border-radius:var(--r-lg) !important;padding:var(--sp-1) !important;",
+    "--r-lg:12px;") &&
   !native.includes("--panel-background:transparent") &&
-  has(uc, "menupopup::part(arrowscrollbox)", "border-radius:14px!important"));
+  has(uc, "menupopup::part(arrowscrollbox){background:var(--menu-bg) !important;"));
 check("no square radius-0 native menu surface left",
   !native.includes("border:1px solid #34343B !important;border-radius:0") &&
   !uc.includes("border-radius:0!important;padding:6px 0"));
 check("context rows inset rounded hover, hairline inset separators",
-  has(native, "border-radius:8px !important",
-    "margin:6px 8px !important", "width:300px",
-    "#oxide-context-menu .csep{border-top:1px solid #2C2C32;margin:6px 8px}"));
+  has(native, "border-radius:var(--r-md) !important;min-height:var(--sp-8) !important;",
+    "#oxide-context-menu{position:fixed;z-index:2147483647;width:272px;",
+    "#oxide-context-menu .csep{border-top:1px solid var(--border) !important;",
+    "margin:var(--sp-1) var(--sp-2) !important}"));
 check("app menu panel rounded, arrow hidden, transparent outer",
   has(native, "#appMenu-popup .panel-arrow{display:none !important}",
-    "#appMenu-popup .panel-arrowcontent{", "border-radius:16px !important"));
+    "#appMenu-popup .panel-arrowcontent{background:var(--menu-bg) !important;",
+    "border-radius:var(--r-lg) !important;box-shadow:var(--shadow-menu) !important}"));
 check("top five better icons ember, New tab label",
   has(native, '"squarePlus", "New tab"', '"appWindow", "Window"',
     '"mask", "Private"', '"onion", "Tor"', '"layers", "Space"',

@@ -59,7 +59,7 @@ body[data-mode="private"] .dot{background:#4ADE80}
 .progress{height:6px;border-radius:3px;max-width:300px;margin:16px auto 0;
   background:rgba(255,255,255,.14);overflow:hidden}
 .progress span{display:block;height:100%;width:0;border-radius:3px;
-  background:var(--violet);transition:width .4s ease}
+  background:var(--violet);transition:width var(--dur-menu,160ms) var(--ease,cubic-bezier(0,0,.2,1))}
 .primary{margin-top:24px;height:40px;padding:0 34px;border-radius:999px;
   border:0;background:#7C4DDB;color:#fff;font:inherit;font-size:15px;
   font-weight:650;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
@@ -249,7 +249,7 @@ body{
   --ox-surface:#17171A; --ox-raised:#1C1C1F; --ox-border:#2C2C32;
   --brand-hover:rgba(255,107,43,.16); --brand-pressed:rgba(255,107,43,.26);
   --tor-hover:rgba(155,109,255,.16); --tor-pressed:rgba(155,109,255,.26);
-  --accent:#FF6B2B; --on-accent:#1C1C1F;
+  --accent:#FF6B2B; --on-accent:#FFFFFF;
   --dur-state:100ms; --dur-menu:160ms; --ease:cubic-bezier(0,0,.2,1);
   --shadow-sheet:0 18px 44px rgba(0,0,0,.5);
   --icon:16px; --icon-lg:20px;
@@ -390,3 +390,11 @@ body.configuring .configure .manual{margin-top:var(--sp-2)}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none!important;animation:none!important}
 }
+
+/* Audit batch 3 slice A (finding 9): Private/Tor deliberately
+   stays dark in the Light app theme — native chrome does the
+   same for the Private/Tor landing (ox-light keeps ox-tor-home/
+   ox-private-home dark), so the mode reads as a different,
+   private place in every theme. No Light mirror here by
+   design; Obsidian is indistinguishable from Dark in a slice
+   (no theme channel), so it keeps these dark surfaces too. */

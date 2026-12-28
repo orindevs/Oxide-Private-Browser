@@ -49,9 +49,12 @@ check("star shown on web, click opens bookmark sheet",
 check("shield sheet compact padding/tiles/sitebtn",
   has(native, "#oxide-shield-sheet{padding:13px 14px !important}",
     "#oxide-shield-sheet .tile{padding:6px 9px !important}"));
-check("menu rows hover 110ms, panel arrival animation",
-  has(native, "#oxide-main-menu .mm-row,#oxide-main-menu .mm-zoom,",
-    "#oxide-context-menu .citem,#oxide-menu-sheet .mitem,",
-    "--ox-motion-hover:110ms", "ox-sheet-in .16s"));
+check("menu rows hover 100ms token, panel arrival instant (batch2)",
+  has(native, "#oxide-main-menu .mm-row,#oxide-context-menu .citem,",
+    "--ox-motion-hover:100ms",
+    "transition:background-color var(--dur-state) var(--ease),",
+    ":root.ox-anim-on .ox-sheet,:root.ox-anim-on #oxide-main-menu{animation:none}") &&
+  !native.includes("--ox-motion-hover:110ms") &&
+  !native.includes("ox-sheet-in .16s"));
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

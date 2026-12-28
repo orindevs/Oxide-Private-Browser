@@ -3051,7 +3051,7 @@
      below the toolbar, Chrome/Firefox settings style. No dimmed
      page behind, no floating card, no popup pin/close buttons. */
   #oxide-native-root{position:fixed;left:0;right:0;bottom:0;top:120px;
-    z-index:900;display:flex;background:#121214;padding:0;margin:0}
+    z-index:900;display:flex;padding:0;margin:0}
   #urlbar[oxide-internal="true"] #identity-box,
   #urlbar[oxide-internal="true"] #identity-icon-box,
   #urlbar[oxide-internal="true"] #star-button-box,
@@ -3061,8 +3061,6 @@
      a light stock theme on the dark Oxide bar made back/forward/
      refresh/Home/extensions invisible in the Home screenshot. */
   #nav-bar{--toolbarbutton-icon-fill:#E8E8EC !important}
-  #nav-bar .toolbarbutton-1{color:#E8E8EC !important;margin:0 1px;
-    --toolbarbutton-icon-fill:#E8E8EC !important;fill:#E8E8EC !important}
   :root.ox-light #nav-bar{--toolbarbutton-icon-fill:#3C3C44 !important}
   :root.ox-light #nav-bar .toolbarbutton-1{color:#3C3C44 !important;
     --toolbarbutton-icon-fill:#3C3C44 !important;fill:#3C3C44 !important}
@@ -3070,27 +3068,22 @@
      as near-invisible dots on the Oxide bar (both themes). */
   #nav-bar .toolbarbutton-1>.toolbarbutton-icon,
   #nav-bar .toolbarbutton-1>.toolbarbutton-badge-stack>.toolbarbutton-icon{
-    -moz-context-properties:fill !important;fill:#E8E8EC !important}
-  :root.ox-light #nav-bar .toolbarbutton-1>.toolbarbutton-icon,
-  :root.ox-light #nav-bar .toolbarbutton-1>.toolbarbutton-badge-stack>.toolbarbutton-icon{
-    fill:#3C3C44 !important}
+    -moz-context-properties:fill !important;}
   /* Even header spacing: stock buttons were 22-28px, slice
      buttons 38px; one 36px hit target for every header icon. */
-  #nav-bar .toolbarbutton-1{min-width:32px !important;-moz-context-properties:fill !important}
+  #nav-bar .toolbarbutton-1{-moz-context-properties:fill !important}
   /* Stock icons carry 8px inner padding; the icon-size rules set
      width/height on the icon box, so border-box crushed the glyph
      to 2px (the header "dots"). Content-box: glyph stays 14/18/22. */
   #nav-bar .toolbarbutton-1>.toolbarbutton-icon{box-sizing:content-box !important}
-  #nav-bar .toolbarbutton-1[disabled]{opacity:.38 !important}
-  #oxide-native-root .panel{position:relative;width:100%;height:100%;
-    background:#121214;border:0;border-radius:0;overflow:hidden;display:flex;
-    box-shadow:none;padding:14px;gap:14px}
+  #oxide-native-root .panel{position:relative;width:100%;height:100%;border:0;border-radius:0;overflow:hidden;display:flex;
+    box-shadow:none;}
   /* Sidebar collapse-to-icons: shrunk to icons sidebar is an icon rail and
      expands as an overlay on hover; the pin keeps it open. */
   #oxide-native-root .panel.sidebar-collapsed .nav{position:absolute;left:14px;top:14px;
     bottom:14px;width:68px;flex:0 0 68px;z-index:6;overflow-x:hidden;
     overflow-y:auto;max-height:calc(100% - 28px);scrollbar-width:thin;
-    transition:width .16s ease}
+    transition:width var(--dur-menu,160ms) var(--ease,cubic-bezier(0,0,.2,1))}
   #oxide-native-root .panel.sidebar-collapsed .main{margin-left:82px}
   #oxide-native-root .panel.sidebar-collapsed .nav:hover{width:260px;
     box-shadow:24px 0 60px rgba(0,0,0,.55)}
@@ -3110,18 +3103,15 @@
   /* Floating sidebar (Qasim 2026-12-26): separate panel, gap from
      header/toolbar and from content, rounded corners (right side
      included), own border + shadow — never connected to header. */
-  #oxide-native-root .nav{width:260px;flex:0 0 260px;background:#17171A;
+  #oxide-native-root .nav{flex:0 0 260px;
     border:1px solid #2C2C32;border-radius:16px;
-    box-shadow:0 12px 36px rgba(0,0,0,.45);
-    padding:16px 12px;overflow-y:auto;overflow-x:hidden;min-height:0;
+    box-shadow:0 12px 36px rgba(0,0,0,.45);overflow-y:auto;overflow-x:hidden;min-height:0;
     max-height:100%;scrollbar-width:thin;
     scrollbar-color:var(--ox-accent,#FF6B2B) transparent;
     display:flex;flex-direction:column}
   /* Sidebar always scrollable to About (Qasim 2026-12-27):
      unpinned rail + search offset used to clip the last items. */
   #oxide-native-root .nav>*{flex:0 0 auto}
-  #oxide-native-root .panel.settings-search-top .nav{
-    max-height:calc(100% - 78px)}
   /* Spaces panel (Qasim 2026-12-27): right side, floating rounded
      card matching this Settings sidebar (14px gaps, 16px radius,
      border + shadow). Stock header hidden for Spaces only. */
@@ -3158,30 +3148,23 @@
   :root.ox-obsidian #appcontent,:root.ox-obsidian #tabbrowser-tabbox,
   :root.ox-obsidian tabpanels,:root.ox-obsidian .browserStack,
   :root.ox-obsidian .browserContainer{background:#000!important}
-  /* Chrome tab geometry: neighbours compress/expand and group
-     collapse/expand animate width ~200ms (titles truncate),
-     content swaps instantly; no flash (base colour above). */
-  .tabbrowser-tab:not([pinned]){transition:min-width 200ms ease-out,max-width 200ms ease-out}
   .tab-group-label{overflow:hidden !important;text-overflow:ellipsis !important;
     white-space:nowrap !important;transition:max-width 200ms ease-out}
   :root.ox-anim-off .tabbrowser-tab:not([pinned]),
   :root.ox-energy .tabbrowser-tab:not([pinned]),
   :root.ox-anim-off .tab-group-label,:root.ox-energy .tab-group-label{
     transition:none !important}
-  @media (prefers-reduced-motion:reduce){
-    .tabbrowser-tab:not([pinned]){transition:none!important}}
   /* Group separators in sidebar (Chrome pattern, Qasim 2026-12-26):
      hairline between logical groups, like Chrome splitting after
      Performance. Tabs & Spaces, Extensions and About follow
      directly, adjacent (Qasim 2026-12-27). */
   #oxide-native-root .nav .nav-sep{height:1px;background:#2C2C32;
     margin:7px 8px;flex:0 0 1px}
-  #oxide-native-root .brand{display:flex;align-items:center;gap:8px;padding:1px 8px 8px;
-    font-size:16px;font-weight:700}
+  #oxide-native-root .brand{display:flex;align-items:center;gap:8px;padding:1px 8px 8px;font-weight:700}
   #oxide-native-root .brand .mark{width:26px;height:26px;flex:0 0 26px;display:block}
   #oxide-native-root .brand .mark svg{width:100%;height:100%;display:block}
-  #oxide-native-root .nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;
-    background:transparent;border:0;color:#C9C9D1;font-size:13px;line-height:18px;padding:7px 10px;border-radius:8px;
+  #oxide-native-root .nav button{display:flex;align-items:center;width:100%;text-align:left;
+    background:transparent;border:0;color:#C9C9D1;line-height:18px;
     cursor:pointer;margin-bottom:1px;white-space:nowrap}
   #oxide-native-root .nav button:hover{background:#1C1C1F;color:#F4F4F6}
   #oxide-native-root .nav button.active{background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 16%,transparent);color:var(--ox-accent-text,var(--ox-accent-text,#FF8A4D));font-weight:600}
@@ -3195,14 +3178,13 @@
     color:#F4F4F6;font-weight:700;margin-bottom:2px}
   #oxide-native-root .nav .shield-top.active{border-color:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 55%,transparent);
     background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 22%,transparent);color:var(--ox-accent-text,var(--ox-accent-text,#FF8A4D))}
-  #oxide-native-root .nav button{padding:7px 10px;font-size:13px}
   #oxide-native-root .nav .nav-danger{color:#FF7A5C}
   #oxide-native-root .nav .nav-danger:hover{background:rgba(255,77,42,.12);color:#FF7A5C}
   #oxide-native-root .panel.history-sidebar .head .headicon{display:flex}
   /* Clear-history warning (OK/Cancel) + bookmarks import info */
   #oxide-native-root .ox-warnwrap{position:fixed;inset:0;z-index:50;display:flex;
     align-items:center;justify-content:center;background:rgba(6,6,8,.62)}
-  #oxide-native-root .ox-warn{background:#1C1C1F;border:1px solid #34343B;
+  #oxide-native-root .ox-warn{border:1px solid #34343B;
     border-radius:16px;padding:22px;width:min(430px,92vw);
     box-shadow:0 24px 64px rgba(0,0,0,.65)}
   #oxide-native-root .ox-warn h2{margin:0 0 10px;font-size:19px;display:flex;
@@ -3251,15 +3233,14 @@
   #oxide-native-root .panel.no-sidebar .nav{display:none}
   #oxide-native-root .panel.no-sidebar .main{max-width:880px;width:100%;margin:0 auto}
   #oxide-native-root .panel.no-sidebar .head{padding:28px 26px 6px}
-  #oxide-native-root .panel.no-sidebar .body>*{max-width:820px}
-  /* Main heading icon (Qasim 2026-12-27): every Settings
+  /* Main heading icon (Qasim 2026-12-28): every Settings
      category / sidebar surface shows its icon beside the main
-     heading, always Oxide brand ember orange -- fixed brand
-     colour, not the user's accent choice. */
-  #oxide-native-root .head .headicon{display:flex;color:var(--ox-accent,#FF6B2B);
+     heading. Orange in the Light (white) theme, grey in Dark
+     and Obsidian. */
+  #oxide-native-root .head .headicon{display:flex;color:var(--muted,#9E9EA8);
     align-items:center;justify-content:center;flex:0 0 auto}
   #oxide-native-root .head .headicon svg{display:block}
-  :root.ox-light #oxide-native-root .head .headicon{color:var(--ox-accent-text,#E04F16)}
+  :root.ox-light #oxide-native-root .head .headicon{color:#E04F16}
   #oxide-native-root .panel.no-sidebar .head .headicon{display:flex}
 
   /* Private + Tor landings (Qasim 2026-12-27): complete
@@ -3279,7 +3260,7 @@
   #oxide-native-root.ox-private-home .head,
   #oxide-native-root.ox-tor-home .head{display:none}
   #oxide-native-root.ox-private-home .body,
-  #oxide-native-root.ox-tor-home .body{overflow-y:auto;display:flex;
+  #oxide-native-root.ox-tor-home .body{display:flex;
     align-items:center;justify-content:center;padding:36px 24px;
     scrollbar-width:none}
   #oxide-native-root.ox-private-home .body::-webkit-scrollbar,
@@ -3339,7 +3320,7 @@
   .ox-land-progress{height:6px;border-radius:3px;max-width:300px;
     margin:16px auto 0;background:rgba(255,255,255,.14);overflow:hidden}
   .ox-land-progress i{display:block;height:100%;background:#9B6DFF;
-    transition:width .4s ease}
+    transition:width var(--dur-menu,160ms) var(--ease,cubic-bezier(0,0,.2,1))}
   .ox-land-primary{margin-top:22px;height:48px;padding:0 34px;
     border-radius:999px;border:0;background:#7C4DDB;color:#fff;font:inherit;
     font-size:15px;font-weight:650;cursor:pointer;display:inline-flex;
@@ -3390,9 +3371,7 @@
      Private / Brave Tor pattern): deep-violet toolbox + tab so
      the separate Tor window is recognisable at a glance. */
   html[oxide-tor-window="true"] #navigator-toolbox,html[oxide-tor-window="true"] #TabsToolbar{background:#1B142E !important;border-bottom-color:#2A223B !important}
-  html[oxide-tor-window="true"] #nav-bar{background:#1B142E !important}
   html[oxide-tor-window="true"] #urlbar-background{background:#1B1628 !important;border-color:#3B2D5E !important}
-  html[oxide-tor-window="true"] .tabbrowser-tab[selected] .tab-background{background:#241A3D !important}
   /* No Burn / Bookmark (Library) toolbar icons in Tor or Private
      windows (Qasim 2026-12-27): Tor is a normal window carrying
      the Tor container, so every slice button showed there --
@@ -3441,16 +3420,15 @@
   :root.ox-light #oxide-space-badge{color:#3C3C44;background:#FFFFFF;
     border-color:#DDDDE3}
   #userContext-icons{display:none!important}
-  #oxide-native-root .main{flex:1;display:flex;flex-direction:column;min-width:0;background:#121214}
+  #oxide-native-root .main{flex:1;display:flex;flex-direction:column;min-width:0;}
   #oxide-native-root .head{display:flex;align-items:center;gap:10px;padding:16px 24px 4px}
-  #oxide-native-root .head h1{font-size:22px;line-height:28px;margin:0;flex:1;letter-spacing:-.01em}
+  #oxide-native-root .head h1{line-height:28px;margin:0;flex:1;letter-spacing:-.01em}
   #oxide-native-root .iconbtn{background:transparent;border:1px solid #2C2C32;color:#C9C9D1;
     width:32px;height:32px;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center}
   #oxide-native-root .iconbtn:hover{color:#F4F4F6;border-color:var(--ox-accent,var(--ox-accent,#FF6B2B))}
   #oxide-native-root .iconbtn.on{color:var(--ox-accent,var(--ox-accent,#FF6B2B));border-color:var(--ox-accent,var(--ox-accent,#FF6B2B));background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 14%,transparent)}
-  #oxide-native-root .body{flex:1;overflow-y:auto;padding:8px 24px 24px}
-  #oxide-native-root .body>*{max-width:680px}
-  #oxide-native-root .head{max-width:932px}
+  #oxide-native-root .body{overflow-y:auto;padding:8px 24px 24px}
+
   /* Universal Settings search: centred at the very top of the
      main column, heading + sections below it (Qasim 2026-12-27).
      This is the ONLY Settings search bar. */
@@ -3465,31 +3443,26 @@
      matches it exactly and the sidebar begins 14px below it. */
   #oxide-native-root .settings-top-label{display:none}
   #oxide-native-root .panel.settings-search-top .settings-top-label{
-    display:flex;align-items:center;gap:10px;position:absolute;
-    left:14px;top:26px;width:260px;height:36px;padding:0 16px;
+    display:flex;align-items:center;position:absolute;width:260px;
     font-size:18px;font-weight:700;letter-spacing:-.01em;z-index:5}
   #oxide-native-root .panel.settings-search-top .settings-top-label svg{
-    color:var(--ox-accent,#FF6B2B);flex:0 0 auto;display:block}
+    color:var(--muted,#9E9EA8);flex:0 0 auto;display:block}
   :root.ox-light #oxide-native-root .panel.settings-search-top
-    .settings-top-label svg{color:var(--ox-accent-text,#E04F16)}
-  #oxide-native-root .panel.settings-search-top .nav{margin-top:62px}
-  #oxide-native-root .panel.settings-search-top.sidebar-collapsed .nav{
-    top:76px;margin-top:0}
+    .settings-top-label svg{color:var(--muted,#5C5C68)}
+
   #oxide-native-root .panel.settings-search-top.sidebar-collapsed
     .settings-top-label{display:none}
-  :root.ox-sidebar-right #oxide-native-root
-    .panel.settings-search-top .settings-top-label{
-    left:auto;right:14px}
   #oxide-native-root .settings-search{display:flex;align-items:center;gap:10px;
-    height:36px;padding:0 6px 0 14px;border-radius:999px;
+    height:36px;
     background:var(--ox-surface,#17171A);
     border:1px solid var(--ox-border,#2C2C32);
     box-shadow:0 10px 30px rgba(0,0,0,.22)}
   #oxide-native-root .settings-search:focus-within{
     border-color:var(--ox-accent,var(--ox-accent,#FF6B2B));
     box-shadow:0 0 0 3px color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 22%,transparent)}
-  #oxide-native-root .settings-search>svg{flex:0 0 auto;color:var(--ox-accent,#FF6B2B);display:block}
-  :root.ox-light #oxide-native-root .settings-search>svg{color:var(--ox-accent-text,#E04F16)}
+  #oxide-native-root .settings-search>svg{flex:0 0 auto;color:var(--muted,#9E9EA8);display:block}
+  #oxide-native-root .settings-search:focus-within>svg{color:var(--accent,#FF6B2B)}
+  :root.ox-light #oxide-native-root .settings-search>svg{color:var(--muted,#5C5C68)}
   #oxide-native-root .settings-search input{flex:1 1 auto;width:100%;min-width:0;background:transparent !important;
     border:0 !important;outline:0;color:inherit;font:inherit;font-size:13px;
     padding:0;max-width:none !important}
@@ -3514,8 +3487,8 @@
   #oxide-native-root .settings-search-result.active{
     background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 13%,transparent)}
   #oxide-native-root .settings-search-result .ric{display:flex;flex:0 0 22px;
-    align-items:center;justify-content:center;color:var(--ox-accent,#FF6B2B)}
-  :root.ox-light #oxide-native-root .settings-search-result .ric{color:var(--ox-accent-text,#E04F16)}
+    align-items:center;justify-content:center;color:var(--muted,#9E9EA8)}
+  :root.ox-light #oxide-native-root .settings-search-result .ric{color:var(--muted,#5C5C68)}
   #oxide-native-root .settings-search-result .rtxt{flex:1;min-width:0}
   #oxide-native-root .settings-search-result .rt{display:block;font-size:13px;
     font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3528,39 +3501,33 @@
     box-shadow:inset 0 0 0 2px var(--ox-accent,var(--ox-accent,#FF6B2B));
     background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 12%,transparent) !important}
   #oxide-native-root .secthead.ox-search-hit{padding:8px 12px;margin-left:-12px}
-  #oxide-native-root .sub{color:#9E9EA8;font-size:13px;line-height:20px;margin:0 0 12px}
-  #oxide-native-root .card{background:#1C1C1F;border:1px solid #26262B;border-radius:12px;
-    padding:4px 16px;margin-bottom:12px}
-  #oxide-native-root .row{display:flex;align-items:center;gap:12px;padding:10px 0;min-height:48px;box-sizing:border-box;
+  #oxide-native-root .sub{color:#9E9EA8;line-height:20px;margin:0 0 12px}
+  #oxide-native-root .card{border:1px solid #26262B;}
+  #oxide-native-root .row{display:flex;align-items:center;box-sizing:border-box;
     border-bottom:1px solid #26262B}
   #oxide-native-root .row:last-child{border-bottom:0}
   #oxide-native-root .row .txt{flex:1;min-width:0}
-  #oxide-native-root .row .t{font-size:13px;line-height:18px;font-weight:600}
-  #oxide-native-root .row .d{color:#9E9EA8;font-size:12px;line-height:17px;margin-top:2px;
+  #oxide-native-root .row .t{line-height:18px;}
+  #oxide-native-root .row .d{color:#9E9EA8;margin-top:2px;
     overflow:hidden;text-overflow:ellipsis}
-  #oxide-native-root .toggle{width:40px;height:22px;border-radius:999px;border:0;cursor:pointer;
-    background:#34343B;position:relative;flex:0 0 40px;transition:background .15s}
-  #oxide-native-root .toggle::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;
-    border-radius:50%;background:#F4F4F6;transition:left .15s}
+  #oxide-native-root .toggle{border-radius:999px;border:0;cursor:pointer;
+    background:#34343B;position:relative;}
+  #oxide-native-root .toggle::after{content:"";position:absolute;top:3px;left:3px;
+    border-radius:50%;background:#F4F4F6;}
   #oxide-native-root .toggle.on{background:var(--ox-accent,var(--ox-accent,#FF6B2B))}
-  #oxide-native-root .toggle.on::after{left:21px}
-  #oxide-native-root select,#oxide-native-root input[type=text],#oxide-native-root input[type=password],#oxide-native-root input[type=search],#oxide-native-root input[type=url]{
-    background:#242428;color:#F4F4F6;border:1px solid #34343B;border-radius:10px;
-    padding:7px 10px;font-size:13px;line-height:18px;min-height:32px;box-sizing:border-box;max-width:280px}
+  #oxide-native-root select,#oxide-native-root input[type=text],#oxide-native-root input[type=password],#oxide-native-root input[type=search],#oxide-native-root input[type=url]{color:#F4F4F6;border:1px solid #34343B;line-height:18px;box-sizing:border-box;max-width:280px}
   #oxide-native-root button,#oxide-native-root select,#oxide-native-root input,#oxide-native-root textarea,#oxide-native-root a{pointer-events:auto}
   #oxide-native-root button{cursor:pointer}
-  #oxide-native-root button:disabled{cursor:not-allowed}
   #oxide-native-root input[type=checkbox],#oxide-native-root input[type=radio],#oxide-native-root input[type=range]{accent-color:var(--ox-accent,var(--ox-accent,#FF6B2B))}
   #oxide-native-root select{cursor:pointer;pointer-events:auto;
-    position:relative;z-index:2;min-width:150px;flex:0 0 auto}
+    position:relative;z-index:2;flex:0 0 auto}
   #oxide-native-root select:disabled{cursor:not-allowed;opacity:.55}
   #oxide-native-root .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 14%,transparent);border:1px solid color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 55%,transparent);
-    color:var(--ox-accent-text,var(--ox-accent-text,#FF8A4D));font-size:13px;line-height:18px;font-weight:600;padding:7px 14px;border-radius:8px;cursor:pointer}
+    color:var(--ox-accent-text,var(--ox-accent-text,#FF8A4D));line-height:18px;font-weight:600;cursor:pointer}
   #oxide-native-root .btn svg{flex:0 0 auto;display:block}
-  #oxide-native-root .btn:hover{background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 24%,transparent)}
   #oxide-native-root .btn.danger{background:rgba(255,77,42,.12);border-color:rgba(255,77,42,.6);color:#FF7A5C}
   #oxide-native-root .btn.ghost{background:transparent;border-color:#34343B;color:#C9C9D1}
-  #oxide-native-root .listitem{display:flex;align-items:center;gap:12px;padding:8px 2px;
+  #oxide-native-root .listitem{display:flex;align-items:center;gap:12px;
     border-bottom:1px solid #26262B;cursor:pointer}
   #oxide-native-root .listitem:last-child{border-bottom:0}
   #oxide-native-root .sc-fav{width:32px;height:32px;flex:0 0 32px;
@@ -3572,22 +3539,22 @@
     color:var(--ox-accent-text,#FF8A4D)}
   :root.ox-light #oxide-native-root .sc-fav{background:#FFFFFF;border-color:#E2E2E8}
   #oxide-native-root .listitem:hover .lt{color:var(--ox-accent-text,var(--ox-accent-text,#FF8A4D))}
-  #oxide-native-root .lt{font-size:13.5px;line-height:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #oxide-native-root .lu{color:#9E9EA8;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #oxide-native-root .lt{line-height:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #oxide-native-root .lu{color:#9E9EA8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #oxide-native-root .del{background:transparent;border:0;color:#686873;cursor:pointer;padding:6px;border-radius:8px}
   #oxide-native-root .del:hover{color:#FF7A5C;background:rgba(255,77,42,.12)}
   #oxide-native-root .empty{color:#9E9EA8;text-align:center;padding:32px 20px;font-size:13.5px;line-height:1.6}
-  #oxide-native-root .searchbar{width:100%;max-width:none;margin-bottom:12px;padding:9px 14px;border-radius:10px}
-  #oxide-native-root .seg{display:flex;background:#17171A;border:1px solid #26262B;border-radius:10px;
+  #oxide-native-root .searchbar{max-width:none;margin-bottom:12px;padding:9px 14px;border-radius:10px}
+  #oxide-native-root .seg{display:flex;border:1px solid #26262B;border-radius:10px;
     padding:4px;gap:4px;margin-bottom:16px}
-  #oxide-native-root .seg button{flex:1;background:transparent;border:0;color:#9E9EA8;font-size:13px;
-    font-weight:600;padding:7px;border-radius:8px;cursor:pointer}
+  #oxide-native-root .seg button{flex:1;background:transparent;border:0;color:#9E9EA8;
+    font-weight:600;border-radius:8px;cursor:pointer}
   #oxide-native-root .seg button.active{background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 20%,transparent);color:var(--ox-accent-text,var(--ox-accent-text,#FF8A4D))}
   #oxide-native-root .pwrow{display:flex;gap:10px;align-items:center;padding:10px 0;flex-wrap:wrap}
   #oxide-native-root .pwrow input{flex:1;min-width:180px;max-width:none}
   #oxide-native-root .pwerr{color:#FF7A5C;font-size:13.5px;min-height:18px;margin:4px 0}
-  #oxide-native-root .note{color:#686873;font-size:12.5px;line-height:1.55;margin-top:6px}
-  #oxide-native-root .codebox{width:100%;box-sizing:border-box;background:#141416;color:#F4F4F6;
+  #oxide-native-root .note{color:#686873;line-height:1.55;margin-top:6px}
+  #oxide-native-root .codebox{width:100%;box-sizing:border-box;color:#F4F4F6;
     border:1px solid #34343B;border-radius:10px;padding:10px 12px;font-size:12.5px;
     font-family:ui-monospace,monospace;resize:vertical;word-break:break-all}
   #oxide-native-root .btnrow{display:flex;gap:10px;flex-wrap:wrap;padding:10px 0;align-items:center}
@@ -3624,7 +3591,6 @@
   :root.ox-light #oxide-native-root .nav button{color:#3C3C44}
   :root.ox-light #oxide-native-root .nav button:hover{background:#F0F0F3;color:#17171A}
   :root.ox-light #oxide-native-root .row .d,:root.ox-light #oxide-native-root .sub{color:#62626E}
-  :root.ox-light #oxide-native-root select,:root.ox-light #oxide-native-root input[type=text]{background:#F0F0F3;color:#17171A;border-color:#D8D8E0}
   :root.ox-corners-square #oxide-native-root .card,:root.ox-corners-square #oxide-native-root .nav{border-radius:4px}
   :root.ox-corners-soft #oxide-native-root .card{border-radius:18px}
   :root.ox-glass-strong #oxide-native-root .nav{backdrop-filter:blur(22px);background:rgba(23,23,26,.72)}
@@ -3637,7 +3603,6 @@
   /* Light + glass: the sidebar nav glass must be light too, or the
      dark light-theme labels sit unreadable on dark glass. */
   :root.ox-light.ox-glass-subtle #oxide-native-root .nav{background:rgba(255,255,255,.86)}
-  :root.ox-light.ox-glass-strong #oxide-native-root .nav{background:rgba(255,255,255,.72)}
   /* Obsidian + glass: same missing override as Light above.
      Without it the default subtle glass painted cards/sidebar
      rgba(23,23,26,.86) -- the Dark surface -- over the black
@@ -3674,12 +3639,12 @@
   :root.ox-icon-large .oxide-urlbar-btn svg,:root.ox-icon-large #oxide-media-btn svg,:root.ox-icon-large #oxide-lock svg{width:21px;height:21px}
   /* Animations off (or energy saver on) stills panels and menus. */
   :root.ox-anim-off #oxide-native-root *,:root.ox-anim-off .ox-sheet,:root.ox-anim-off #oxide-main-menu,:root.ox-anim-off #oxide-vtabs *,:root.ox-energy #oxide-native-root *,:root.ox-energy .ox-sheet,:root.ox-energy #oxide-main-menu{transition:none !important;animation:none !important}
-  /* Chrome grammar: menus/sheets at final size/position in
-     <=67ms, no scale/slide, at most a tiny opacity settle. */
-  :root.ox-anim-on .ox-sheet,:root.ox-anim-on #oxide-main-menu{animation:ox-sheet-in 67ms ease-out}
-  @keyframes ox-sheet-in{from{opacity:.85}to{opacity:1}}
+  /* Popup grammar (Batch2 C): instant arrival at final
+     size/position, opacity 1 first frame — no opacity flash,
+     no scale/slide. Hover/state colour still settles 100ms. */
+  :root.ox-anim-on .ox-sheet,:root.ox-anim-on #oxide-main-menu{animation:none}
   #oxide-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);
-    z-index:2147483647;background:#242428;border:1px solid #3A3A42;color:#F4F4F6;
+    z-index:2147483647;border:1px solid #3A3A42;color:#F4F4F6;
     border-radius:10px;padding:10px 16px;font-size:13px;font-weight:600;
     box-shadow:0 16px 44px rgba(0,0,0,.6);max-width:92vw;text-align:center}
   #oxide-toast.warn{border-color:rgba(245,165,36,.65);color:#F5C66B}
@@ -3749,7 +3714,7 @@
   #oxide-menu-sheet .mbtn.ghost{background:transparent;border-color:#34343B;color:#C9C9D1}
   #oxide-menu-sheet .mbtn.danger{background:rgba(255,77,42,.14);
     border-color:rgba(255,77,42,.65);color:#FF7A5C;margin-top:8px}
-  #oxide-native-root .secthead{font-size:16px;font-weight:650;margin:22px 0 10px;color:#F4F4F6}
+  #oxide-native-root .secthead{font-weight:650;color:#F4F4F6}
   /* Category heading shown ONCE, small (Qasim 2026-12-27):
      keep the small section heading in the body, remove the
      bigger main heading above it on Settings categories. */
@@ -3768,11 +3733,6 @@
     grid-template-columns:1fr 1fr;gap:12px;min-width:0}
   #oxide-native-root .about-grid .card{margin:0;padding:6px 16px 10px;
     min-width:0}
-  /* About sections use the desktop sidebar palette exactly
-     (Qasim 2026-12-27), not the Android warm card colour:
-     same background + border as .nav in every theme. */
-  #oxide-native-root .about-pc .card{background:#17171A;
-    border-color:#2C2C32}
   :root.ox-light #oxide-native-root .about-pc .card{background:#FFFFFF;
     border-color:#DDDDE3}
   :root.ox-obsidian #oxide-native-root .about-pc .card{background:#050505;
@@ -3810,7 +3770,7 @@
     text-align:left;cursor:pointer}
   #oxide-native-root button.about-action:last-child{border-bottom:0}
   #oxide-native-root .about-action .t,#oxide-native-root .about-action .d{display:block}
-  #oxide-native-root .about-ember{color:var(--ox-accent,var(--ox-accent,#FF6B2B)) !important}
+  #oxide-native-root .about-ember{color:var(--muted,#9E9EA8) !important}
   #oxide-native-root .about-chev{color:#9E9EA8;display:flex;flex:0 0 auto}
   #oxide-native-root .about-expand-d{margin:3px 0 12px;white-space:normal}
   #oxide-native-root .about-status .txt{color:#9E9EA8;font-size:13.5px}
@@ -3845,8 +3805,8 @@
   #oxide-native-root .drillrow .drilltxt{flex:1;min-width:0}
   #oxide-native-root .secthead{display:flex;align-items:center;gap:10px}
   #oxide-native-root .secthead .drillicon{display:flex;flex:0 0 22px;
-    align-items:center;justify-content:center;color:var(--ox-accent,#FF6B2B)}
-  :root.ox-light #oxide-native-root .secthead .drillicon{color:var(--ox-accent-text,#E04F16)}
+    align-items:center;justify-content:center;color:var(--muted,#9E9EA8)}
+  :root.ox-light #oxide-native-root .secthead .drillicon{color:#E04F16}
   #oxide-native-root .row .rowicon{display:flex;flex:0 0 22px;
     align-items:center;justify-content:center;color:#C9C9D1}
   #oxide-native-root .drillrow .chev{margin-left:auto;color:#9E9EA8;display:flex}
@@ -3865,10 +3825,11 @@
   #oxide-native-root .pickitem .sub2{color:#9E9EA8;font-size:12px;margin-left:auto;white-space:nowrap}
   #oxide-native-root .searchbar{display:block;width:100% !important;box-sizing:border-box}
   .backrow{display:inline-flex;margin:12px 0 4px;align-items:center;gap:6px;
-    background:transparent;border:0;color:var(--ox-accent-text,var(--ox-accent-text,#FF8A4D));
+    background:transparent;border:0;color:var(--muted,#9E9EA8);
     font-size:14.5px;font-weight:650;padding:4px 2px 2px;cursor:pointer}
+  .backrow:hover{color:var(--accent-text,#FF8A4D)}
   #oxide-native-root .backrow svg{transform:rotate(180deg)}
-  #oxide-native-root .ok{color:#22C55E}#oxide-native-root .warn{color:#F5A524}
+  #oxide-native-root .ok{color:#22C55E}#oxide-native-root .warn{color:var(--muted,#9E9EA8)}
   #oxide-native-root .ox-btnwrap{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;flex:0 1 auto}
   #oxide-native-root .ox-btnwrap .btn{display:inline-flex;align-items:center;gap:7px;padding:9px 13px}
   #oxide-native-root .btn:disabled{opacity:.45;cursor:default}
@@ -3878,24 +3839,21 @@
   #oxide-native-root .guidebar{height:6px;border-radius:999px;background:#26262B;
     overflow:hidden;margin:4px 0 16px}
   #oxide-native-root .guidebar i{display:block;height:100%;border-radius:999px;
-    background:var(--ox-accent,var(--ox-accent,#FF6B2B));transition:width .2s}
+    background:var(--ox-accent,var(--ox-accent,#FF6B2B));transition:width var(--dur-menu,160ms) var(--ease,cubic-bezier(0,0,.2,1))}
   #oxide-native-root .guidenav{display:flex;gap:10px;justify-content:space-between;
     padding:14px 0 6px}
   #oxide-native-root .checkdot{display:flex;flex:0 0 30px;width:30px;height:30px;
     border-radius:50%;align-items:center;justify-content:center}
   #oxide-native-root .checkdot.ok{background:rgba(34,197,94,.14);color:#22C55E}
-  #oxide-native-root .checkdot.warn{background:rgba(245,165,36,.14);color:#F5A524}
+  #oxide-native-root .checkdot.warn{background:rgba(127,127,140,.16);color:var(--muted,#9E9EA8)}
   #oxide-native-root .ox-qrwrap{display:flex;align-items:center;gap:20px;padding:16px 0}
   #oxide-native-root .ox-qr{width:190px;height:190px;flex:0 0 190px;background:#fff;border-radius:16px;
     padding:10px;display:flex;align-items:center;justify-content:center}
   #oxide-native-root .ox-qr svg{width:100%;height:100%}
-  /* Shield + site sheets: Android ember-glass sheet */
-  #oxide-shield-sheet{width:360px}
-  #oxide-site-sheet{width:340px}
-  #oxide-shield-sheet,#oxide-site-sheet{position:fixed;z-index:2147483647;max-width:94vw;
-    max-height:calc(100vh - 96px);overflow-y:auto;background:#1C1C1F;
-    border:1px solid #34343B;border-radius:16px;padding:16px;
-    scroll-padding-bottom:16px;overscroll-behavior:contain;
+
+  #oxide-shield-sheet,#oxide-site-sheet{position:fixed;z-index:2147483647;
+    border:1px solid #34343B;border-radius:16px;
+    scroll-padding-bottom:16px;
     box-shadow:0 16px 48px rgba(0,0,0,.6)}
   .ox-sheet .grab{display:none}
   .ox-sheet .shead{display:flex;align-items:center;gap:13px}
@@ -3909,13 +3867,13 @@
   .ox-sheet .locktile.green{color:#22C55E;background:rgba(34,197,94,.10);border-color:rgba(34,197,94,.35)}
   .ox-sheet .host{font-size:15px;line-height:20px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ox-sheet .up{color:#22C55E;font-size:14px;font-weight:600;margin-top:1px}
-  .ox-sheet .up.bad{color:#F5A524}
+  .ox-sheet .up.bad{color:var(--muted,#9E9EA8)}
   .ox-sheet .bigtoggle{width:44px;height:26px;border-radius:999px;border:0;cursor:pointer;
     background:#34343B;position:relative;flex:0 0 44px}
   .ox-sheet .bigtoggle::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;
-    border-radius:50%;background:#fff;transition:left .15s}
+    border-radius:50%;background:#fff;}
   .ox-sheet .bigtoggle.on{background:var(--ox-accent,var(--ox-accent,#FF6B2B))}
-  .ox-sheet .bigtoggle.on::after{left:21px}
+  .ox-sheet .bigtoggle.on::after{transform:translateX(18px)}
   .ox-sheet .stats{display:flex;gap:8px;margin:14px 0 10px}
   .ox-sheet .stat{flex:1;background:rgba(255,255,255,.03);border:1px solid #2C2C32;border-radius:10px;
     padding:8px 6px;text-align:center;cursor:pointer}
@@ -3928,7 +3886,7 @@
   .ox-sheet .seg button.active{background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 18%,transparent);
     color:var(--ox-accent-text,var(--ox-accent-text,#FF8A4D))}
   .ox-sheet .seg .dot{color:var(--ox-accent,var(--ox-accent,#FF6B2B))}
-  .ox-sheet .boostnote{color:var(--ox-accent-text,var(--ox-accent-text,#FF8A4D));font-size:13.5px;font-weight:600;margin:2px 2px 10px}
+  .ox-sheet .boostnote{color:var(--muted,#9E9EA8);font-size:13.5px;font-weight:600;margin:2px 2px 10px}
   .ox-sheet .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .ox-sheet .tile{background:rgba(255,255,255,.03);border:1px solid #2C2C32;border-radius:10px;
     padding:9px 12px;cursor:pointer;text-align:left;color:#F4F4F6;width:100%}
@@ -3936,7 +3894,7 @@
   .ox-sheet .tile.action{border-color:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 65%,transparent)}
   .ox-sheet .tile .lab{color:#9E9EA8;font-size:12.5px;margin-bottom:4px}
   .ox-sheet .tile .val{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:700}
-  .ox-sheet .tile .val.green{color:#22C55E}.ox-sheet .tile .val.amber{color:#F5A524}
+  .ox-sheet .tile .val.green{color:#22C55E}.ox-sheet .tile .val.amber{color:var(--muted,#9E9EA8)}
   .ox-sheet .tile .val.ember{color:var(--ox-accent-text,var(--ox-accent-text,#FF8A4D))}.ox-sheet .tile .val.grey{color:#A79E96}
   .ox-sheet .sect{color:#A79E96;font-size:12px;font-weight:700;letter-spacing:.09em;
     margin:14px 2px 7px;display:flex;justify-content:space-between}
@@ -3945,7 +3903,7 @@
   .ox-sheet .blockedlist .b{display:flex;gap:11px;align-items:center;padding:9px 0;color:#E8E0D8;
     font-size:14.5px;border-bottom:1px solid #2A221C}
   .ox-sheet .blockedlist .b:last-child{border-bottom:0}
-  .ox-sheet .blockedlist .b svg{color:var(--ox-accent,var(--ox-accent,#FF6B2B));flex:0 0 auto}
+  .ox-sheet .blockedlist .b svg{color:var(--muted,#9E9EA8);flex:0 0 auto}
   .ox-sheet .sitebtn{width:100%;margin-top:12px;background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 14%,transparent);
     border:1px solid color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 45%,transparent);color:var(--ox-accent-text,var(--ox-accent-text,#FF8A4D));font-size:15px;font-weight:650;
     padding:11px;border-radius:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
@@ -3961,8 +3919,6 @@
   .ox-sheet select{background:#242428;color:#F4F4F6;border:1px solid #34343B;border-radius:8px;
     padding:5px 8px;font-size:12.5px;max-width:170px}
   .ox-sheet .enc{color:#C9C9D1;font-size:13.5px;margin:10px 2px 2px}
-  /* Google-model site-information panel: host + close, flat drill-in rows */
-  #oxide-site-sheet{padding:10px 8px 12px}
   .ox-sheet .lockhead{display:flex;align-items:center;gap:8px;padding:2px 8px 8px}
   .ox-sheet .lockhead .host{font-size:15.5px;font-weight:650}
   .ox-sheet .xbtn{background:transparent;border:0;color:#9E9EA8;cursor:pointer;
@@ -3995,7 +3951,7 @@
   .ox-sheet .lockfoot{border-top:1px solid #2C2C32;margin:8px 4px 0;
     padding-top:6px}
   #oxide-cert-pop{position:fixed;z-index:2147483647;width:480px;max-width:94vw;max-height:calc(100vh - 110px);
-    overflow-y:auto;background:#1C1C1F;border:1px solid #34343B;border-radius:16px;padding:20px 22px;
+    overflow-y:auto;border:1px solid #34343B;border-radius:16px;padding:20px 22px;
     box-shadow:0 28px 80px rgba(0,0,0,.72)}
   #oxide-cert-pop h2{margin:0 0 18px;font-size:20px;display:flex;gap:11px;align-items:center}
   #oxide-cert-pop h2 svg{color:#22C55E}
@@ -4009,53 +3965,37 @@
      translate / Now Playing): Chrome-style, under the URL bar or
      toolbar button that opened them. Never a full panel. */
   #oxide-menu-sheet{position:fixed;z-index:2147483647;width:340px;max-width:94vw;
-    overflow-y:auto;background:#1C1C1F;border:1px solid #34343B;border-radius:14px;
-    padding:8px;box-shadow:0 12px 36px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4)}
-  #oxide-menu-sheet .mhead{display:flex;align-items:center;gap:10px;padding:6px 16px 10px}
+    overflow-y:auto;}
+  #oxide-menu-sheet .mhead{display:flex;align-items:center;}
   #oxide-menu-sheet .mhead .mt{font-size:16px;font-weight:700;flex:1;min-width:0;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #oxide-menu-sheet .mhead .ms{color:#9E9EA8;font-size:12.5px;overflow:hidden;
+  #oxide-menu-sheet .mhead .ms{overflow:hidden;
     text-overflow:ellipsis;white-space:nowrap}
-  #oxide-menu-sheet .mitem{display:flex;align-items:center;gap:12px;width:100%;
-    text-align:left;background:transparent;border:0;color:#F4F4F6;font-size:14px;
-    font-weight:550;padding:9px 12px;border-radius:8px;cursor:pointer}
-  #oxide-menu-sheet .mitem:hover{background:#2A2A2E}
-  #oxide-menu-sheet .mitem:disabled{opacity:.45;cursor:default}
-  #oxide-menu-sheet .mitem svg{flex:0 0 auto;color:#C9C9D1}
-  #oxide-menu-sheet .mitem:hover svg{color:var(--ox-accent,var(--ox-accent,#FF6B2B))}
-  #oxide-menu-sheet .mnote{color:#9E9EA8;font-size:12.5px;line-height:1.5;padding:8px 16px 0}
-  #oxide-menu-sheet .mstatus{min-height:18px;font-size:13px;padding:8px 16px 0}
+  #oxide-menu-sheet .mitem{display:flex;align-items:center;width:100%;
+    text-align:left;background:transparent;border:0;
+    font-weight:550;cursor:pointer}
+  #oxide-menu-sheet .mitem:disabled{cursor:default}
+  #oxide-menu-sheet .mitem svg{flex:0 0 auto;}
+
+  #oxide-menu-sheet .mstatus{min-height:18px;}
   #oxide-menu-sheet .mstatus.ok{color:#22C55E}
-  #oxide-menu-sheet .mstatus.warn{color:#F5A524}
+  #oxide-menu-sheet .mstatus.warn{color:var(--muted,#9E9EA8)}
   #oxide-menu-sheet .ox-qr{width:216px;height:216px;margin:4px auto 10px;background:#fff;
     border-radius:16px;padding:10px;display:flex;align-items:center;justify-content:center}
   #oxide-menu-sheet .ox-qr svg{width:100%;height:100%}
-  #oxide-menu-sheet .murl{color:#9E9EA8;font-size:12.5px;text-align:center;
-    word-break:break-all;padding:0 16px 10px;line-height:1.45}
-  #oxide-menu-sheet .mbtn{width:calc(100% - 32px);margin:0 16px;background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 16%,transparent);
-    border:1px solid color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 55%,transparent);
-    color:var(--ox-accent-text,var(--ox-accent-text,#FF8A4D));font-size:14.5px;font-weight:650;padding:11px;
-    border-radius:10px;cursor:pointer;display:flex;align-items:center;
+  #oxide-menu-sheet .murl{text-align:center;
+    word-break:break-all;padding:0 16px 10px;}
+  #oxide-menu-sheet .mbtn{width:calc(100% - 32px);margin:0 16px;font-weight:650;cursor:pointer;display:flex;align-items:center;
     justify-content:center;gap:8px}
-  #oxide-menu-sheet .mbtn:hover{background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 26%,transparent)}
   #oxide-menu-sheet .mbtn:disabled{opacity:.45;cursor:default}
-  #oxide-menu-sheet .mrow{display:flex;align-items:center;gap:10px;padding:7px 16px}
-  #oxide-menu-sheet .mrow .mt2{flex:1;min-width:0;font-size:14px;font-weight:600;
+  #oxide-menu-sheet .mrow{display:flex;align-items:center;}
+  #oxide-menu-sheet .mrow .mt2{flex:1;min-width:0;font-weight:600;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #oxide-menu-sheet .mrow .md{color:#9E9EA8;font-size:12px}
-  #oxide-menu-sheet .miconbtn{background:transparent;border:1px solid #34343B;color:#C9C9D1;
-    width:34px;height:34px;border-radius:10px;cursor:pointer;display:flex;
-    align-items:center;justify-content:center;padding:0;flex:0 0 34px}
-  #oxide-menu-sheet .miconbtn:hover{color:var(--ox-accent-text,var(--ox-accent-text,#FF8A4D));
-    border-color:var(--ox-accent,var(--ox-accent,#FF6B2B))}
-  #oxide-menu-sheet select{background:#242428;color:#F4F4F6;border:1px solid #34343B;
-    border-radius:9px;padding:8px 10px;font-size:14px;width:calc(100% - 32px);margin:0 16px}
-  #oxide-menu-sheet .seg{display:flex;background:#141416;border:1px solid #2C2C32;
-    border-radius:10px;padding:3px;gap:3px;margin:0 16px 10px}
-  #oxide-menu-sheet .seg button{flex:1;background:transparent;border:0;color:#9E9EA8;
-    font-size:13.5px;font-weight:600;padding:9px;border-radius:9px;cursor:pointer}
-  #oxide-menu-sheet .seg button.active{background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 20%,transparent);
-    color:var(--ox-accent-text,var(--ox-accent-text,#FF8A4D))}
+  #oxide-menu-sheet .miconbtn{background:transparent;cursor:pointer;display:flex;
+    align-items:center;justify-content:center;padding:0;}
+  #oxide-menu-sheet select{width:calc(100% - 32px);margin:0 16px}
+  #oxide-menu-sheet .seg{display:flex;margin:0 16px 10px}
+  #oxide-menu-sheet .seg button{flex:1;background:transparent;border:0;font-weight:600;cursor:pointer}
   /* Burn confirm (Qasim 2026-12-27): same 340px sheet, premium
      hierarchy -- flame medallion header, one-line range pills,
      quiet what-gets-wiped facts, solid ember primary action and
@@ -4073,7 +4013,7 @@
   #oxide-menu-sheet.burn-sheet .seg{margin:0 0 11px;padding:3px;border-radius:11px;
     background:#141416;border-color:#2E2E35}
   #oxide-menu-sheet.burn-sheet .seg button{padding:7px 2px;font-size:12.5px;
-    border-radius:8px;white-space:nowrap;transition:background .15s,color .15s}
+    border-radius:8px;white-space:nowrap;transition:background-color var(--ox-motion-hover,100ms) var(--ox-ease-out,cubic-bezier(0,0,.2,1)),color var(--ox-motion-hover,100ms) var(--ox-ease-out,cubic-bezier(0,0,.2,1))}
   #oxide-menu-sheet.burn-sheet .seg button:hover{color:#F4F4F6}
   #oxide-menu-sheet.burn-sheet .seg button.active{background:var(--ox-accent,#FF6B2B);color:#FFFFFF;
     box-shadow:0 3px 10px color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 3200%,transparent)}
@@ -4083,14 +4023,12 @@
     justify-content:center;gap:5px;padding:6px 2px;border-radius:8px;
     background:rgba(255,255,255,.035);border:1px solid #2C2C32;
     color:#B9B9C2;font-size:11px;font-weight:600;white-space:nowrap}
-  #oxide-menu-sheet.burn-sheet .burn-fact svg{color:var(--ox-accent-text,#FF8A4D);flex:0 0 auto}
+  #oxide-menu-sheet.burn-sheet .burn-fact svg{color:var(--muted,#9E9EA8);flex:0 0 auto}
   #oxide-menu-sheet.burn-sheet .burn-fact.off{opacity:.42}
   #oxide-menu-sheet.burn-sheet .burn-fact.off svg{color:#8A8A94}
   #oxide-menu-sheet.burn-sheet .mbtn{width:100%;margin:0;border-radius:11px;padding:11px}
-  #oxide-menu-sheet.burn-sheet .mbtn.danger{background:linear-gradient(180deg,var(--ox-accent-text,#FF8A4D),#F95D22);
-    border-color:rgba(255,150,100,.55);color:#FFFFFF;
+  #oxide-menu-sheet.burn-sheet .mbtn.danger{
     box-shadow:0 6px 18px color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 28%,transparent)}
-  #oxide-menu-sheet.burn-sheet .mbtn.danger:hover{background:linear-gradient(180deg,#FF8547,#FF6529)}
   #oxide-menu-sheet.burn-sheet .burn-row{display:flex;gap:8px;margin-top:8px}
   #oxide-menu-sheet.burn-sheet .burn-row .mbtn{flex:1;width:auto;padding:9px 6px;
     font-size:13px;font-weight:600}
@@ -4123,7 +4061,7 @@
   #oxide-menu-sheet.identity-sheet .seg{margin:0 0 11px;padding:3px;border-radius:11px;
     background:#141416;border-color:#2E2E35}
   #oxide-menu-sheet.identity-sheet .seg button{padding:7px 2px;font-size:12px;
-    border-radius:8px;white-space:nowrap;transition:background .15s,color .15s}
+    border-radius:8px;white-space:nowrap;transition:background-color var(--ox-motion-hover,100ms) var(--ox-ease-out,cubic-bezier(0,0,.2,1)),color var(--ox-motion-hover,100ms) var(--ox-ease-out,cubic-bezier(0,0,.2,1))}
   #oxide-menu-sheet.identity-sheet .seg button:hover{color:#F4F4F6}
   #oxide-menu-sheet.identity-sheet .seg button.active{background:var(--ox-accent,#FF6B2B);color:#FFFFFF;
     box-shadow:0 3px 10px color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 3200%,transparent)}
@@ -4133,7 +4071,7 @@
   #oxide-menu-sheet.identity-sheet .id-fact{display:flex;align-items:center;gap:9px;
     padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.035);
     border:1px solid #2C2C32;color:#D8D8DE;font-size:12.5px}
-  #oxide-menu-sheet.identity-sheet .id-fact svg{color:var(--ox-accent-text,#FF8A4D);flex:0 0 auto}
+  #oxide-menu-sheet.identity-sheet .id-fact svg{color:var(--muted,#9E9EA8);flex:0 0 auto}
   #oxide-menu-sheet.identity-sheet .id-fact b{color:#F4F4F6;font-weight:650}
   #oxide-menu-sheet.identity-sheet .id-custom{display:flex;
     flex-direction:column;gap:6px;margin:0 0 13px}
@@ -4164,7 +4102,7 @@
     width:100%;text-align:left;background:transparent;border:0;color:#F4F4F6;
     padding:9px 8px;border-radius:10px;cursor:pointer;box-sizing:border-box}
   #oxide-menu-sheet.bookmarks-sheet .bm-item:hover{background:#2A2A2E}
-  #oxide-menu-sheet.bookmarks-sheet .bm-item svg{color:var(--ox-accent-text,#FF8A4D);flex:0 0 auto}
+  #oxide-menu-sheet.bookmarks-sheet .bm-item svg{color:var(--muted,#9E9EA8);flex:0 0 auto}
   #oxide-menu-sheet.bookmarks-sheet .bm-t{font-size:13.5px;font-weight:600;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #oxide-menu-sheet.bookmarks-sheet .bm-u{font-size:11.5px;color:#9E9EA8;
@@ -4197,7 +4135,7 @@
     border-radius:9px !important}
   #oxide-native-root .bm-folder-head{display:flex;align-items:center;gap:10px;
     margin:22px 0 10px;font-size:16px;font-weight:650;color:#F4F4F6}
-  #oxide-native-root .bm-folder-head svg{color:var(--ox-accent,#FF6B2B);flex:0 0 auto}
+  #oxide-native-root .bm-folder-head svg{color:var(--muted,#9E9EA8);flex:0 0 auto}
   #oxide-native-root .bm-folder-head .bm-folder-count{font-size:12px;
     font-weight:600;color:#9E9EA8}
   :root.ox-light #oxide-native-root .bm-folder-head{color:#17171A}
@@ -4321,8 +4259,7 @@
   #oxide-menu-sheet.media-sheet .media-art{width:64px;height:64px;
     flex:0 0 64px;border-radius:10px;overflow:hidden;background:#242428;
     display:flex;align-items:center;justify-content:center;color:var(--ox-accent-text,#FF8A4D)}
-  #oxide-menu-sheet.media-sheet .media-art img{width:100%;height:100%;
-    object-fit:cover;display:block}
+  #oxide-menu-sheet.media-sheet .media-art img{width:100%;height:100%;display:block}
   #oxide-menu-sheet.media-sheet .media-meta{flex:1;min-width:0}
   #oxide-menu-sheet.media-sheet .media-title{font-size:14.5px;
     font-weight:650;line-height:1.35;overflow:hidden;
@@ -4538,17 +4475,11 @@
     background:#141416;border-color:#2C2C32}
   /* URL-bar page-action icons (share / translate) + toolbar media
      icon: shown only when needed, like Chrome. */
-  .oxide-urlbar-btn{display:inline-flex;align-items:center;justify-content:center;
-    width:30px;height:30px;margin:0 1px;border-radius:9px;cursor:pointer;
-    color:#C9C9D1;flex:0 0 auto;background:transparent;border:0;padding:0}
-  .oxide-urlbar-btn:hover{background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 16%,transparent);
-    color:var(--ox-accent-text,var(--ox-accent-text,#FF8A4D))}
+  .oxide-urlbar-btn{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto;border:0;padding:0}
   #oxide-media-btn{display:inline-flex;align-items:center;justify-content:center;
     width:36px;height:36px;margin:0 2px;border-radius:10px;cursor:pointer;
     color:#C9C9D1;background:transparent;border:0;padding:0}
-  #oxide-media-btn.playing{color:var(--ox-accent,var(--ox-accent,#FF6B2B))}
   #oxide-media-btn:hover{background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 16%,transparent)}
-  #translations-button{display:none !important}
   /* Context menus (Qasim 2026-12-26): Oxide obsidian/ember, never
      white/native-default. Web-content menu is the engine XUL popup
      rebuilt with our items+icons; chrome/internal/Home menus are
@@ -4563,100 +4494,46 @@
      popup renders native grey with BLACK corners wherever the
      window has no alpha compositor (seen in real ESR capture
      2026-12-27: surface #36363a, black corner pixels). */
-  menupopup{
-    --panel-background:#1C1C1F;--panel-background-color:#1C1C1F;--panel-color:#F4F4F6;--panel-text-color:#F4F4F6;--panel-padding:8px;
-    --panel-border-color:#34343B;--arrowpanel-background:#1C1C1F;
-    --arrowpanel-color:#F4F4F6;--arrowpanel-border-color:#34343B;
-    --panel-border-radius:14px;--panel-box-shadow-margin:0px;
-    --panel-item-hover-bgcolor:#2A2A2E;--panel-item-active-bgcolor:#2A2A2E;
-    --button-hover-bgcolor:#2A2A2E;--button-active-bgcolor:#2A2A2E;
+  menupopup{--panel-padding:8px;--panel-box-shadow-margin:0px;
     -moz-appearance:none !important;appearance:none !important;
-    background:#1C1C1F !important;color:#F4F4F6 !important;
-    border:1px solid #34343B !important;border-radius:14px !important;
-    padding:0 !important;box-shadow:none !important;
-    font-family:"GoogleSansFlex","Noto Sans Arabic","Noto Sans Devanagari","Noto Sans CJK JP","Noto Sans CJK KR","Noto Sans CJK SC","Noto Nastaliq Urdu","Noto Sans Bengali",system-ui,sans-serif !important}
-  menupopup::part(arrowscrollbox){
-    background:#1C1C1F !important;color:#F4F4F6 !important;
-    border:1px solid #34343B !important;border-radius:14px !important;
-    padding:8px !important;margin:0 !important;
-    box-shadow:0 12px 36px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4) !important}
-  /* No alpha compositor (some Linux/Xvfb): square corners, never
-     black corner triangles. Rounded where transparency exists. */
-  @media (-moz-platform: linux) and
-    (not (-moz-gtk-csd-transparency-available)){
-    menupopup,menupopup::part(arrowscrollbox){
-      border-radius:0 !important}}
+    padding:0 !important;box-shadow:none !important;}
+  menupopup::part(arrowscrollbox){margin:0 !important;}
   menupopup menuitem,menupopup menu{
     background:transparent !important;border:0 !important;
-    margin:0 !important;box-shadow:none !important;
-    color:#F4F4F6 !important;border-radius:8px !important;
-    padding:7px 12px 7px 10px !important;font-size:14px !important;
-    min-height:34px !important;appearance:none !important}
-  menupopup menuitem:hover,menupopup menu:hover,
-  menupopup menuitem[_moz-menuactive="true"],
-  menupopup menu[_moz-menuactive="true"]{
-    background:#2A2A2E !important;color:#F4F4F6 !important}
-  menupopup menuitem[disabled="true"]{color:#686873 !important;
-    background:transparent !important}
+    margin:0 !important;box-shadow:none !important;appearance:none !important}
+
   menupopup menuseparator{
-    border-top:1px solid #2C2C32 !important;margin:6px 8px !important;
     padding:0 !important;background:transparent !important}
-  menupopup .menu-iconic-icon{
-    width:18px !important;height:18px !important;margin-inline-end:11px !important}
-  menupopup .menu-accel{color:#9E9EA8 !important;margin-inline-start:24px !important}
+
   /* App (hamburger) + panel dropdowns: same flat surface/rows */
   #appMenu-popup,panel[type="arrow"]{
-    --panel-background:#1C1C1F;--panel-color:#F4F4F6;
-    --panel-border-color:#34343B;--arrowpanel-background:#1C1C1F;
-    --arrowpanel-color:#F4F4F6;--arrowpanel-border-color:#34343B;
-    --panel-item-hover-bgcolor:#2A2A2E;--panel-item-active-bgcolor:#2A2A2E;
-    --button-hover-bgcolor:#2A2A2E;--button-active-bgcolor:#2A2A2E;
     --panel-width:320px}
   #appMenu-popup{width:400px !important;background:transparent !important;
     border:0 !important;box-shadow:none !important}
   #appMenu-popup .panel-arrow{display:none !important}
   #appMenu-popup .panel-arrowcontent{
-    background:#1C1C1F !important;color:#F4F4F6 !important;
-    border:1px solid #34343B !important;border-radius:16px !important;
-    padding:0 !important;margin:0 !important;
-    box-shadow:0 12px 36px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4) !important}
-  #appMenu-popup .panel-subview-body{padding:8px 0 10px !important}
+    padding:0 !important;margin:0 !important;}
   .subviewbutton,.panel-subview-footer-button{
     background:transparent !important;border:0 !important;margin:0 !important;
-    box-shadow:none !important;border-radius:8px !important;
-    color:#F4F4F6 !important;padding:8px 14px !important;
-    min-height:36px !important;font-size:14px !important}
-  .subviewbutton:hover,.subviewbutton:focus-visible,
-  .panel-subview-footer-button:hover{background:#2A2A2E !important}
-  .subviewbutton .toolbarbutton-icon{width:17px !important;height:17px !important;
-    margin-inline-end:12px !important;color:#C9C9D1 !important}
+    box-shadow:none !important;}
+
   #oxide-appmenu-toprow{display:flex !important;flex-direction:row !important;
     padding:2px 10px 4px !important;gap:6px}
-  .oxide-menu-seclabel{color:#9E9EA8 !important;font-size:13px !important;
-    font-weight:600 !important;padding:10px 16px 6px !important}
-  .oxide-menu-section{background:#242428 !important;border-radius:14px !important;
-    margin:0 10px !important;padding:6px !important}
+  .oxide-menu-seclabel{
+    font-weight:600 !important;}
   .oxide-menu-section .subviewbutton{padding-left:14px !important}
   #oxide-appmenu-bottomrow{display:flex !important;flex-direction:row !important;
     padding:8px 10px 6px !important;gap:4px}
   .oxide-menu-bottombtn{flex:1 1 0 !important;background:transparent !important;
-    border:0 !important;margin:0 !important;box-shadow:none !important;
-    border-radius:10px !important;color:var(--ox-accent-text,var(--ox-accent-text,#FF8A4D)) !important;
-    padding:8px 4px !important;font-size:13.5px !important;cursor:pointer}
-  .oxide-menu-bottombtn:hover{background:#2A2A2E !important}
+    border:0 !important;margin:0 !important;box-shadow:none !important;color:var(--text-c,#F4F4F6) !important;cursor:pointer}
   .oxide-menu-bottombtn .toolbarbutton-icon{width:16px !important;height:16px !important;
     margin-right:6px !important}
   .oxide-menu-topbtn{flex:1 1 0 !important;display:flex !important;
     flex-direction:column !important;align-items:center !important;
     background:transparent !important;margin:0 !important;appearance:none !important;
     box-shadow:none !important;
-    color:var(--ox-accent-text,var(--ox-accent-text,#FF8A4D)) !important;
-    padding:9px 2px 7px !important;
-    border:1px solid #3A3A42 !important;border-radius:12px !important;
-    font-size:11.5px !important;font-weight:600 !important;
+    color:var(--text-c,#F4F4F6) !important;font-weight:600 !important;
     min-height:56px !important;cursor:pointer}
-  .oxide-menu-topbtn:hover{background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 12%,transparent) !important;
-    border-color:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 55%,transparent) !important}
   .oxide-menu-topbtn .toolbarbutton-icon{width:18px !important;height:18px !important;
     margin:0 0 5px !important}
   .oxide-menu-topbtn .toolbarbutton-text{text-align:center !important;
@@ -4672,47 +4549,31 @@
   /* Main menu HTML sheet (polish3): stock panel was a square box
      floating away from the button; this is Chrome-anchored. */
   #oxide-main-menu{box-sizing:border-box;position:fixed;z-index:2147483647;width:340px;max-width:96vw;
-    overflow-y:auto;background:#1C1C1F;color:#F4F4F6;border:1px solid #34343B;
-    border-radius:12px;padding:8px;
-    box-shadow:0 16px 44px rgba(0,0,0,.6),0 2px 10px rgba(0,0,0,.45);
+    overflow-y:auto;
     font-family:"GoogleSansFlex","Noto Sans Arabic","Noto Sans Devanagari","Noto Sans CJK JP","Noto Sans CJK KR","Noto Sans CJK SC","Noto Nastaliq Urdu","Noto Sans Bengali",system-ui,sans-serif}
   #oxide-main-menu *{box-sizing:border-box;font-family:inherit}
-  #oxide-main-menu .mm-seclabel{color:#9E9EA8;font-size:12px;font-weight:600;
-    padding:8px 8px 4px}
+  #oxide-main-menu .mm-seclabel{font-weight:600;}
   #oxide-main-menu .mm-seclabel:first-child{padding-top:2px}
-  #oxide-main-menu .mm-pills{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  #oxide-main-menu .mm-pills{display:grid;grid-template-columns:repeat(5,1fr);}
   #oxide-main-menu .mm-pill{display:flex;flex-direction:column;align-items:center;
-    justify-content:center;gap:3px;height:48px;padding:6px 2px;background:transparent;
-    border:1px solid #3A3A42;border-radius:12px;color:var(--ox-accent-text,var(--ox-accent-text,#FF8A4D));
-    font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap}
-  #oxide-main-menu .mm-pill:hover{background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 12%,transparent);
-    border-color:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 55%,transparent)}
-  #oxide-main-menu .mm-pill svg{width:18px;height:18px;flex:0 0 18px}
-  #oxide-main-menu .mm-section{background:#242428;border-radius:14px;padding:6px}
-  #oxide-main-menu .mm-row{display:flex;align-items:center;gap:12px;width:100%;
-    text-align:left;background:transparent;border:0;color:#F4F4F6;font-size:13px;line-height:18px;
-    font-weight:500;padding:6px 10px;border-radius:6px;cursor:pointer;min-height:32px}
-  #oxide-main-menu .mm-row:hover,#oxide-main-menu .mm-row:focus{background:#2E2E34;outline:none}
-  #oxide-main-menu .mm-row svg{flex:0 0 auto;color:#C9C9D1}
-  #oxide-main-menu .mm-row .accel{margin-left:auto;color:#9E9EA8;font-size:12.5px}
+    justify-content:center;height:48px;background:transparent;color:var(--text-c,#F4F4F6);font-weight:600;cursor:pointer;white-space:nowrap}
+
+  #oxide-main-menu .mm-row{display:flex;align-items:center;width:100%;
+    text-align:left;background:transparent;border:0;
+    font-weight:500;cursor:pointer;}
+  #oxide-main-menu .mm-row svg{flex:0 0 auto;}
+  #oxide-main-menu .mm-row .accel{margin-left:auto;}
   #oxide-native-root .kbd{margin-left:auto;flex:none;color:#C9C9D1;background:#242428;border:1px solid #34343B;border-bottom-width:2px;border-radius:7px;padding:3px 9px;font-size:12.5px;font-family:inherit;white-space:nowrap}
   :root.ox-light #oxide-native-root .kbd{color:#17171A;background:#ECECF0;border-color:#D8D8E0}
-  #oxide-main-menu .mm-zoom{display:flex;align-items:center;gap:6px;padding:4px 10px;
-    min-height:32px;color:#F4F4F6;font-size:13px}
+  #oxide-main-menu .mm-zoom{display:flex;align-items:center;}
   #oxide-main-menu .mm-zoom .zl{flex:1}
-  #oxide-main-menu .mm-zoom-pct{min-width:52px;text-align:center;color:#C9C9D1;
-    font-size:13.5px;font-weight:600}
-  #oxide-main-menu .mm-bottom{display:flex;gap:4px;padding:8px 2px 2px}
+  #oxide-main-menu .mm-zoom-pct{min-width:52px;text-align:center;font-weight:600}
+  #oxide-main-menu .mm-bottom{display:flex;}
   /* Edit row (Chrome grammar): Cut / Copy / Paste share one row. */
-  #oxide-main-menu .mm-edit{display:flex;align-items:center;gap:2px;
-    padding:2px 10px;min-height:32px;color:#F4F4F6;font-size:13px}
+  #oxide-main-menu .mm-edit{display:flex;align-items:center;}
   #oxide-main-menu .mm-edit .zl{flex:1;font-weight:500}
-  #oxide-main-menu .mm-edit-btn{background:transparent;border:0;
-    color:#C9C9D1;font:inherit;font-size:13px;font-weight:550;
-    padding:5px 9px;border-radius:6px;cursor:pointer}
-  #oxide-main-menu .mm-edit-btn:hover,#oxide-main-menu .mm-edit-btn:focus{
-    background:#2E2E34;color:#F4F4F6;outline:none}
-  #oxide-main-menu .mm-edit-btn:disabled{opacity:.38;cursor:default;
+  #oxide-main-menu .mm-edit-btn{background:transparent;border:0;font:inherit;font-weight:550;cursor:pointer}
+  #oxide-main-menu .mm-edit-btn:disabled{cursor:default;
     background:transparent}
   :root.ox-light #oxide-main-menu .mm-edit{color:#17171A}
   :root.ox-light #oxide-main-menu .mm-edit-btn{color:#3C3C44}
@@ -4727,19 +4588,13 @@
   .urlbarView-title strong,.urlbarView-url strong{font-weight:750 !important}
   /* Empty-bar recents (Chrome grammar): solid anchored list,
      clock rows, faint full-row hover, instant final size. */
-  #oxide-recents{position:fixed;z-index:2147483647;background:#1C1C1F;
-    border:1px solid #34343B;border-radius:14px;padding:6px;
-    box-shadow:0 18px 48px rgba(0,0,0,.55);color:#F4F4F6}
-  #oxide-recents .ox-rec-row{display:flex;align-items:center;gap:10px;
-    width:100%;text-align:left;background:transparent;border:0;
-    color:inherit;font:inherit;font-size:13.5px;padding:8px 10px;
-    border-radius:9px;cursor:pointer;min-height:40px;box-sizing:border-box}
-  #oxide-recents .ox-rec-row:hover,#oxide-recents .ox-rec-row.active{
-    background:rgba(255,255,255,.06)}
-  #oxide-recents .ox-rec-row svg{flex:0 0 auto;color:#9E9EA8}
+  #oxide-recents{position:fixed;z-index:2147483647;}
+  #oxide-recents .ox-rec-row{display:flex;align-items:center;
+    width:100%;text-align:left;background:transparent;border:0;font:inherit;cursor:pointer;box-sizing:border-box}
+  #oxide-recents .ox-rec-row svg{flex:0 0 auto;}
   #oxide-recents .ox-rec-t{flex:1;min-width:0;white-space:nowrap;
     overflow:hidden;text-overflow:ellipsis}
-  #oxide-recents .ox-rec-u{color:#9E9EA8;font-size:12.5px;
+  #oxide-recents .ox-rec-u{
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
     max-width:42%}
   :root.ox-light #oxide-recents{background:#FFFFFF;color:#17171A;
@@ -4747,11 +4602,8 @@
   :root.ox-light #oxide-recents .ox-rec-row:hover,
   :root.ox-light #oxide-recents .ox-rec-row.active{background:#ECECF0}
   :root.ox-light #oxide-recents .ox-rec-u{color:#5C5C68}
-  #oxide-main-menu .mm-bbtn{flex:1;display:flex;align-items:center;justify-content:center;
-    gap:6px;background:transparent;border:0;color:var(--ox-accent-text,var(--ox-accent-text,#FF8A4D));
-    font-size:13px;font-weight:600;padding:6px 4px;border-radius:8px;cursor:pointer;
+  #oxide-main-menu .mm-bbtn{flex:1;display:flex;align-items:center;justify-content:center;background:transparent;border:0;color:var(--text-c,#F4F4F6);font-weight:600;cursor:pointer;
     white-space:nowrap}
-  #oxide-main-menu .mm-bbtn:hover{background:#2A2A2E}
   /* Chrome UI font (toolbar/tabs/urlbar/panels): Android font everywhere */
   #navigator-toolbox,#TabsToolbar,#nav-bar,#PersonalToolbar,menupopup,panel,
   tooltip,findbar,#notification-popup,#identity-popup,#downloadsPanel,
@@ -4759,61 +4611,43 @@
     font-family:"GoogleSansFlex","Noto Sans Arabic","Noto Sans Devanagari","Noto Sans CJK JP","Noto Sans CJK KR","Noto Sans CJK SC","Noto Nastaliq Urdu","Noto Sans Bengali",system-ui,sans-serif !important}
   .tab-label,#urlbar-input,.toolbarbutton-text,.subviewbutton,menuitem,menu,
   .urlbarView-row,#identity-icon-label{font-family:inherit !important}
-  /* Compact browser scale (2026-12-27 research): Chrome/Brave tabs
-     12px, menus 12-13px, omnibox 14px; Firefox chrome follows OS
-     ~12-13px. Oxide base UI = 13px, address bar stays 14px. */
-  .tab-label{font-size:12.5px !important}
-  #urlbar-input{font-size:14px !important}
+
   .subviewbutton,menuitem,menu{font-size:13px !important}
-  .urlbarView-row{font-size:13px !important}
-  #appMenu-popup toolbarseparator{border-top:1px solid #2C2C32 !important;
-    margin:6px 0 !important;padding:0 !important}
+  #appMenu-popup toolbarseparator{padding:0 !important}
   /* Permission / identity / downloads bubbles + find bar + suggestions */
   #notification-popup,#identity-popup,#downloadsPanel,#editBookmarkPanel,
   #protections-popup,#permission-popup{
     --arrowpanel-background:#1C1C1F;--arrowpanel-color:#F4F4F6;
     --arrowpanel-border-color:#34343B;--panel-background:#1C1C1F;
     --panel-color:#F4F4F6;--panel-border-color:#34343B}
-  findbar{background:#17171A !important;color:#F4F4F6 !important;
-  findbar .findbar-textbox{background:#232329 !important;color:#F4F4F6 !important;border:1px solid #34343B !important;border-radius:8px !important}
-  findbar toolbarbutton{color:#F4F4F6 !important;border-radius:8px !important}
+  findbar{
+  findbar .findbar-textbox{background:#232329 !important;border:1px solid #34343B !important;border-radius:8px !important}
   findbar toolbarbutton:hover{background:color-mix(in srgb,var(--ox-accent,#FF6B2B) 22%,transparent) !important}
   :root.ox-light findbar .findbar-textbox{background:#F0F0F4 !important;color:#17171A !important;border-color:#D8D8E0 !important}
   :root.ox-light findbar toolbarbutton{color:#17171A !important}
     border-top:1px solid #2C2C32 !important}
-  .urlbarView{background:#1C1C1F !important;color:#F4F4F6 !important;
-    border:1px solid #34343B !important;border-radius:12px !important}
   .urlbarView-row{background:transparent !important;border:0 !important;
-    margin:0 !important;border-radius:0 !important}
-  .urlbarView-row[selected],.urlbarView-row:hover{background:#2A2A2E !important}
+    margin:0 !important;}
   #oxide-context-backdrop{position:fixed;inset:0;z-index:2147483646;
     background:transparent}
   #oxide-context-menu{position:fixed;z-index:2147483647;width:272px;
-    max-width:94vw;overflow-y:auto;background:#1C1C1F;color:#F4F4F6;
-    border:1px solid #34343B;border-radius:12px;padding:6px;
-    box-shadow:0 12px 36px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4);
+    max-width:94vw;overflow-y:auto;
     font-family:"GoogleSansFlex","Noto Sans Arabic","Noto Sans Devanagari","Noto Sans CJK JP","Noto Sans CJK KR","Noto Sans CJK SC","Noto Nastaliq Urdu","Noto Sans Bengali",system-ui,sans-serif}
   #oxide-context-menu *{box-sizing:border-box}
-  #oxide-context-menu .citem{display:flex;align-items:center;gap:11px;width:100%;
-    text-align:left;background:transparent;border:0;color:#F4F4F6;
-    font-size:13px;line-height:18px;font-weight:500;padding:6px 10px;border-radius:6px;
-    cursor:pointer;min-height:30px}
-  #oxide-context-menu .citem:hover,#oxide-context-menu .citem:focus{
-    background:#2A2A2E;
-    outline:none}
-  #oxide-context-menu .citem:disabled{color:#686873;cursor:default}
-  #oxide-context-menu .citem svg{flex:0 0 auto;color:#C9C9D1}
-  #oxide-context-menu .citem:hover svg{color:var(--ox-accent,var(--ox-accent,#FF6B2B))}
+  #oxide-context-menu .citem{display:flex;align-items:center;width:100%;
+    text-align:left;background:transparent;border:0;font-weight:500;
+    cursor:pointer;}
+  #oxide-context-menu .citem:disabled{cursor:default}
+  #oxide-context-menu .citem svg{flex:0 0 auto;}
   #oxide-context-menu .citem .chev{margin-left:auto;color:#9E9EA8;display:flex}
-  #oxide-context-menu .citem .accel{margin-left:auto;color:#9E9EA8;font-size:12.5px}
+  #oxide-context-menu .citem .accel{margin-left:auto;}
   #oxide-context-menu .citem .cdot{flex:0 0 auto;width:11px;height:11px;
     border-radius:50%;margin:0 2px}
   /* Chrome-style tab group chip: coloured rounded pill with the
      name (a dot when unnamed); grouped tabs keep the engine's
      group-colour underline. Click collapses/expands, right-click
      opens the name/colour editor below. */
-  .tab-group-label{border-radius:999px !important;padding:2px 11px !important;
-    font-size:12.5px !important;font-weight:650 !important;min-width:22px;
+  .tab-group-label{font-weight:650 !important;min-width:22px;
     text-align:center}
   .tab-group-label-hover-highlight{border-radius:999px !important}
   tab-group[collapsed] .tab-group-label{outline-offset:-1px}
@@ -4826,7 +4660,7 @@
      grey canvas because it reads --background-color-canvas /
      --panel-background from the theme, not from this element.
      Unified palette surface #17171A on panel, part and body. */
-  .tab-group-editor-panel{background:#17171A !important;color:#F4F4F6 !important;
+  .tab-group-editor-panel{color:#F4F4F6 !important;
     --panel-background-color:#17171A !important;--panel-background:#17171A !important;--background-color-canvas:#17171A !important;--background-color-box:#17171A !important;--panel-color:#F4F4F6 !important;
     --arrowpanel-background:#17171A !important;--arrowpanel-color:#F4F4F6 !important;
     --arrowpanel-border-color:#2C2C32 !important;--panel-border-color:#2C2C32 !important;
@@ -4834,7 +4668,7 @@
     --button-background-color-primary-hover:#E55A1F;
     --button-text-color-primary:#17171A;--color-accent-primary:var(--ox-accent,#FF6B2B);
     --focus-outline-color:var(--ox-accent,#FF6B2B);font-family:inherit}
-  .tab-group-editor-panel::part(content){background:#17171A !important;color:#F4F4F6 !important;border:1px solid #2C2C32 !important;border-radius:14px !important}
+  .tab-group-editor-panel::part(content){color:#F4F4F6 !important;border:1px solid #2C2C32 !important;border-radius:14px !important}
   .tab-group-editor-panel .panel-view-body,.tab-group-editor-panel .panel-subview-body,.tab-group-editor-panel .panel-header,.tab-group-editor-panel .tab-group-editor-actions{background:#17171A !important;color:#F4F4F6 !important}
   .tab-group-editor-panel .panel-header h1{font-size:14px;font-weight:650}
   #tab-group-name{background:#121214 !important;color:#F4F4F6 !important;
@@ -4846,7 +4680,7 @@
   .tab-group-editor-panel .subviewbutton{border-radius:8px !important;
     padding:7px 10px !important}
   .tab-group-editor-panel .subviewbutton:hover{background:#242428 !important}
-  :root.ox-light .tab-group-editor-panel{background:#FFFFFF !important;
+  :root.ox-light .tab-group-editor-panel{
     color:#17171A !important;
     --panel-background:#FFFFFF !important;--panel-background-color:#FFFFFF !important;
     --background-color-canvas:#FFFFFF !important;--background-color-box:#FFFFFF !important;
@@ -4854,7 +4688,7 @@
     --arrowpanel-color:#17171A !important;--arrowpanel-border-color:#E2E2E8 !important;
     --panel-border-color:#E2E2E8 !important}
   :root.ox-light .tab-group-editor-panel::part(content),:root.ox-light .tab-group-editor-panel .panel-view-body,:root.ox-light .tab-group-editor-panel .panel-subview-body,:root.ox-light .tab-group-editor-panel .panel-header{background:#FFFFFF !important;color:#17171A !important;border-color:#E2E2E8 !important}
-  :root.ox-obsidian .tab-group-editor-panel{background:#050505 !important;
+  :root.ox-obsidian .tab-group-editor-panel{
     --panel-background:#050505 !important;--panel-background-color:#050505 !important;
     --background-color-canvas:#050505 !important;--background-color-box:#050505 !important;
     --arrowpanel-background:#050505 !important;--arrowpanel-border-color:#1E1E22 !important;
@@ -4865,38 +4699,30 @@
   :root.ox-light .tab-group-editor-panel .subviewbutton:hover{
     background:#ECECF0 !important}
   #oxide-main-menu .mm-subrow{padding-left:44px}
-  #oxide-context-menu .csep{border-top:1px solid #2C2C32;margin:6px 8px}
-  #oxide-context-menu .csub{margin:0;border-left:1px solid #2C2C32;
-    margin-left:16px}
+  #oxide-context-menu .csub{margin:0;}
   #oxide-context-menu input[type=text]{width:calc(100% - 32px);margin-left:16px;background:#242428;
     color:#F4F4F6;border:1px solid #34343B;border-radius:9px;
     padding:8px 10px;font-size:14px;margin:4px 0}
-  #translations-button{display:none !important}
-  #oxide-lock{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;
-    margin:0 1px;border-radius:9px;cursor:pointer;color:#22C55E;flex:0 0 auto}
-  #oxide-lock:hover{background:rgba(34,197,94,.14)}
-  #oxide-lock.insecure{color:#F5A524}
+  #oxide-lock{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto}
+
   #oxide-lock.insecure:hover{background:rgba(245,165,36,.14)}
   /* Shield button beside the lock in the URL bar (Qasim): separate
      button, opens the Oxide Shield panel anchored under it. */
-  #oxide-shield-btn{display:inline-flex;align-items:center;justify-content:center;
-    width:30px;height:30px;margin:0 1px;border-radius:9px;cursor:pointer;
-    color:var(--ox-accent,var(--ox-accent,#FF6B2B));flex:0 0 auto;background:transparent;
+  #oxide-shield-btn{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto;
     border:0;padding:0}
-  #oxide-shield-btn:hover{background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 16%,transparent)}
-  #urlbar-input{padding-inline-start:8px !important}
+
   html.oxide-web #tracking-protection-icon-container{display:none !important}
   /* Duplicate Shield toolbar icon hidden: the Oxide logo beside
      the lock already opens the Shield panel (Qasim 2026-12-26). */
   #shield_oxide_orin-browser-action{display:none !important}
+  /* No bookmark icon in the toolbar (Qasim 2026-12-28):
+     Bookmarks lives in the three-dot menu under History. */
+  #library_oxide_orin-browser-action{display:none !important}
   /* Chrome three-dot menu button (Qasim): vertical dots, top-right */
   #PanelUI-menu-button .toolbarbutton-icon{
     list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='%23F4F4F6'%3E%3Ccircle cx='12' cy='5' r='1.9'/%3E%3Ccircle cx='12' cy='12' r='1.9'/%3E%3Ccircle cx='12' cy='19' r='1.9'/%3E%3C/svg%3E") !important;
     width:20px !important;height:20px !important}
   html.oxide-web #identity-box{display:none !important}
-  /* Stock trust shield duplicates the Oxide logo Shield beside it
-     (Home + web); lock + logo are the site/Shield entry points. */
-  #trust-icon-container{display:none !important}
   /* Qasim 2026-12-27: no small stock icon left of the lock on ANY
      page (remote-control robot / identity / tracking glyphs).
      URL bar left side is Oxide logo + lock only. */
@@ -4968,7 +4794,7 @@
   /* Bookmarks bar (real Places toolbar) in Oxide colours. */
   /* Chrome geometry: bar sits exact under the URL bar (native
      PersonalToolbar order in #navigator-toolbox), 32px tall. */
-  #PersonalToolbar{background:#17171A !important;color:#F4F4F6 !important;
+  #PersonalToolbar{
     border-bottom:1px solid #2C2C32;padding:2px 8px;min-height:32px;
     align-items:center}
   /* Empty bar stays hidden even when switched on (Qasim: only
@@ -4989,9 +4815,8 @@
   #PersonalToolbar #PlacesToolbarEmpty,#personal-toolbar-empty,#personal-bookmarks .empty-places-result,
   #PlacesToolbar .empty-places-result,#personal-bookmarks description{
     display:none !important}
-  #PersonalToolbar .bookmark-item{color:#C9C9D1 !important;border-radius:8px;
-    padding:4px 9px !important;font-size:13px}
-  #PersonalToolbar .bookmark-item:hover{background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 16%,transparent) !important;
+  #PersonalToolbar .bookmark-item{color:#C9C9D1 !important;}
+  #PersonalToolbar .bookmark-item:hover{
     color:#F4F4F6 !important}
   /* Saved tab-group chips on the bookmarks bar (Chrome: Show tab
      groups in bookmarks bar). Coloured pill, name, tab count and
@@ -5036,7 +4861,7 @@
     font-size:13px;font-weight:600;padding:7px 13px;border-radius:10px;cursor:pointer;
     display:inline-flex;align-items:center;gap:7px}
   #oxide-native-root .smallbtn:hover{color:var(--ox-accent-text,var(--ox-accent-text,#FF8A4D));border-color:var(--ox-accent,var(--ox-accent,#FF6B2B))}
-  
+
   #oxide-native-root .swatches{display:flex;gap:10px;flex-wrap:wrap;padding:4px 0 2px}
   #oxide-native-root .swatch{display:flex;flex-direction:column;align-items:center;gap:6px;
     background:transparent;border:0;color:#9E9EA8;font-size:12px;cursor:pointer;padding:4px;
@@ -5062,8 +4887,7 @@
   #oxide-vault-popwrap{position:absolute;inset:0;z-index:55;display:flex;
     align-items:center;justify-content:center;padding:22px;
     background:rgba(8,8,10,.72);backdrop-filter:blur(6px)}
-  #oxide-vault-pop{width:min(580px,100%);max-height:100%;overflow:auto;
-    background:#17171A;border:1px solid #34343B;border-radius:18px;
+  #oxide-vault-pop{width:min(580px,100%);max-height:100%;overflow:auto;border:1px solid #34343B;border-radius:18px;
     padding:20px 22px;box-shadow:0 30px 80px rgba(0,0,0,.6);
     user-select:none;-moz-user-select:none}
   #oxide-vault-pop *{user-select:none;-moz-user-select:none}
@@ -5086,11 +4910,10 @@
   #oxide-native-root .ext-actions{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 16px}
   #oxide-native-root .ext-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
   #oxide-native-root .ext-card{border:1px solid #2C2C32;border-radius:12px;
-    padding:14px;background:#17171A;display:flex;flex-direction:column;gap:10px}
+    padding:14px;display:flex;flex-direction:column;gap:10px}
   #oxide-native-root .ext-card.off{opacity:.62}
   #oxide-native-root .ext-top{display:flex;gap:12px;align-items:flex-start}
-  #oxide-native-root .ext-icon{width:40px;height:40px;flex:0 0 40px;border-radius:10px;
-    background:#242428;display:flex;align-items:center;justify-content:center;
+  #oxide-native-root .ext-icon{width:40px;height:40px;flex:0 0 40px;border-radius:10px;display:flex;align-items:center;justify-content:center;
     color:var(--ox-accent-text,var(--ox-accent-text,#FF8A4D));overflow:hidden}
   #oxide-native-root .ext-icon img{width:32px;height:32px;object-fit:contain}
   #oxide-native-root .ext-name{font-size:14px;font-weight:650;color:#F4F4F6}
@@ -5112,7 +4935,7 @@
   :root.ox-light #TabsToolbar{background:transparent !important;color:#17171A !important}
   :root.ox-light .tabbrowser-tab{color:#4A4A55 !important}
   :root.ox-light .tabbrowser-tab[selected]{color:#17171A !important}
-  :root.ox-light .tabbrowser-tab[selected] .tab-background{background:#FFFFFF !important;box-shadow:inset 0 2px 0 var(--ox-accent,var(--ox-accent,#FF6B2B)),0 1px 4px rgba(23,23,26,.12) !important}
+  :root.ox-light .tabbrowser-tab[selected] .tab-background{background:#FFFFFF !important;}
   :root.ox-light .tabbrowser-tab:hover .tab-background{background:rgba(23,23,26,.07) !important}
   :root.ox-light #nav-bar,:root.ox-light #PersonalToolbar{background:#FFFFFF !important;color:#17171A !important}
   :root.ox-light #PersonalToolbar{border-bottom:1px solid #E2E2E8}
@@ -5121,14 +4944,13 @@
   :root.ox-light #urlbar,:root.ox-light #searchbar{color:#17171A !important}
   :root.ox-light #urlbar-background{background:#F0F0F3 !important;border-color:#D8D8E0 !important}
   :root.ox-light #urlbar[focused] #urlbar-background{background:#FFFFFF !important;border-color:var(--ox-accent,var(--ox-accent,#FF6B2B)) !important;box-shadow:0 2px 10px rgba(23,23,26,.10) !important}
-  :root.ox-light #urlbar-input::placeholder{color:#767682 !important}
   :root.ox-light .toolbarbutton-1,:root.ox-light .oxide-urlbar-btn{color:#3C3C44 !important}
   :root.ox-light .toolbarbutton-1:hover>.toolbarbutton-icon,:root.ox-light .toolbarbutton-1:hover>.toolbarbutton-badge-stack{background:rgba(23,23,26,.08) !important}
   :root.ox-light #PanelUI-menu-button .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='%233C3C44'%3E%3Ccircle cx='12' cy='5' r='1.9'/%3E%3Ccircle cx='12' cy='12' r='1.9'/%3E%3Ccircle cx='12' cy='19' r='1.9'/%3E%3C/svg%3E") !important}
   :root.ox-light findbar,:root.ox-light notification-message{background:#FFFFFF !important;color:#17171A !important;border-color:#D8D8E0 !important}
   :root.ox-light tooltip{background:#FFFFFF !important;color:#17171A !important;border:1px solid #D8D8E0 !important}
-  :root.ox-light menupopup{--panel-background:#FFFFFF;--panel-background-color:#FFFFFF;--panel-text-color:#17171A;--panel-color:#17171A;--arrowpanel-background:#FFFFFF;background:#FFFFFF !important;border-color:#D8D8E0 !important;--arrowpanel-color:#17171A;--panel-item-hover-bgcolor:#ECECF0;--panel-item-active-bgcolor:#ECECF0;--button-hover-bgcolor:#ECECF0;--button-active-bgcolor:#ECECF0;color:#17171A !important}
-  :root.ox-light menupopup::part(arrowscrollbox){background:#FFFFFF !important;color:#17171A !important;border-color:#D8D8E0 !important;box-shadow:0 12px 36px rgba(23,23,26,.18),0 2px 8px rgba(23,23,26,.10) !important}
+  :root.ox-light menupopup{--panel-background:#FFFFFF;--panel-background-color:#FFFFFF;--panel-text-color:#17171A;--panel-color:#17171A;--arrowpanel-background:#FFFFFF;border-color:#D8D8E0 !important;--arrowpanel-color:#17171A;--panel-item-hover-bgcolor:#ECECF0;--panel-item-active-bgcolor:#ECECF0;--button-hover-bgcolor:#ECECF0;--button-active-bgcolor:#ECECF0;color:#17171A !important}
+  :root.ox-light menupopup::part(arrowscrollbox){color:#17171A !important;border-color:#D8D8E0 !important;box-shadow:0 12px 36px rgba(23,23,26,.18),0 2px 8px rgba(23,23,26,.10) !important}
   :root.ox-light menupopup menuitem,:root.ox-light menupopup menu{color:#17171A !important}
   :root.ox-light menupopup menuitem:hover,:root.ox-light menupopup menu:hover,:root.ox-light menupopup menuitem[_moz-menuactive="true"],:root.ox-light menupopup menu[_moz-menuactive="true"]{background:#ECECF0 !important;color:#17171A !important}
   :root.ox-light menupopup menuitem[disabled="true"]{color:#9A9AA5 !important}
@@ -5144,12 +4966,11 @@
   :root.ox-light .oxide-zoom-btn{border-color:#D8D8E0 !important;color:#17171A !important}
   :root.ox-light .oxide-zoom-btn:hover{background:#ECECF0 !important}
   :root.ox-light #notification-popup,:root.ox-light #identity-popup,:root.ox-light #downloadsPanel,:root.ox-light #editBookmarkPanel,:root.ox-light #protections-popup,:root.ox-light #permission-popup{--panel-background:#FFFFFF;--panel-color:#17171A;--panel-border-color:#D8D8E0;--arrowpanel-background:#FFFFFF;--arrowpanel-color:#17171A;--arrowpanel-border-color:#D8D8E0;color:#17171A !important}
-  :root.ox-light .urlbarView{background:#FFFFFF !important;color:#17171A !important;border-color:#D8D8E0 !important;box-shadow:0 12px 36px rgba(23,23,26,.18) !important}
+  :root.ox-light .urlbarView{color:#17171A !important;}
   :root.ox-light .urlbarView-row{color:#17171A !important}
-  :root.ox-light .urlbarView-row[selected],:root.ox-light .urlbarView-row:hover{background:#ECECF0 !important}
-  :root.ox-light .urlbarView-url{color:var(--ox-accent-text,#B34700) !important}
+
   /* Main + context menus */
-  :root.ox-light #oxide-main-menu,:root.ox-light #oxide-context-menu{background:#FFFFFF;border-color:#D8D8E0;color:#17171A;box-shadow:0 16px 44px rgba(23,23,26,.20),0 2px 8px rgba(23,23,26,.10)}
+  :root.ox-light #oxide-main-menu,:root.ox-light #oxide-context-menu{border-color:#D8D8E0;color:#17171A;box-shadow:0 16px 44px rgba(23,23,26,.20),0 2px 8px rgba(23,23,26,.10)}
   :root.ox-light #oxide-main-menu .mm-seclabel{color:#4A4A55}
   :root.ox-light #oxide-main-menu .mm-section{background:#F4F4F6}
   :root.ox-light #oxide-main-menu .mm-row,:root.ox-light #oxide-main-menu .mm-pill,:root.ox-light #oxide-main-menu .mm-bbtn,:root.ox-light #oxide-context-menu .citem{color:#17171A}
@@ -5161,8 +4982,8 @@
   :root.ox-light #oxide-context-menu .csub{border-left-color:#E2E2E8}
   :root.ox-light #oxide-context-menu input[type=text]{background:#F0F0F3;color:#17171A;border-color:#D8D8E0}
   /* Sheets, cert, toast, vault popup */
-  :root.ox-light #oxide-shield-sheet,:root.ox-light #oxide-site-sheet,:root.ox-light #oxide-menu-sheet,:root.ox-light #oxide-cert-pop{background:#FFFFFF;border-color:#D8D8E0;color:#17171A;box-shadow:0 16px 48px rgba(23,23,26,.20)}
-  :root.ox-light #oxide-toast{background:#FFFFFF;border-color:#D8D8E0;color:#17171A;box-shadow:0 16px 44px rgba(23,23,26,.20)}
+  :root.ox-light #oxide-shield-sheet,:root.ox-light #oxide-site-sheet,:root.ox-light #oxide-menu-sheet,:root.ox-light #oxide-cert-pop{border-color:#D8D8E0;color:#17171A;box-shadow:0 16px 48px rgba(23,23,26,.20)}
+  :root.ox-light #oxide-toast{border-color:#D8D8E0;color:#17171A;box-shadow:0 16px 44px rgba(23,23,26,.20)}
   :root.ox-light .ox-sheet .stat,:root.ox-light .ox-sheet .tile,:root.ox-light .ox-sheet .blockedlist,:root.ox-light .ox-sheet .card{background:#F4F4F6;border-color:#E2E2E8}
   :root.ox-light .ox-sheet .tile{color:#17171A}
   :root.ox-light .ox-sheet .tile:hover{background:#ECECF0}
@@ -5187,11 +5008,10 @@
   :root.ox-light #oxide-cert-pop .k{color:#767682}
   :root.ox-light #oxide-menu-sheet .ms,:root.ox-light #oxide-menu-sheet .mnote,:root.ox-light #oxide-menu-sheet .murl,:root.ox-light #oxide-menu-sheet .md{color:#5C5C68}
   :root.ox-light #oxide-menu-sheet .mitem{color:#17171A}
-  :root.ox-light #oxide-menu-sheet .mitem:hover{background:#ECECF0}
   :root.ox-light #oxide-menu-sheet .mitem svg{color:#5C5C68}
   :root.ox-light #oxide-menu-sheet .mbtn.ghost,:root.ox-light #oxide-menu-sheet .miconbtn{border-color:#D8D8E0;color:#3C3C44}
   :root.ox-light #oxide-vault-popwrap{background:rgba(244,244,246,.72)}
-  :root.ox-light #oxide-vault-pop{background:#FFFFFF;border-color:#D8D8E0;color:#17171A;box-shadow:0 30px 80px rgba(23,23,26,.22)}
+  :root.ox-light #oxide-vault-pop{border-color:#D8D8E0;color:#17171A;box-shadow:0 30px 80px rgba(23,23,26,.22)}
   :root.ox-light #oxide-vault-pop .vault-close{border-color:#D8D8E0;color:#3C3C44}
   :root.ox-light #oxide-vault-pop .vault-close:hover{color:#17171A}
   :root.ox-light #oxide-vault-pop .revealed{color:var(--ox-accent-text,#B34700)}
@@ -5250,7 +5070,7 @@
   :root.ox-light #oxide-native-root .ext-detail ul{color:#3C3C44}
   :root.ox-light #oxide-native-root .importinfo b{color:#17171A}
   :root.ox-light #oxide-native-root .ok{color:#15803D}
-  :root.ox-light #oxide-native-root .warn{color:#B45309}
+  :root.ox-light #oxide-native-root .warn{color:var(--muted,#5C5C68)}
   :root.ox-light.ox-glass-strong #oxide-native-root .nav{background:rgba(255,255,255,.78)}
   :root.ox-light #oxide-native-root .nav .nav-sep{background:#E2E2E8}
   :root.ox-light #oxide-native-root .nav .shield-top{color:#17171A}
@@ -5277,10 +5097,9 @@
   :root.ox-obsidian .tabbrowser-tab[selected] .tab-background{background:#0A0A0B !important}
   :root.ox-obsidian #nav-bar,:root.ox-obsidian #PersonalToolbar{background:#050505 !important}
   :root.ox-obsidian #urlbar-background{background:#111113 !important;border-color:#26262B !important}
-  :root.ox-obsidian menupopup{--panel-background:#0A0A0B;--panel-background-color:#0A0A0B;--arrowpanel-background:#0A0A0B;background:#0A0A0B !important;border-color:#26262B !important}
+  :root.ox-obsidian menupopup{--panel-background:#0A0A0B;--panel-background-color:#0A0A0B;--arrowpanel-background:#0A0A0B;border-color:#26262B !important}
   :root.ox-obsidian menupopup::part(arrowscrollbox),:root.ox-obsidian #appMenu-popup .panel-arrowcontent,:root.ox-obsidian panelview,:root.ox-obsidian .PanelUI-subView{background:#0A0A0B !important;border-color:#26262B !important}
-  :root.ox-obsidian .urlbarView{background:#0A0A0B !important;border-color:#26262B !important}
-  :root.ox-obsidian #oxide-main-menu,:root.ox-obsidian #oxide-context-menu,:root.ox-obsidian #oxide-shield-sheet,:root.ox-obsidian #oxide-site-sheet,:root.ox-obsidian #oxide-menu-sheet,:root.ox-obsidian #oxide-cert-pop,:root.ox-obsidian #oxide-toast{background:#0A0A0B;border-color:#26262B}
+  :root.ox-obsidian #oxide-main-menu,:root.ox-obsidian #oxide-context-menu,:root.ox-obsidian #oxide-shield-sheet,:root.ox-obsidian #oxide-site-sheet,:root.ox-obsidian #oxide-menu-sheet,:root.ox-obsidian #oxide-cert-pop,:root.ox-obsidian #oxide-toast{border-color:#26262B}
   :root.ox-obsidian #oxide-main-menu .mm-section{background:#141416}
   :root.ox-obsidian #oxide-vtabs{background:#000000;border-right-color:#1E1E22}
   :root.ox-obsidian #oxide-native-root,:root.ox-obsidian #oxide-native-root .panel,:root.ox-obsidian #oxide-native-root .main{background:#000000}
@@ -5289,7 +5108,7 @@
   :root.ox-obsidian #oxide-native-root .row,:root.ox-obsidian #oxide-native-root .drillrow,:root.ox-obsidian #oxide-native-root .listitem{border-bottom-color:#1A1A1E}
   :root.ox-obsidian #oxide-native-root select,:root.ox-obsidian #oxide-native-root input[type=text],:root.ox-obsidian #oxide-native-root input[type=password],:root.ox-obsidian #oxide-native-root input[type=search],:root.ox-obsidian #oxide-native-root input[type=url],:root.ox-obsidian #oxide-native-root .codebox{background:#111113;border-color:#26262B}
   :root.ox-obsidian #oxide-native-root .seg{background:#0A0A0B;border-color:#1E1E22}
-  :root.ox-obsidian #oxide-vault-pop{background:#050505;border-color:#26262B}
+  :root.ox-obsidian #oxide-vault-pop{border-color:#26262B}
   :root.ox-obsidian #oxide-native-root .ox-warn{background:#0A0A0B;border-color:#26262B}
 
   /* Unified desktop palette (Qasim 2026-12-27): ONE obsidian
@@ -5308,14 +5127,9 @@
   :root:not([oxide-tor-window="true"]) #PersonalToolbar{
     background:var(--ox-bg) !important;
     border-bottom-color:var(--ox-border) !important}
-  :root:not([oxide-tor-window="true"])
-    .tabbrowser-tab[selected] .tab-background{
-    background:var(--ox-surface) !important}
   :root:not([oxide-tor-window="true"]) #urlbar-background,
   :root:not([oxide-tor-window="true"]) .urlbar-background,
   :root:not([oxide-tor-window="true"]) #searchbar{
-    background:var(--ox-surface) !important;
-    background-image:none !important;
     border-color:var(--ox-border) !important}
   /* Remote-control cue (Qasim 2026-12-27): stock ESR paints red
      diagonal stripes across the whole address bar when the browser
@@ -5337,7 +5151,6 @@
   #oxide-vault-pop{background:var(--ox-surface);
     border-color:var(--ox-border)}
   #oxide-main-menu .mm-section,.oxide-menu-section{
-    background:var(--ox-surface) !important;
     border-color:var(--ox-border) !important}
   #oxide-native-root select,#oxide-native-root input[type=text],
   #oxide-native-root input[type=password],
@@ -5349,31 +5162,16 @@
      bar (same surface, no bottom seam, rounded top only), no red
      outline around tabs, one neutral lock affordance on the left
      of the URL bar and the Shield logo on the right. */
-  :root{--toolbarbutton-hover-background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 16%,transparent) !important;
-    --toolbarbutton-active-background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 26%,transparent) !important;
-    --toolbarbutton-background-color-hover:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 16%,transparent) !important;
-    --toolbarbutton-background-color-active:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 26%,transparent) !important;
+  :root{
     --button-background-color-hover:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 16%,transparent) !important;
     --button-background-color-active:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 26%,transparent) !important;
     --button-hover-bgcolor:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 16%,transparent) !important;
     --button-active-bgcolor:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 26%,transparent) !important}
-  #nav-bar .toolbarbutton-1:hover>.toolbarbutton-icon,
-  #nav-bar .toolbarbutton-1:hover>.toolbarbutton-badge-stack{
-    background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 16%,transparent) !important;
-    border-radius:10px !important}
-  #nav-bar .toolbarbutton-1:active>.toolbarbutton-icon,
-  #nav-bar .toolbarbutton-1:active>.toolbarbutton-badge-stack,
-  #nav-bar .toolbarbutton-1[open="true"]>.toolbarbutton-icon,
-  #nav-bar .toolbarbutton-1[open="true"]>.toolbarbutton-badge-stack,
-  #nav-bar .toolbarbutton-1[aria-expanded="true"]>.toolbarbutton-icon,
-  #nav-bar .toolbarbutton-1[aria-expanded="true"]>.toolbarbutton-badge-stack{
-    background:color-mix(in srgb,var(--ox-accent,var(--ox-accent,#FF6B2B)) 26%,transparent) !important;
-    border-radius:10px !important}
+
   :root:not([oxide-tor-window="true"]) #TabsToolbar{
     background:var(--ox-bg) !important;border-bottom:0 !important}
   :root:not([oxide-tor-window="true"]) #nav-bar{
-    background:var(--ox-surface) !important;
-    border-top:0 !important;box-shadow:none !important}
+    border-top:0 !important;}
   :root:not([oxide-tor-window="true"]) #navigator-toolbox{
     border-bottom:1px solid var(--ox-border) !important}
   .tabbrowser-tab,.tabbrowser-tab .tab-background,
@@ -5383,24 +5181,16 @@
     outline:none !important;outline-color:transparent !important}
   :root:not([oxide-tor-window="true"])
     .tabbrowser-tab[selected] .tab-background{
-    background:var(--ox-surface) !important;
     border:0 !important;border-bottom:0 !important;
-    border-radius:12px 12px 0 0 !important;
-    box-shadow:none !important;margin-bottom:-1px !important}
-  .tabbrowser-tab .tab-background{box-shadow:none !important}
+    border-radius:12px 12px 0 0 !important;margin-bottom:-1px !important}
   html[oxide-tor-window="true"] #nav-bar{background:#241A3D !important;
     border-top:0 !important;box-shadow:none !important}
   html[oxide-tor-window="true"] .tabbrowser-tab[selected] .tab-background{
     background:#241A3D !important;border:0 !important;
     border-radius:12px 12px 0 0 !important;box-shadow:none !important;
     margin-bottom:-1px !important}
-  /* Neutral lock (Chrome pattern): grey, not green; amber only
-     when the connection is not secure. Shield sits right. */
-  #oxide-lock{color:#C9C9D1 !important}
-  #oxide-lock:hover{background:rgba(255,255,255,.08) !important}
-  #oxide-lock.insecure{color:#F5A524 !important}
+
   :root.ox-light #oxide-lock{color:#5C5C68 !important}
-  :root.ox-light #oxide-lock:hover{background:rgba(23,23,26,.07) !important}
   :root.ox-light #oxide-lock.insecure{color:#B45309 !important}
   #oxide-shield-btn{margin-inline-start:2px !important}
   /* History sidebar: professional row spacing (was 4.5px rows). */
@@ -5419,8 +5209,7 @@
   /* Print preview (Ctrl+P / Save as PDF): Oxide theme, no stock
      grey separator line under the address bar. */
   .tabDialogBox,.tab-modal-dialog,.dialogBox{
-    background:var(--ox-bg) !important;border:0 !important;
-    border-top:0 !important;box-shadow:none !important}
+    background:var(--ox-bg) !important;}
   .printPreviewBrowser{background:#FFFFFF !important;border:0 !important}
   .tab-modal-dialog::backdrop{background:rgba(6,6,8,.55) !important}
   /* Address suggestions: no Firefox Suggest branding/sponsored
@@ -5430,13 +5219,11 @@
   .urlbarView .search-one-offs,#urlbar-one-offs,
   #urlbar-search-mode-indicator,.searchmode-switcher,
   #searchmode-switcher,.urlbarView-action{display:none !important}
-  .urlbarView{padding:6px !important;overflow:hidden !important}
+  .urlbarView{overflow:hidden !important}
   .translations-panel-view{width:min(31em,calc(100vw - 24px)) !important;max-width:calc(100vw - 24px) !important}
   /* Shield/site sheets: solid (never glass-transparent over the page),
      compact height with internal scroll. */
-  #oxide-shield-sheet,#oxide-site-sheet{background:var(--ox-surface,#1C1C1F) !important;
-    backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
-    width:340px !important;max-width:min(340px,94vw) !important;
+  #oxide-shield-sheet,#oxide-site-sheet{
     max-height:min(620px,calc(100vh - 120px)) !important;
     overflow-y:auto !important;overscroll-behavior:contain !important;
     padding:13px !important;scrollbar-width:thin}
@@ -5453,19 +5240,13 @@
   #oxide-shield-sheet .blockedlist .b{padding:5px 0 !important}
   #oxide-shield-sheet .sitebtn{margin-top:7px !important;padding:8px !important}
   #oxide-shield-sheet .locktile{width:36px !important;height:36px !important;flex-basis:36px !important}
-  :root.ox-light #oxide-shield-sheet,:root.ox-light #oxide-site-sheet{background:#FFFFFF !important}
-  :root.ox-obsidian #oxide-shield-sheet,:root.ox-obsidian #oxide-site-sheet{background:#0A0A0B !important}
+
   #full-page-translations-panel{max-width:calc(100vw - 16px) !important}
-  .urlbarView-row{padding:0 !important;min-height:40px !important}
-  .urlbarView-row-inner{display:flex !important;align-items:center !important;
-    gap:10px !important;padding:8px 10px !important;min-width:0 !important}
+  .urlbarView-row{padding:0 !important;}
+  .urlbarView-row-inner{display:flex !important;align-items:center !important;}
   .urlbarView-title,.urlbarView-url{white-space:nowrap !important;
-    overflow:hidden !important;text-overflow:ellipsis !important;
-    min-width:0 !important}
-  .urlbarView-url{color:#9E9EA8 !important}
-  .urlbarView-favicon{width:16px !important;height:16px !important;
-    flex:0 0 16px !important}
-  :root.ox-light .urlbarView-url{color:#5C5C68 !important}
+    overflow:hidden !important;text-overflow:ellipsis !important;}
+
   /* Whole-page scroll, Chrome/Firefox Settings style (Qasim
      2026-12-27): only the section (.body) scrolled before, with
      search + heading pinned above it. Now .main is the ONE
@@ -5553,10 +5334,10 @@
   #oxide-native-root .head h1{font-size:20px}
   #oxide-native-root .secthead{font-size:15px;margin:20px 0 9px}
   #oxide-native-root .sub{font-size:13px;margin-bottom:12px}
-  #oxide-native-root .card{padding:2px 16px;margin-bottom:12px;
+  #oxide-native-root .card{
     border-radius:12px}
-  #oxide-native-root .row{padding:9px 8px;gap:11px;border-radius:9px;
-    margin:0 -8px;transition:background .12s ease}
+  #oxide-native-root .row{gap:11px;
+    margin:0 -8px;}
   #oxide-native-root .row:hover,#oxide-native-root .listitem:hover,
   #oxide-native-root button.row:hover{
     background:rgba(255,255,255,.045)}
@@ -5567,29 +5348,24 @@
   #oxide-native-root .row .t{font-size:13.5px;font-weight:550}
   #oxide-native-root .row .d{font-size:12px;line-height:1.4}
   #oxide-native-root .listitem{padding:8px;border-radius:9px;
-    margin:0 -8px;transition:background .12s ease}
+    margin:0 -8px;}
   #oxide-native-root .lt{font-size:13.5px}
   #oxide-native-root .lu{font-size:12px}
-  #oxide-native-root .btn{font-size:13px;padding:7px 13px;
-    border-radius:9px;transition:background .12s ease,border-color .12s ease}
+  #oxide-native-root .btn{font-size:13px;}
   #oxide-native-root .btn:hover{
     background:color-mix(in srgb,var(--ox-accent,#FF6B2B) 22%,transparent)}
-  #oxide-native-root .btn.ghost:hover{background:rgba(255,255,255,.07);
+  #oxide-native-root .btn.ghost:hover{
     border-color:var(--ox-accent,#FF6B2B)}
   :root.ox-light #oxide-native-root .btn.ghost:hover{
     background:rgba(23,23,26,.06)}
   #oxide-native-root select,#oxide-native-root input[type=text],
   #oxide-native-root input[type=password],#oxide-native-root input[type=search],
-  #oxide-native-root input[type=url]{font-size:13px;padding:7px 10px;
-    border-radius:9px}
-  #oxide-native-root .toggle{width:44px;height:25px;flex-basis:44px}
-  #oxide-native-root .toggle::after{width:19px;height:19px}
-  #oxide-native-root .toggle.on::after{left:22px}
+  #oxide-native-root input[type=url]{font-size:13px;}
+  #oxide-native-root .toggle{flex-basis:44px}
+
   #oxide-native-root .seg button{font-size:13px;padding:7px}
   #oxide-native-root .note{font-size:12px}
   #oxide-native-root .settings-search{padding:8px 12px;border-radius:11px}
-  #oxide-menu-sheet .mitem,#oxide-main-menu .mm-item,
-  #oxide-context-menu .citem{transition:background .12s ease}
   #oxide-menu-sheet .mitem:hover,#oxide-main-menu .mm-item:hover,
   #oxide-context-menu .citem:hover{background:rgba(255,255,255,.06)}
   :root.ox-light #oxide-menu-sheet .mitem:hover,
@@ -5604,7 +5380,6 @@
      tidyToolbarIcons() (existing profiles keep their old
      userChrome.css: the template copy is first-run only). */
   :root{--chrome-content-separator-color:var(--ox-border) !important;
-    --toolbarbutton-inner-padding:6px !important;
     --tab-min-height:34px !important}
   :root:not(.ox-density-spacious) #TabsToolbar{min-height:36px !important}
   :root:not(.ox-density-spacious) .tabbrowser-tab{padding:0 2px !important;
@@ -5613,8 +5388,6 @@
     min-height:40px !important}
   :root:not(.ox-density-spacious) #nav-bar .toolbarbutton-1{
     min-width:32px !important;margin:0 !important}
-  :root:not(.ox-density-spacious) #urlbar{min-height:34px !important;
-    font-size:13.5px !important}
   :root:not(.ox-density-spacious) #urlbar-container{padding-block:2px !important}
   .tabbrowser-tab .tab-background,.tabbrowser-tab[selected] .tab-background,
   :root.ox-light .tabbrowser-tab[selected] .tab-background{
@@ -5629,25 +5402,16 @@
   #tracking-protection-icon-container,#remote-control-box,
   #search-container,.urlbarView-action,.urlbarView-group-label,
   .urlbarView-row-label{display:none !important}
-  #oxide-lock,#oxide-shield-btn{width:28px !important;height:28px !important;
-    margin:0 !important;border-radius:8px !important}
-  .oxide-urlbar-btn{width:28px !important;height:28px !important}
-  /* Toolbar open/hover: soft ember tint, never a grey box. */
-  #nav-bar .toolbarbutton-1:hover>.toolbarbutton-icon,
-  #nav-bar .toolbarbutton-1:hover>.toolbarbutton-badge-stack{
-    background:rgba(255,107,43,.14) !important;border-radius:9px !important}
+
   #nav-bar .toolbarbutton-1[open="true"]>.toolbarbutton-icon,
   #nav-bar .toolbarbutton-1[open="true"]>.toolbarbutton-badge-stack,
   #nav-bar .toolbarbutton-1[aria-expanded="true"]>.toolbarbutton-icon,
-  #nav-bar .toolbarbutton-1[aria-expanded="true"]>.toolbarbutton-badge-stack{
-    background:rgba(255,107,43,.20) !important;border-radius:9px !important;
-    box-shadow:none !important;outline:none !important}
+  #nav-bar .toolbarbutton-1[aria-expanded="true"]>.toolbarbutton-badge-stack{outline:none !important}
   /* Suggestions: title shrinks, domain capped, nothing overlaps. */
   .urlbarView-row-inner{min-width:0 !important}
   .urlbarView-title{flex:1 1 auto !important;min-width:0 !important}
   .urlbarView-url{flex:0 1 42% !important;min-width:0 !important;
     text-align:end !important}
-  .urlbarView-favicon{flex:0 0 16px !important}
   /* Print preview: no grey separator line under the address bar. */
   .tabDialogBox,.tab-modal-dialog,.dialogBox,.dialogOverlay{
     border:0 !important;border-top:0 !important;box-shadow:none !important}
@@ -5664,11 +5428,11 @@
   #oxide-tooltip{font-family:inherit}
   /* ---- Motion layer (Animation agent, 2026-12-27) ----
      Chrome video grammar: hover/press colour settles in
-     <=100ms, anchored popups arrive at final size in <=67ms
-     (tiny opacity only, no scale/slide), exits instant, keyboard
+     <=100ms, anchored popups arrive instantly at final size
+     (opacity 1 first frame, no scale/slide), exits instant, keyboard
      focus matches hover. No layout motion, no bounce, solid
      surfaces only. Tokens so every surface moves alike. */
-  :root{--ox-motion-hover:100ms;--ox-motion-pop:67ms;
+  :root{--ox-motion-hover:100ms;
     --ox-ease-out:cubic-bezier(0,0,.2,1)}
   #nav-bar .toolbarbutton-1>.toolbarbutton-icon,
   #nav-bar .toolbarbutton-1>.toolbarbutton-badge-stack,
@@ -5714,19 +5478,14 @@
   :root.ox-light #oxide-main-menu .mm-row:focus-visible,
   :root.ox-light #oxide-context-menu .citem:focus-visible{
     background:rgba(23,23,26,.06)}
-  /* Popup arrival: final size/position immediately; only a
-     tiny opacity settle (<=67ms), no scale/slide (Chrome). */
+  /* Popup arrival: instant, final size/position, opacity 1
+     first frame (no flash, no scale/slide, no dead
+     transform-origin). Same grammar for toast. */
   :root.ox-anim-on #oxide-context-menu,
   :root.ox-anim-on #oxide-menu-sheet,
   :root.ox-anim-on #oxide-vault-pop,
-  :root.ox-anim-on #oxide-cert-pop{
-    animation:ox-pop-in var(--ox-motion-pop) var(--ox-ease-out)}
-  :root.ox-anim-on #oxide-menu-sheet,
-  :root.ox-anim-on #oxide-vault-pop{transform-origin:top right}
-  :root.ox-anim-on #oxide-context-menu{transform-origin:top left}
-  @keyframes ox-pop-in{from{opacity:.85}to{opacity:1}}
-  :root.ox-anim-on #oxide-toast{animation:ox-toast-in 67ms var(--ox-ease-out)}
-  @keyframes ox-toast-in{from{opacity:.85}to{opacity:1}}
+  :root.ox-anim-on #oxide-cert-pop,
+  :root.ox-anim-on #oxide-toast{animation:none}
   /* Reduced motion (system): colour feedback stays, movement goes. */
   @media (prefers-reduced-motion:reduce){
     #nav-bar .toolbarbutton-1>.toolbarbutton-icon,
@@ -5775,10 +5534,8 @@
      never a flat weird grey) + one spacing/button scale. */
   #oxide-native-root .card{padding:4px 16px;margin-bottom:12px}
   #oxide-native-root .row{min-height:48px;padding:10px 8px;margin-inline:-8px;
-    border-radius:8px;transition:background .12s ease-out}
+    border-radius:8px;}
   #oxide-native-root .row:hover{background:rgba(255,255,255,.045)}
-  #oxide-native-root .listitem,#oxide-native-root .drillrow,
-  #oxide-native-root .pickitem{transition:background .13s ease}
   #oxide-native-root .listitem:hover,#oxide-native-root .drillrow:hover{
     background:rgba(255,255,255,.05);border-radius:8px}
   #oxide-native-root .btn{min-height:36px;padding:0 16px;border-radius:8px}
@@ -5787,46 +5544,34 @@
   #oxide-native-root .btn:active{background:rgba(255,255,255,.09)}
   #oxide-native-root .toggle{width:40px;height:22px;flex:0 0 40px}
   #oxide-native-root .toggle::after{width:16px;height:16px}
-  #oxide-native-root .toggle.on::after{left:21px}
+  #oxide-native-root .toggle.on::after{transform:translateX(18px)}
   #oxide-native-root select,#oxide-native-root input[type=text],
   #oxide-native-root input[type=password],#oxide-native-root input[type=search],
   #oxide-native-root input[type=url]{min-height:32px;height:32px;padding:0 12px;border-radius:8px}
   #oxide-native-root select{min-width:180px;max-width:320px;appearance:none;
     padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239E9EA8' stroke-width='2.4'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat:no-repeat;background-position:right 11px center}
-  #oxide-native-root select:focus-visible{outline:2px solid var(--ox-accent,#FF6B2B);
-    outline-offset:1px}
   :root.ox-light #oxide-native-root .row:hover,
   :root.ox-light #oxide-native-root .listitem:hover,
   :root.ox-light #oxide-native-root .drillrow:hover{background:rgba(0,0,0,.05)}
   /* 1/23: Oxide dropdown popup replacing the dead native <select>
      popup in chrome (see openOxDropdown). Solid, anchored, above all. */
   #oxide-dropdown{position:fixed;z-index:2147483647;min-width:220px;max-width:360px;
-    max-height:min(320px,calc(100vh - 24px));overflow-y:auto;padding:6px;
-    background:#1C1C1F;color:#F4F4F6;border:1px solid #34343B;border-radius:12px;
-    box-shadow:0 16px 44px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4);
+    max-height:min(320px,calc(100vh - 24px));overflow-y:auto;
     font-family:"GoogleSansFlex",system-ui,sans-serif;font-size:13px}
-  #oxide-dropdown .ox-dd-item{display:flex;align-items:center;gap:10px;width:100%;
-    box-sizing:border-box;text-align:left;background:transparent;border:0;color:inherit;
-    font:inherit;font-weight:550;padding:0 12px;border-radius:8px;cursor:pointer;
-    min-height:32px}
-  #oxide-dropdown .ox-dd-item:hover,#oxide-dropdown .ox-dd-item:focus{
-    background:rgba(255,255,255,.05);outline:none}
-  #oxide-dropdown .ox-dd-item[aria-selected="true"]{color:var(--ox-accent-text,#FF8A4D)}
-  #oxide-dropdown .ox-dd-item .ox-dd-check{margin-left:auto;color:var(--ox-accent,#FF6B2B);
+  #oxide-dropdown .ox-dd-item{display:flex;align-items:center;width:100%;
+    box-sizing:border-box;text-align:left;background:transparent;border:0;
+    font:inherit;font-weight:550;cursor:pointer;}
+
+  #oxide-dropdown .ox-dd-item .ox-dd-check{margin-left:auto;
     flex:0 0 auto;display:flex}
-  #oxide-dropdown .ox-dd-item:disabled{opacity:.45;cursor:default}
+  #oxide-dropdown .ox-dd-item:disabled{cursor:default}
   :root.ox-light #oxide-dropdown{background:#FFFFFF;color:#17171A;border-color:#D8D8E0;
     box-shadow:0 16px 44px rgba(23,23,26,.20)}
   /* 20: Brave-style search-engine selector inside the URL bar. */
-  #oxide-engine-chip{display:inline-flex;align-items:center;justify-content:center;
-    flex:0 0 auto;width:28px;height:28px;margin:0 2px 0 2px;padding:0;
-    border-radius:999px;border:1px solid #34343B;
-    background:rgba(255,255,255,.045);color:#E8E8EC;cursor:pointer}
-  #oxide-engine-chip:hover{background:rgba(255,107,43,.14);border-color:#4A4A55}
-  #oxide-engine-chip img,#oxide-engine-chip svg{flex:0 0 auto;display:block}
-  :root.ox-light #oxide-engine-chip{color:#3C3C44;border-color:#D8D8E0;
-    background:rgba(23,23,26,.04)}
+  #oxide-engine-chip{display:inline-flex;align-items:center;
+    flex:0 0 auto;cursor:pointer}
+  #oxide-engine-chip img,#oxide-engine-chip svg{display:block}
   /* 22: Brave-style Change dialog for search engines. */
   #oxide-native-root .ox-eng-dialog-wrap{position:fixed;inset:0;z-index:60;
     display:flex;align-items:center;justify-content:center;
@@ -5855,18 +5600,9 @@
     gap:10px;margin-top:16px}
   :root.ox-light #oxide-native-root .ox-eng-dialog{background:#FFFFFF;color:#17171A;
     border-color:#D8D8E0}
-  /* 26: list-all-tabs popup must be a solid Oxide surface, never a
-     transparent strip over the page. */
-  #alltabs-popup{--panel-background:#1C1C1F;--panel-background-color:#1C1C1F;
-    --panel-text-color:#F4F4F6;--panel-color:#F4F4F6;
-    --arrowpanel-background:#1C1C1F;--arrowpanel-color:#F4F4F6;
-    --arrowpanel-border-color:#34343B;background:#1C1C1F !important;
-    border:1px solid #34343B !important;border-radius:14px !important;
-    box-shadow:0 16px 44px rgba(0,0,0,.55) !important;color:#F4F4F6 !important}
   #alltabs-popup::part(content),#alltabs-popup panelview,
   #alltabs-popup .panel-view-body,#alltabs-popup .panel-subview-body{
     background:#1C1C1F !important;color:#F4F4F6 !important;border-radius:14px !important}
-  #alltabs-popup .subviewbutton:hover{background:rgba(255,107,43,.13) !important}
   :root.ox-light #alltabs-popup{--panel-background:#FFFFFF;--panel-text-color:#17171A;
     background:#FFFFFF !important;border-color:#D8D8E0 !important;color:#17171A !important}
   :root.ox-light #alltabs-popup::part(content),:root.ox-light #alltabs-popup panelview,
@@ -5879,48 +5615,46 @@
   #TabsToolbar .toolbar-items{padding-inline-end:4px}
   /* Chrome grammar (video study 2026-12-27): hover/press is a
      faint full-row fill settling <=100ms with no layout move;
-     press is a darker fill, never scale; toggle slide 80ms;
-     dropdown/menu/dialog at final size <=67ms, opacity only. */
+     press is a darker fill, never scale; toggle thumb 100ms transform;
+     dropdown/menu/dialog instant at final size, opacity 1. */
   #oxide-native-root .btn,#oxide-native-root .iconbtn,
-  #oxide-engine-chip,.ox-sheet .lockrow{transition:background 100ms ease-out,
+  #oxide-engine-chip,.ox-sheet .lockrow{transition:background-color var(--ox-motion-hover,100ms) var(--ox-ease-out,cubic-bezier(0,0,.2,1)),
     border-color 100ms ease-out}
   #oxide-native-root .btn:active,#oxide-native-root .iconbtn:active,
   #oxide-engine-chip:active{filter:brightness(.92)}
   #oxide-native-root button:disabled{opacity:.38;cursor:default}
   #oxide-native-root button:disabled:hover{background:inherit}
-  #oxide-native-root .toggle{transition:background 80ms linear}
-  #oxide-native-root .toggle::after{transition:left 80ms linear}
+  #oxide-native-root .toggle{transition:background-color var(--ox-motion-hover,100ms) var(--ox-ease-out,cubic-bezier(0,0,.2,1))}
+  #oxide-native-root .toggle::after{transition:transform var(--ox-motion-hover,100ms) var(--ox-ease-out,cubic-bezier(0,0,.2,1)),background-color var(--ox-motion-hover,100ms) var(--ox-ease-out,cubic-bezier(0,0,.2,1))}
   #oxide-native-root .btn:focus-visible,#oxide-native-root select:focus-visible,
   #oxide-native-root .toggle:focus-visible,#oxide-engine-chip:focus-visible,
   #oxide-dropdown .ox-dd-item:focus-visible{outline:2px solid var(--ox-accent,#FF6B2B);
     outline-offset:2px}
-  #oxide-dropdown{animation:ox-dd-in 67ms ease-out}
-  @keyframes ox-dd-in{from{opacity:.85}to{opacity:1}}
-  #oxide-dropdown .ox-dd-item{transition:background 100ms ease-out}
-  #oxide-dropdown .ox-dd-item:active{background:rgba(255,255,255,.10)}
+  #oxide-dropdown{animation:none}
+
   /* Older row/menu hover transitions (.12-.15s) capped at the
-     Chrome <=100ms; sheet big-toggle matches the 80ms toggle.
+     Chrome <=100ms; sheet big-toggle matches the 100ms toggle.
      Stock menus/panels/group-editor appear at final size. */
   #oxide-native-root .row,#oxide-native-root .listitem,
   #oxide-native-root .drillrow,#oxide-native-root .pickitem,
   #oxide-native-root .btn,#oxide-menu-sheet .mitem,
   #oxide-main-menu .mm-item,#oxide-context-menu .citem,
-  #oxide-menu-sheet .seg button{transition:background 100ms ease-out,
+  #oxide-menu-sheet .seg button{transition:background-color var(--ox-motion-hover,100ms) var(--ox-ease-out,cubic-bezier(0,0,.2,1)),
     color 100ms ease-out,border-color 100ms ease-out}
-  .ox-sheet .bigtoggle{transition:background 80ms linear}
-  .ox-sheet .bigtoggle::after{transition:left 80ms linear}
+  .ox-sheet .bigtoggle{transition:background-color var(--ox-motion-hover,100ms) var(--ox-ease-out,cubic-bezier(0,0,.2,1))}
+  .ox-sheet .bigtoggle::after{transition:transform var(--ox-motion-hover,100ms) var(--ox-ease-out,cubic-bezier(0,0,.2,1)),background-color var(--ox-motion-hover,100ms) var(--ox-ease-out,cubic-bezier(0,0,.2,1))}
   menupopup,panel,.tab-group-editor-panel{animation:none !important}
   /* Zoom bubble (Chrome): anchored under the toolbar, final
-     size, tiny opacity only; state itself is the feedback. */
+     size instantly; state itself is the feedback. */
   #oxide-zoom-bubble{position:fixed;top:calc(var(--ox-toolbar-h,96px) + 8px);
     right:14px;z-index:2147483646;display:flex;align-items:center;gap:6px;
     background:#1C1C1F;color:#F4F4F6;border:1px solid #34343B;
     border-radius:12px;padding:6px 8px;font-size:13px;font-weight:600;
-    box-shadow:0 16px 44px rgba(0,0,0,.55);animation:ox-dd-in 67ms ease-out}
+    box-shadow:0 16px 44px rgba(0,0,0,.55);animation:none}
   #oxide-zoom-bubble .ox-zb-pct{min-width:52px;text-align:center}
   #oxide-zoom-bubble button{background:transparent;border:1px solid #34343B;
     color:inherit;border-radius:8px;min-width:30px;height:30px;cursor:pointer;
-    font:inherit;transition:background 100ms ease-out}
+    font:inherit;transition:background-color var(--ox-motion-hover,100ms) var(--ox-ease-out,cubic-bezier(0,0,.2,1))}
   #oxide-zoom-bubble button:hover{background:rgba(255,255,255,.07)}
   #oxide-zoom-bubble button:active{background:rgba(255,255,255,.12)}
   :root.ox-light #oxide-zoom-bubble{background:#FFFFFF;color:#17171A;
@@ -5929,37 +5663,10 @@
   :root.ox-light #oxide-zoom-bubble button:hover{background:rgba(23,23,26,.06)}
   @media (prefers-reduced-motion:reduce){
     #oxide-dropdown,#oxide-zoom-bubble{animation:none}}
-  /* ---- Settings centered design (wide redesign reverted
-     2026-12-28, Qasim: keep before design). Centered 680px
-     column, 260px sidebar, search pill centered above.
-     Kept from later fixes: full-bleed row hover, dropdown /
-     search-results anchoring, density, Obsidian contrast.
-     About keeps its PC-wide layout. .ox-section/.ox-block
-     wrappers stay in DOM but stack in one column. */
-  #oxide-native-root .panel.settings-search-top{padding:14px;gap:14px}
   #oxide-native-root .panel.settings-search-top .main{
     padding:0;min-width:0}
-  #oxide-native-root .panel.settings-search-top .head{
-    width:100%;max-width:680px;margin:0 auto;padding:16px 0 4px}
-  #oxide-native-root .panel.settings-search-top .body{
-    padding:8px 24px 24px;scrollbar-gutter:stable}
-  #oxide-native-root .panel.settings-search-top .body>*{
-    width:100%;max-width:680px;margin-inline:auto}
-  #oxide-native-root .panel.settings-search-top
-    .settings-search-wrap{width:min(640px,calc(100% - 48px));
-    margin:12px auto 4px}
-  #oxide-native-root .panel.settings-search-top .settings-search{
-    height:36px;padding:0 6px 0 14px}
-  #oxide-native-root .panel.settings-search-top
-    .settings-top-label{left:14px;top:26px;height:36px}
-  :root.ox-sidebar-right #oxide-native-root
-    .panel.settings-search-top .settings-top-label{
-    left:auto;right:14px}
-  #oxide-native-root .panel.settings-search-top .nav{
-    margin-top:62px;max-height:calc(100% - 62px);padding:16px 12px}
-  #oxide-native-root .panel.settings-search-top.sidebar-collapsed
-    .nav{left:14px;top:76px;bottom:14px;margin-top:0;
-    max-height:calc(100% - 90px)}
+  #oxide-native-root .panel.settings-search-top .body{scrollbar-gutter:stable}
+
   :root.ox-sidebar-right #oxide-native-root
     .panel.settings-search-top.sidebar-collapsed .nav{
     left:auto;right:14px}
@@ -5968,16 +5675,7 @@
   :root.ox-sidebar-right #oxide-native-root
     .panel.settings-search-top.sidebar-collapsed .main{
     margin-left:0;margin-right:82px}
-  /* Sidebar bleed: hover/selected fills the whole row box. */
-  #oxide-native-root .panel.settings-search-top .brand{
-    padding:6px 10px 10px}
-  #oxide-native-root .panel.settings-search-top .nav button{
-    padding:7px 10px;border-radius:8px;margin-bottom:1px;
-    transition:background 100ms ease-out,color 100ms ease-out}
-  #oxide-native-root .panel.settings-search-top .nav button:hover{
-    background:rgba(255,255,255,.05)}
-  :root.ox-light #oxide-native-root .panel.settings-search-top
-    .nav button:hover{background:rgba(23,23,26,.05)}
+
   /* Sections stack in the centered column (no card grid). */
   #oxide-native-root .ox-section{display:block}
   #oxide-native-root .ox-section>.secthead{margin:18px 0 8px}
@@ -5987,24 +5685,10 @@
   #oxide-native-root .ox-section>.backrow{margin:0 0 8px}
   #oxide-native-root .ox-block{min-width:0;margin:0 0 12px}
   #oxide-native-root .ox-block:last-child{margin-bottom:0}
-  /* About stays PC-wide, wider than the centered column. */
-  #oxide-native-root .panel.settings-search-top .body>.about-pc,
-  #oxide-native-root .panel.settings-search-top .about-pc,
-  #oxide-native-root .panel.settings-search-top
-    .body>.ox-section:has(.about-pc){max-width:1180px}
-  /* Cards: no horizontal padding, rows carry it, so the hover
-     state layer bleeds edge to edge. About cards keep theirs. */
-  #oxide-native-root .panel.settings-search-top .card{
-    padding:4px 0;margin:0;border-radius:12px;overflow:hidden}
-  #oxide-native-root .panel.settings-search-top .about-pc .card{
-    padding:6px 16px 10px;overflow:visible}
+
   #oxide-native-root .panel.settings-search-top
     .about-pc .about-identity{padding:24px 20px 20px}
-  :root.ox-corners-square #oxide-native-root
-    .panel.settings-search-top .card{border-radius:4px}
-  :root.ox-corners-soft #oxide-native-root
-    .panel.settings-search-top .card{border-radius:18px}
-  #oxide-native-root .panel.settings-search-top .seg{margin:0}
+
   #oxide-native-root .ox-block>.note{margin:0 2px 8px}
   #oxide-native-root .ox-block>.note:last-child{margin:8px 2px 0}
   #oxide-native-root .ox-block>.note:empty{display:none}
@@ -6019,18 +5703,13 @@
   #oxide-native-root .panel.settings-search-top .row,
   #oxide-native-root .panel.settings-search-top .listitem,
   #oxide-native-root .panel.settings-search-top .drillrow{
-    position:relative;margin:0;border-radius:0;
-    border-bottom:0;padding:10px 16px;min-height:48px;
-    transition:background 100ms ease-out}
-  #oxide-native-root .panel.settings-search-top .listitem{
-    padding:8px 16px}
-  #oxide-native-root .panel.settings-search-top .drillrow{
-    padding:11px 16px}
+    position:relative;}
+
   #oxide-native-root .panel.settings-search-top .row::after,
   #oxide-native-root .panel.settings-search-top .listitem::after,
   #oxide-native-root .panel.settings-search-top .drillrow::after{
-    content:"";position:absolute;left:16px;right:16px;bottom:0;
-    height:1px;background:#26262B;pointer-events:none}
+    content:"";position:absolute;bottom:0;
+    height:1px;pointer-events:none}
   #oxide-native-root .panel.settings-search-top
     .row:last-child::after,
   #oxide-native-root .panel.settings-search-top
@@ -6051,15 +5730,7 @@
     .listitem::after,
   :root.ox-obsidian #oxide-native-root .panel.settings-search-top
     .drillrow::after{background:#1A1A1E}
-  #oxide-native-root .panel.settings-search-top .row:hover,
-  #oxide-native-root .panel.settings-search-top button.row:hover,
-  #oxide-native-root .panel.settings-search-top .listitem:hover,
-  #oxide-native-root .panel.settings-search-top .drillrow:hover{
-    background:rgba(255,255,255,.05)}
-  #oxide-native-root .panel.settings-search-top .row:active,
-  #oxide-native-root .panel.settings-search-top .listitem:active,
-  #oxide-native-root .panel.settings-search-top .drillrow:active{
-    background:rgba(255,255,255,.09)}
+
   :root.ox-light #oxide-native-root .panel.settings-search-top
     .row:hover,
   :root.ox-light #oxide-native-root .panel.settings-search-top
@@ -6074,31 +5745,11 @@
     .listitem:active,
   :root.ox-light #oxide-native-root .panel.settings-search-top
     .drillrow:active{background:rgba(23,23,26,.08)}
-  #oxide-native-root .panel.settings-search-top
-    button.row:focus-visible,
-  #oxide-native-root .panel.settings-search-top
-    .drillrow:focus-visible{
-    outline:none;
-    box-shadow:inset 0 0 0 2px var(--ox-accent,#FF6B2B)}
   #oxide-native-root .panel.settings-search-top .row .d{
     white-space:normal;overflow:visible;text-overflow:clip}
   #oxide-native-root .panel.settings-search-top .drillsep{
     margin:10px 16px}
-  #oxide-native-root .panel.settings-search-top .pickitem{
-    padding:10px 16px}
-  /* Density still reaches the rows. */
-  :root.ox-density-compact #oxide-native-root
-    .panel.settings-search-top .row{padding:6px 16px;min-height:40px}
-  :root.ox-density-compact #oxide-native-root
-    .panel.settings-search-top .nav button{padding:4px 10px}
-  :root.ox-density-compact #oxide-native-root
-    .panel.settings-search-top .drillrow{padding:9px 16px}
-  :root.ox-density-spacious #oxide-native-root
-    .panel.settings-search-top .row{padding:16px;min-height:60px}
-  :root.ox-density-spacious #oxide-native-root
-    .panel.settings-search-top .nav button{padding:10px}
-  :root.ox-density-spacious #oxide-native-root
-    .panel.settings-search-top .drillrow{padding:20px 16px}
+
   /* ---- Token migration Area 0+1 (2026-12-28, Qasim approved) ----
      Tokens mirror profile/chrome/tokens.css (single source; native
      copy reaches existing profiles). Area 1 = tab strip only:
@@ -6110,17 +5761,20 @@
     --r-sm:6px;--r-md:8px;--r-lg:12px;--r-pill:999px;
     --text:13px;--text-sm:12px;--lh:18px;--lh-sm:16px;
     --bg:#121214;--surface:#17171A;--raised:#1C1C1F;--border:#2C2C32;
-    --text-c:#F4F4F6;--muted:#9E9EA8;--faint:#686873;
+    --text-c:#F4F4F6;--muted:#9E9EA8;--faint:#8A8A96;
     --hover:rgba(255,255,255,.06);--pressed:rgba(255,255,255,.10);
     --brand-hover:rgba(255,107,43,.16);--brand-pressed:rgba(255,107,43,.26);
     --brand-tab-hover:rgba(255,107,43,.10);
-    --accent:#FF6B2B;--on-accent:#1C1C1F;--focus:2px solid var(--accent);
+    --accent:#FF6B2B;--accent-text:#FF6B2B;--on-accent:#FFFFFF;
+    --selected-bg:var(--brand-hover);--selected-text:var(--accent-text);
+    --disabled-opacity:.38;--focus:2px solid var(--accent-text);
     --success:#22C55E;--danger:#FF4D2A;
     --dur-state:100ms;--dur-menu:160ms;--ease:cubic-bezier(0,0,.2,1);
     --shadow-menu:0 12px 36px rgba(0,0,0,.45);
     --shadow-sheet:0 18px 44px rgba(0,0,0,.5);--icon:16px;--icon-lg:20px}
   :root.ox-light{--bg:#F4F4F6;--surface:#FFFFFF;--raised:#F0F0F3;--border:#D8D8E0;
-    --text-c:#17171A;--muted:#5C5C68;--faint:#767682;
+    --text-c:#17171A;--muted:#5C5C68;--faint:#6B6B78;
+    --accent-text:#B23A0A;--focus:2px solid var(--accent-text);
     --hover:rgba(23,23,26,.06);--pressed:rgba(23,23,26,.10);
     --brand-hover:rgba(255,107,43,.14);--brand-pressed:rgba(255,107,43,.22);
     --brand-tab-hover:rgba(255,107,43,.10)}
@@ -6271,7 +5925,31 @@
     color:var(--muted) !important;background:transparent !important;
     transition:background-color var(--dur-state) var(--ease),
       color var(--dur-state) var(--ease) !important}
-  #oxide-shield-btn{color:var(--accent) !important}
+  /* Oxide logo Shield, right corner of the address bar
+     (Qasim 2026-12-28): logo 19 -> 19.5px (+0.5px) and a
+     little 4px gap from the bar's right corner. */
+  #oxide-shield-btn{color:var(--accent) !important;
+    margin-inline-end:4px !important}
+  #oxide-shield-btn svg{width:19.5px !important;
+    height:19.5px !important;display:block}
+  /* Accent saturation (audit batch3): slice toolbar glyphs ship
+     orange-stroked SVGs; at rest they read neutral like every
+     other chrome icon, brand orange on hover/open and for the
+     bookmarked state. Shield in the URL bar stays accent.
+     Same Lucide paths as the slice toolbar SVGs. */
+  #home_oxide_orin-browser-action .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23C9C9D1' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3Cpolyline points='9 22 9 12 15 12 15 22'/%3E%3C/svg%3E") !important}
+  #identity_oxide_orin-browser-action .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23C9C9D1' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4'/%3E%3Cpath d='M14 13.12c0 2.38 0 6.38-1 8.88'/%3E%3Cpath d='M17.29 21.02c.12-.6.43-2.3.5-3.02'/%3E%3Cpath d='M2 12a10 10 0 0 1 18-6'/%3E%3Cpath d='M2 16h.01'/%3E%3Cpath d='M21.8 16c.2-2 .131-5.354 0-6'/%3E%3Cpath d='M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2'/%3E%3Cpath d='M8.65 22c.21-.66.45-1.32.57-2'/%3E%3Cpath d='M9 6.8a6 6 0 0 1 9 5.2v2'/%3E%3C/svg%3E") !important}
+  #burn_oxide_orin-browser-action .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23C9C9D1' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2 0 0 0 2.5 2.5z'/%3E%3C/svg%3E") !important}
+  #library_oxide_orin-browser-action .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23C9C9D1' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z'/%3E%3C/svg%3E") !important}
+  :root.ox-light #home_oxide_orin-browser-action .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%233C3C44' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3Cpolyline points='9 22 9 12 15 12 15 22'/%3E%3C/svg%3E") !important}
+  :root.ox-light #identity_oxide_orin-browser-action .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%233C3C44' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4'/%3E%3Cpath d='M14 13.12c0 2.38 0 6.38-1 8.88'/%3E%3Cpath d='M17.29 21.02c.12-.6.43-2.3.5-3.02'/%3E%3Cpath d='M2 12a10 10 0 0 1 18-6'/%3E%3Cpath d='M2 16h.01'/%3E%3Cpath d='M21.8 16c.2-2 .131-5.354 0-6'/%3E%3Cpath d='M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2'/%3E%3Cpath d='M8.65 22c.21-.66.45-1.32.57-2'/%3E%3Cpath d='M9 6.8a6 6 0 0 1 9 5.2v2'/%3E%3C/svg%3E") !important}
+  :root.ox-light #burn_oxide_orin-browser-action .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%233C3C44' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2 0 0 0 2.5 2.5z'/%3E%3C/svg%3E") !important}
+  :root.ox-light #library_oxide_orin-browser-action .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%233C3C44' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z'/%3E%3C/svg%3E") !important}
+  #home_oxide_orin-browser-action:hover .toolbarbutton-icon,#home_oxide_orin-browser-action[open="true"] .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23FF6B2B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3Cpolyline points='9 22 9 12 15 12 15 22'/%3E%3C/svg%3E") !important}
+  #identity_oxide_orin-browser-action:hover .toolbarbutton-icon,#identity_oxide_orin-browser-action[open="true"] .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23FF6B2B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4'/%3E%3Cpath d='M14 13.12c0 2.38 0 6.38-1 8.88'/%3E%3Cpath d='M17.29 21.02c.12-.6.43-2.3.5-3.02'/%3E%3Cpath d='M2 12a10 10 0 0 1 18-6'/%3E%3Cpath d='M2 16h.01'/%3E%3Cpath d='M21.8 16c.2-2 .131-5.354 0-6'/%3E%3Cpath d='M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2'/%3E%3Cpath d='M8.65 22c.21-.66.45-1.32.57-2'/%3E%3Cpath d='M9 6.8a6 6 0 0 1 9 5.2v2'/%3E%3C/svg%3E") !important}
+  #burn_oxide_orin-browser-action:hover .toolbarbutton-icon,#burn_oxide_orin-browser-action[open="true"] .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23FF6B2B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2 0 0 0 2.5 2.5z'/%3E%3C/svg%3E") !important}
+  #library_oxide_orin-browser-action:hover .toolbarbutton-icon,#library_oxide_orin-browser-action[open="true"] .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23FF6B2B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z'/%3E%3C/svg%3E") !important}
+  #library_oxide_orin-browser-action[oxide-bookmarked='true'] .toolbarbutton-icon{list-style-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23FF6B2B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z'/%3E%3C/svg%3E") !important}
   #oxide-lock:hover,#oxide-shield-btn:hover,.oxide-urlbar-btn:hover,
   :root.ox-light #oxide-lock:hover{
     background:var(--brand-hover) !important;color:var(--text-c) !important}
@@ -6372,6 +6050,7 @@
     transition:background-color var(--dur-state) var(--ease),
       border-color var(--dur-state) var(--ease) !important}
   #oxide-main-menu .mm-pill:hover{background:var(--brand-hover) !important;
+    color:var(--accent-text) !important;
     border-color:var(--accent) !important}
   #oxide-main-menu .mm-pill:active{background:var(--brand-pressed) !important}
   #oxide-main-menu .mm-pill svg{width:var(--icon) !important;
@@ -6433,7 +6112,8 @@
     font-size:var(--text) !important;padding:var(--sp-2) var(--sp-1) !important;
     border-radius:var(--r-md) !important;
     transition:background-color var(--dur-state) var(--ease) !important}
-  #oxide-main-menu .mm-bbtn:hover{background:var(--brand-hover) !important}
+  #oxide-main-menu .mm-bbtn:hover{background:var(--brand-hover) !important;
+    color:var(--accent-text) !important}
   #oxide-main-menu .mm-bbtn:active{background:var(--brand-pressed) !important}
   #oxide-main-menu .mm-edit-btn{color:var(--muted) !important;
     font-size:var(--text) !important;padding:var(--sp-1) var(--sp-2) !important;
@@ -6504,10 +6184,12 @@
     border-radius:var(--r-lg) !important;font-size:var(--text-sm) !important;
     padding:var(--sp-2) var(--sp-1) !important}
   .oxide-menu-topbtn:hover{background:var(--brand-hover) !important;
+    color:var(--accent-text) !important;
     border-color:var(--accent) !important}
   .oxide-menu-bottombtn{border-radius:var(--r-md) !important;
     font-size:var(--text) !important;padding:var(--sp-2) var(--sp-1) !important}
-  .oxide-menu-bottombtn:hover{background:var(--brand-hover) !important}
+  .oxide-menu-bottombtn:hover{background:var(--brand-hover) !important;
+    color:var(--accent-text) !important}
   #alltabs-popup{background:var(--menu-bg) !important;
     border:1px solid var(--border) !important;
     border-radius:var(--r-lg) !important;box-shadow:var(--shadow-menu) !important;
@@ -6834,11 +6516,11 @@
   #oxide-native-root .panel.settings-search-top .toggle::after{
     top:3px !important;left:3px !important;width:16px !important;
     height:16px !important;background:#FFFFFF !important;
-    transition:left var(--dur-state) var(--ease) !important}
+    transition:transform var(--dur-state) var(--ease) !important}
   #oxide-native-root .panel.settings-search-top .toggle.on{
     background:var(--ox-accent,#FF6B2B) !important}
   #oxide-native-root .panel.settings-search-top .toggle.on::after{
-    left:21px !important}
+    transform:translateX(18px) !important}
   #oxide-native-root .panel.settings-search-top .toggle:disabled{
     opacity:.38 !important}
   #oxide-native-root .panel.settings-search-top select,
@@ -7025,6 +6707,122 @@
       .settings-search-result,
     #oxide-native-root .panel.settings-search-top .ox-eng-opt{
       transition:none !important}}
+  /* ---- State/edge layer (audit batch4 slice B, finding 10) ----
+     Native Settings/Sync + Private/Tor Home only: renderSurface
+     stamps data-ox-state on those surfaces, so other surfaces are
+     untouched. Same pattern as shared/oxide-state-edge.css
+     (batch3 slices): offline/error banners, aria-busy spinner,
+     forced-colors, long-text/narrow wrap. No hover background is
+     set outside forced-colors. */
+  #oxide-native-root[data-ox-state] .ox-state-stack{position:absolute;
+    top:12px;left:50%;transform:translateX(-50%);z-index:70;
+    display:grid;gap:8px;width:min(720px,calc(100% - 24px));
+    pointer-events:none;max-height:calc(100% - 24px);overflow-y:auto}
+  #oxide-native-root[data-ox-state] .ox-state-banner{pointer-events:auto;
+    display:flex;gap:12px;align-items:flex-start;
+    background:var(--raised,#242428);color:var(--text-c,#F4F4F6);
+    border:1px solid rgba(255,107,43,.65);border-radius:12px;
+    padding:12px 14px;font-size:13.5px;line-height:1.5;
+    box-shadow:0 12px 32px rgba(0,0,0,.45);overflow-wrap:anywhere}
+  #oxide-native-root[data-ox-state] .ox-state-banner b{
+    color:var(--accent-text,#FF6B2B);flex:0 0 auto}
+  #oxide-native-root[data-ox-state] .ox-state-text{flex:1;min-width:0}
+  #oxide-native-root[data-ox-state] .ox-state-dismiss{flex:0 0 auto;
+    background:none;border:0;color:inherit;font:inherit;font-size:16px;
+    line-height:1;cursor:pointer;padding:2px 4px;border-radius:6px}
+  #oxide-native-root[data-ox-state] .ox-state-dismiss:hover{
+    color:var(--accent-text,#FF6B2B)}
+  #oxide-native-root[data-ox-state] .ox-visually-hidden{
+    position:absolute!important;width:1px;height:1px;margin:-1px;
+    padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;
+    border:0}
+  #oxide-native-root[data-ox-state] [aria-busy="true"]{cursor:progress}
+  #oxide-native-root[data-ox-state] .ox-spinner{display:inline-block;
+    width:14px;height:14px;flex:0 0 auto;border-radius:50%;
+    vertical-align:-2px;border:2px solid rgba(255,107,43,.3);
+    border-top-color:#FF6B2B;animation:ox-state-spin .8s linear infinite}
+  @keyframes ox-state-spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){
+    #oxide-native-root[data-ox-state] .ox-spinner{animation:none}}
+  /* Long text / narrow: never push controls off screen. */
+  #oxide-native-root[data-ox-state] .panel,
+  #oxide-native-root[data-ox-state] .main,
+  #oxide-native-root[data-ox-state] .body,
+  #oxide-native-root[data-ox-state] .card,
+  #oxide-native-root[data-ox-state] .row,
+  #oxide-native-root[data-ox-state] .txt,
+  #oxide-native-root[data-ox-state] .btnrow,
+  #oxide-native-root[data-ox-state] .pwrow{min-width:0}
+  #oxide-native-root[data-ox-state] .row .t,
+  #oxide-native-root[data-ox-state] .secthead,
+  #oxide-native-root[data-ox-state] .head h1,
+  #oxide-native-root[data-ox-state] .nav button span{
+    overflow-wrap:break-word}
+  #oxide-native-root[data-ox-state] .row .d,
+  #oxide-native-root[data-ox-state] .note,
+  #oxide-native-root[data-ox-state] .sub,
+  #oxide-native-root[data-ox-state] .empty,
+  #oxide-native-root[data-ox-state] #oxide-sync-status{
+    overflow-wrap:anywhere}
+  #oxide-native-root[data-ox-state] .row .d{white-space:normal}
+  #oxide-native-root[data-ox-state] input,
+  #oxide-native-root[data-ox-state] select,
+  #oxide-native-root[data-ox-state] textarea{
+    max-width:100%;min-width:0}
+  #oxide-native-root[data-ox-state] .pwrow input{min-width:0}
+  #oxide-native-root[data-ox-state] .btn{white-space:normal}
+  #oxide-native-root[data-ox-state] img,
+  #oxide-native-root[data-ox-state] svg{max-width:100%}
+  @media (max-width:760px){
+    #oxide-native-root[data-ox-state] .panel:not(.sidebar-collapsed)
+      .nav{flex:0 0 200px!important;width:200px!important}
+    #oxide-native-root[data-ox-state] .body{padding-inline:16px}
+    #oxide-native-root[data-ox-state] .head{padding-inline:16px}
+    #oxide-native-root[data-ox-state] .row{flex-wrap:wrap;row-gap:8px}
+    #oxide-native-root[data-ox-state] .btnrow{flex-wrap:wrap}
+    #oxide-native-root[data-ox-state] .settings-search-wrap{
+      width:calc(100% - 24px)}}
+  /* Forced colors (Windows High Contrast): system colours only;
+     state must not rely on the orange tint. */
+  @media (forced-colors:active){
+    #oxide-native-root[data-ox-state],
+    #oxide-native-root[data-ox-state] .panel,
+    #oxide-native-root[data-ox-state] .main,
+    #oxide-native-root[data-ox-state] .nav,
+    #oxide-native-root[data-ox-state] .card,
+    #oxide-native-root[data-ox-state] .ox-state-banner{
+      background:Canvas!important;color:CanvasText!important;
+      box-shadow:none!important}
+    #oxide-native-root[data-ox-state] .card,
+    #oxide-native-root[data-ox-state] .nav,
+    #oxide-native-root[data-ox-state] button,
+    #oxide-native-root[data-ox-state] input,
+    #oxide-native-root[data-ox-state] select,
+    #oxide-native-root[data-ox-state] textarea,
+    #oxide-native-root[data-ox-state] .ox-state-banner{
+      border:1px solid ButtonText!important}
+    #oxide-native-root[data-ox-state] a{color:LinkText!important}
+    #oxide-native-root[data-ox-state] .row .d,
+    #oxide-native-root[data-ox-state] .note,
+    #oxide-native-root[data-ox-state] .sub,
+    #oxide-native-root[data-ox-state] .empty{
+      color:CanvasText!important}
+    #oxide-native-root[data-ox-state] .toggle{
+      border:1px solid ButtonText!important;background:Canvas!important}
+    #oxide-native-root[data-ox-state] .toggle.on,
+    #oxide-native-root[data-ox-state] .nav button.active,
+    #oxide-native-root[data-ox-state] .seg button.active{
+      background:Highlight!important;color:HighlightText!important}
+    #oxide-native-root[data-ox-state] :focus-visible{
+      outline:2px solid Highlight!important;outline-offset:2px!important}
+    #oxide-native-root[data-ox-state] button:disabled,
+    #oxide-native-root[data-ox-state] input:disabled,
+    #oxide-native-root[data-ox-state] select:disabled{
+      color:GrayText!important;border-color:GrayText!important}
+    #oxide-native-root[data-ox-state] .ox-state-banner b{
+      color:CanvasText!important}
+    #oxide-native-root[data-ox-state] .ox-spinner{
+      border-color:GrayText;border-top-color:Highlight}}
 `;
 
 
@@ -8347,6 +8145,142 @@
     if (isTorTab(win, tab)) return "tor";
     return isPrivateTab(win, tab) ? "private" : "standard";
   }
+
+  /* oxide-state-native:start */
+  // ---- State/edge layer (audit batch4 slice B, finding 10) ----
+  // Native twin of shared/oxide-state-edge.js (batch3 slices),
+  // scoped to Settings/Sync + Private/Tor Home. Offline banner
+  // (navigator.onLine + online/offline events; copy says "appear"
+  // because onLine reports a link, not reachability), aria-busy
+  // loading, role=alert error banner + polite live region.
+  // Nothing here sends data anywhere.
+  const OX_STATE_SURFACES = ["settings", "sync", "private-home",
+    "tor-home"];
+  function oxideStateSurface(surface) {
+    return OX_STATE_SURFACES.includes(surface);
+  }
+  function oxideStateRoot(win) {
+    win = chromeWin(win);
+    const root = win.document.getElementById("oxide-native-root");
+    return root && root.hasAttribute("data-ox-state") ? root : null;
+  }
+  function oxideStateEnsure(win) {
+    win = chromeWin(win);
+    const root = oxideStateRoot(win);
+    if (!root) return null;
+    let stack = root.querySelector(":scope > .ox-state-stack");
+    if (!stack) {
+      stack = el(win, "div", "ox-state-stack");
+      root.appendChild(stack);
+    }
+    let live = root.querySelector(":scope > .ox-visually-hidden");
+    if (!live) {
+      live = el(win, "div", "ox-visually-hidden");
+      live.setAttribute("role", "status");
+      live.setAttribute("aria-live", "polite");
+      root.appendChild(live);
+    }
+    return { root, stack, live };
+  }
+  function oxideStateBanner(win, kind, title, text) {
+    const parts = oxideStateEnsure(win);
+    if (!parts) return null;
+    const banner = el(win, "div",
+      "ox-state-banner ox-state-" + kind);
+    banner.setAttribute("role", kind === "error" ? "alert" : "status");
+    const b = el(win, "b"); b.textContent = title;
+    const span = el(win, "span", "ox-state-text");
+    span.textContent = text;
+    const x = el(win, "button", "ox-state-dismiss", "×");
+    x.type = "button";
+    x.setAttribute("aria-label", "Dismiss message");
+    x.addEventListener("click", () => banner.remove());
+    banner.append(b, span, x);
+    parts.stack.appendChild(banner);
+    // Cap the stack: oldest error goes first, offline stays.
+    const errors = parts.stack.querySelectorAll(".ox-state-error");
+    if (errors.length > 3) errors[0].remove();
+    return banner;
+  }
+  function oxideStateSyncOffline(win) {
+    win = chromeWin(win);
+    const root = oxideStateRoot(win);
+    if (!root) return;
+    const existing = root.querySelector(".ox-state-offline");
+    if (win.navigator && win.navigator.onLine === false) {
+      if (!existing)
+        oxideStateBanner(win, "offline", "Offline",
+          "You appear to be offline. Things saved on this device " +
+          "still work; anything that needs the network will wait " +
+          "until the connection is back.");
+    } else if (existing) {
+      existing.remove();
+      oxideStateAnnounce(win, "Back online.");
+    }
+  }
+  function oxideStateInit(win, surface) {
+    win = chromeWin(win);
+    if (!oxideStateSurface(surface)) return;
+    try {
+      ensureStyle(win);
+      const parts = oxideStateEnsure(win);
+      // Errors belong to the surface that raised them: switching
+      // surface clears them (offline re-syncs below).
+      if (parts && parts.root.__oxStateSurface !== surface)
+        parts.stack.querySelectorAll(".ox-state-error")
+          .forEach((n) => n.remove());
+      if (parts) parts.root.__oxStateSurface = surface;
+      if (!win.__oxideStateListening) {
+        win.__oxideStateListening = true;
+        win.addEventListener("offline",
+          () => oxideStateSyncOffline(win));
+        win.addEventListener("online",
+          () => oxideStateSyncOffline(win));
+      }
+      oxideStateSyncOffline(win);
+    } catch (e) { log("state init: " + e); }
+  }
+  function oxideStateAnnounce(win, msg, isError) {
+    win = chromeWin(win);
+    try {
+      const parts = oxideStateEnsure(win);
+      if (!parts) return;
+      if (isError)
+        oxideStateBanner(win, "error", "Something went wrong", msg);
+      /* Clear first so a repeated message is re-announced. */
+      parts.live.textContent = "";
+      win.requestAnimationFrame(() => { parts.live.textContent = msg; });
+    } catch (e) { log("state announce: " + e); }
+  }
+  /* Mark el busy while promise runs. Buttons get an inline
+     spinner; larger regions get aria-busy only (no layout
+     shift). The prior aria-busy value is restored. */
+  function oxideStateBusy(win, node, promise, label) {
+    win = chromeWin(win);
+    if (!node || !promise || typeof promise.then !== "function")
+      return promise;
+    const prior = node.getAttribute("aria-busy");
+    node.setAttribute("aria-busy", "true");
+    let spinner = null;
+    if (node.tagName === "BUTTON") {
+      spinner = el(win, "span", "ox-spinner");
+      spinner.setAttribute("aria-hidden", "true");
+      node.prepend(spinner);
+    }
+    if (label) oxideStateAnnounce(win, label);
+    const done = () => {
+      if (prior === null) node.removeAttribute("aria-busy");
+      else node.setAttribute("aria-busy", prior);
+      if (spinner) spinner.remove();
+    };
+    promise.then(done, done);
+    return promise;
+  }
+  function oxideStateOffline(win) {
+    win = chromeWin(win);
+    return !!(win.navigator && win.navigator.onLine === false);
+  }
+  /* oxide-state-native:end */
   function oxideToast(win, msg, warn) {
     win = chromeWin(win);
     try {
@@ -8363,6 +8297,8 @@
       const t = el(win, "div", warn ? "warn" : "", esc(msg));
       t.id = "oxide-toast";
       t.setAttribute("role", warn ? "alert" : "status");
+      t.setAttribute("aria-live", warn ? "assertive" : "polite");
+      t.setAttribute("aria-atomic", "true");
       (win.document.getElementById("browser") ||
         win.document.documentElement).appendChild(t);
       win.setTimeout(() => { try { t.remove(); } catch (e) {} },
@@ -8381,6 +8317,8 @@
       const t = el(win, "div", "undo");
       t.id = "oxide-toast";
       t.setAttribute("role", "status");
+      t.setAttribute("aria-live", "polite");
+      t.setAttribute("aria-atomic", "true");
       const b = el(win, "button", "ox-undo-btn", "Undo");
       b.type = "button";
       let done = false;
@@ -10386,6 +10324,32 @@
       getStr("oxide.appearance.theme", "system"),
       ["system", "dark", "light", "obsidian"], "system");
   }
+  // Audit batch 4 slice A: mirror the RESOLVED theme into slice
+  // storage so Library/Downloads/Vault/Spaces/Profiles/Reader can
+  // tell Obsidian (pitch black) from Dark — prefers-color-scheme
+  // cannot. Same extStorageSet route as Home prefs; slices read
+  // {oxideTheme} on load + storage.onChanged live. Deduped, and
+  // retried a few times if a slice is not registered yet at
+  // startup; a stale retry never overwrites a newer theme.
+  let sliceThemeMirrored = "";
+  function mirrorThemeToSlices(win, resolved, attempt) {
+    if (resolved === sliceThemeMirrored && !attempt) return;
+    const ids = ["library@oxide.orin", "downloads@oxide.orin",
+      "vault@oxide.orin", "spaces@oxide.orin",
+      "profiles@oxide.orin", "reader@oxide.orin"];
+    Promise.allSettled(ids.map((id) =>
+      extStorageSet(id, { oxideTheme: resolved }))).then((rs) => {
+      if (rs.every((r) => r.status === "fulfilled")) {
+        sliceThemeMirrored = resolved; return;
+      }
+      if ((attempt || 0) < 5 && win && win.setTimeout)
+        win.setTimeout(() => {
+          if (win.__oxideThemeMode &&
+              win.__oxideThemeMode !== resolved) return;
+          mirrorThemeToSlices(win, resolved, (attempt || 0) + 1);
+        }, 2000);
+    }).catch(() => {});
+  }
   function applyAppearance(win) {
     const surfaceDoc = win && win.__oxideChromeWin ? win.document : null;
     win = chromeWin(win);
@@ -10528,6 +10492,8 @@
         density === "compact" ? 1 : density === "spacious" ? 2 : 0); }
       catch (e) {}
       win.__oxideLight = light;
+      mirrorThemeToSlices(win,
+        obsidian ? "obsidian" : light ? "light" : "dark");
       applyDevToolsDefaults();
       paintDevTools(win);
       if (!win.__oxideDevToolsObs) {
@@ -13950,46 +13916,99 @@
       if (!decision.allowed) throw new Error(decision.why);
       setStr("oxide.translate.target", lang);
       if (decision.engine === "google") {
-        // In-page Google Translate widget: translates this page in
-        // place. Never navigate to translate.google.com/translate?u=
-        // (the translate.goog proxy shows a captcha and breaks the
-        // page). Explicit tap only, never Private/Tor (guard above).
-        const code = "(function(){try{" +
-          "var lang=" + JSON.stringify(lang) + ";" +
-          "var d=content.document;" +
-          "function go(){try{var c=d.querySelector('.goog-te-combo');" +
-          "if(c){c.value=lang;c.dispatchEvent(new content.Event('change'));return true;}}catch(e){}return false;}" +
-          "function report(ok){try{sendAsyncMessage('Oxide:TranslateState',{ok:!!ok});}catch(e){}}" +
-          "if(go()){report(true);return;}" +
-          "if(!d.getElementById('oxide-google-translate')){" +
-          "var holder=d.createElement('div');holder.id='oxide-google-translate';" +
-          "holder.style.cssText='position:fixed;left:-9999px;top:0';d.body.appendChild(holder);}" +
-          "content.__oxideGtInit=function(){try{new content.google.translate.TranslateElement(" +
-          "{pageLanguage:'auto',includedLanguages:lang,autoDisplay:false}," +
-          "'oxide-google-translate');}catch(e){} var n=0;" +
-          "var t=content.setInterval(function(){if(go()){content.clearInterval(t);report(true);}" +
-          "else if(++n>40){content.clearInterval(t);report(false);}},250);};" +
-          "if(content.google&&content.google.translate){content.__oxideGtInit();}" +
-          "else{var sc=d.createElement('script');" +
-          "sc.src='https://translate.google.com/translate_a/element.js?cb=__oxideGtInit';" +
-          "sc.onerror=function(){report(false);};" +
-          "(d.head||d.documentElement).appendChild(sc);}" +
-          "}catch(e){try{sendAsyncMessage('Oxide:TranslateState',{ok:false});}catch(e2){}}})();";
-        try {
-          const mm = ctx.browser.messageManager;
+        // Google Translate in place, driven from chrome: the old
+        // in-page widget script loaded but its bootstrap never ran
+        // (Shield/ETP blocks its follow-up requests), so Translate
+        // silently did nothing -- proven 2026-12-28. Instead the
+        // page's visible text nodes are collected, translated via
+        // Google's endpoint from privileged chrome (explicit tap
+        // only, never Private/Tor -- guard above), and written
+        // back into the same nodes. Nothing navigates away.
+        const mm = ctx.browser.messageManager;
+        const askPage = (code, replyName) => new Promise((resolve) => {
+          let done = false;
+          const finish = (v) => { if (!done) { done = true; resolve(v); } };
           const listener = (msg) => {
-            try { mm.removeMessageListener("Oxide:TranslateState", listener); } catch (e) {}
-            if (!(msg.data && msg.data.ok))
-              oxideToast(win, "Google Translate could not start on this page (the site may block it). Try Offline translation instead.", true);
+            try { mm.removeMessageListener(replyName, listener); } catch (e) {}
+            finish(msg.data || null);
           };
-          mm.addMessageListener("Oxide:TranslateState", listener);
+          try { mm.addMessageListener(replyName, listener); } catch (e) { finish(null); return; }
+          if (!frameScriptFor(ctx.browser, code)) {
+            try { mm.removeMessageListener(replyName, listener); } catch (e) {}
+            finish(null); return;
+          }
           win.setTimeout(() => {
-            try { mm.removeMessageListener("Oxide:TranslateState", listener); } catch (e) {}
-          }, 15000);
-        } catch (e) {}
-        if (!frameScriptFor(ctx.browser, code))
-          throw new Error("Google Translate could not start on this page. Try Offline translation instead.");
-        return "Translating this page in place with Google Translate. The page text is sent to Google because you tapped Translate; the page itself stays open here.";
+            try { mm.removeMessageListener(replyName, listener); } catch (e) {}
+            finish(null);
+          }, 10000);
+        });
+        const collected = await askPage(
+          "(function(){try{var d=content.document;var nodes=[];" +
+          "var walker=d.createTreeWalker(d.body,4);" + // SHOW_TEXT
+          "var n;while((n=walker.nextNode())&&nodes.length<400){" +
+          "var t=n.nodeValue;if(!t||t.trim().length<2)continue;" +
+          "if(!/[A-Za-z\u00C0-\u024F\u0400-\u04FF\u4E00-\u9FFF\u0600-\u06FF\u0900-\u097F]/.test(t))continue;" +
+          "var p=n.parentElement;if(!p)continue;" +
+          "if(/^(SCRIPT|STYLE|CODE|PRE|TEXTAREA|NOSCRIPT)$/.test(p.tagName))continue;" +
+          "nodes.push(n);}" +
+          "content.__oxideTrNodes=nodes;" +
+          "sendAsyncMessage('Oxide:TranslateNodes'," +
+          "{texts:nodes.map(function(x){return x.nodeValue})});" +
+          "}catch(e){sendAsyncMessage('Oxide:TranslateNodes',{texts:[]})}})();",
+          "Oxide:TranslateNodes");
+        const texts = (collected && collected.texts) || [];
+        if (!texts.length)
+          throw new Error("No readable text found on this page to translate.");
+        const cache = new Map();
+        const translateOne = async (text) => {
+          const key = text.trim();
+          if (cache.has(key)) return cache.get(key);
+          const url = "https://translate.googleapis.com/translate_a/single" +
+            "?client=gtx&sl=auto&tl=" + encodeURIComponent(lang) +
+            "&dt=t&q=" + encodeURIComponent(key.slice(0, 1500));
+          const r = await win.fetch(url);
+          if (!r.ok) throw new Error("Google Translate answered " + r.status);
+          const data = await r.json();
+          const out = (data && data[0] || [])
+            .map((seg) => seg && seg[0] || "").join("");
+          const lead = text.match(/^\s*/)[0];
+          const trail = text.match(/\s*$/)[0];
+          const value = out ? lead + out + trail : text;
+          cache.set(key, value);
+          return value;
+        };
+        const results = new Array(texts.length);
+        let next = 0, failures = 0;
+        const worker = async () => {
+          while (next < texts.length) {
+            const i = next++;
+            try { results[i] = await translateOne(texts[i]); }
+            catch (e) { failures++; results[i] = texts[i]; }
+          }
+        };
+        await Promise.all(Array.from(
+          { length: Math.min(6, texts.length) }, worker));
+        if (failures === texts.length)
+          throw new Error("Google Translate could not be reached. " +
+            "Check your connection, or try Offline translation instead.");
+        const rtl = /^(ar|ur|fa|he|ps|sd)$/.test(String(lang).split("-")[0]);
+        const applied = await askPage(
+          "(function(){try{var nodes=content.__oxideTrNodes||[];" +
+          "var vals=" + JSON.stringify(results) + ";" +
+          "var n=0;for(var i=0;i<nodes.length&&i<vals.length;i++){" +
+          "if(nodes[i]&&vals[i]&&nodes[i].nodeValue!==vals[i])" +
+          "{nodes[i].nodeValue=vals[i];n++;}}" +
+          (rtl ? "content.document.documentElement.dir='rtl';" : "") +
+          "sendAsyncMessage('Oxide:TranslateApplied',{count:n});" +
+          "}catch(e){sendAsyncMessage('Oxide:TranslateApplied',{count:0})}})();",
+          "Oxide:TranslateApplied");
+        const count = (applied && applied.count) || 0;
+        if (!count)
+          throw new Error("Google Translate could not change this page. " +
+            "Try Offline translation instead.");
+        return "Translated " + count + " text parts on this page with " +
+          "Google Translate. The page text was sent to Google because " +
+          "you tapped Translate; the page itself stays open here.";
       }
       // offline translation: real engine translation. Enable it, remember the
       // target, and invoke the engine's own translate UI for this tab
@@ -14068,6 +14087,53 @@
             log("print: start spec=" + spec);
             const r = win.PrintUtils.startPrintWindow(
               browser.browsingContext, {});
+            // Oxide ember accent inside the print preview document
+            // (userContent.css cannot reach the privileged about:print
+            // page, so it kept stock teal -- proven 2026-12-28).
+            let tries = 0;
+            const paintPrint = () => {
+              try {
+                const dlg = win.document.querySelector(
+                  ".printSettingsBrowser");
+                const doc = dlg && dlg.contentDocument;
+                if (doc && doc.head &&
+                    !doc.getElementById("oxide-print-accent")) {
+                  const st = doc.createElement("style");
+                  st.id = "oxide-print-accent";
+                  st.textContent =
+                    ":root{--in-content-primary-button-background:#FF6B2B!important;" +
+                    "--in-content-primary-button-background-hover:#E55A1F!important;" +
+                    "--in-content-primary-button-background-active:#E55A1F!important;" +
+                    "--in-content-primary-button-text-color:#FFFFFF!important;" +
+                    "--in-content-focus-outline-color:#FF6B2B!important;" +
+                    "--in-content-border-focus:#FF6B2B!important;" +
+                    "--color-accent-primary:#FF6B2B!important;" +
+                    "--color-accent-primary-hover:#E55A1F!important;" +
+                    "--color-accent-primary-active:#E55A1F!important}";
+                  doc.head.appendChild(st);
+                  // Inline !important on the root as well: the
+                  // injected sheet alone lost to Acorn token layers.
+                  const root = doc.documentElement;
+                  for (const [k, v] of [
+                    ["--button-background-color-primary", "#FF6B2B"],
+                    ["--button-background-color-primary-hover", "#E55A1F"],
+                    ["--button-background-color-primary-active", "#E55A1F"],
+                    ["--button-text-color-primary", "#FFFFFF"],
+                    ["--color-accent-primary", "#FF6B2B"],
+                    ["--color-accent-primary-hover", "#E55A1F"],
+                    ["--color-accent-primary-active", "#E55A1F"],
+                    ["--in-content-primary-button-background", "#FF6B2B"],
+                    ["--in-content-focus-outline-color", "#FF6B2B"],
+                    ["--in-content-border-focus", "#FF6B2B"],
+                    ["--focus-outline-color", "#FF6B2B"],
+                    ["--link-color", "#FF8A4D"],
+                  ]) root.style.setProperty(k, v, "important");
+                  return;
+                }
+              } catch (e) {}
+              if (++tries < 24) win.setTimeout(paintPrint, 250);
+            };
+            win.setTimeout(paintPrint, 250);
             log("print: called r=" +
               (r ? typeof r.then : String(r)));
             if (r && typeof r.catch === "function")
@@ -15027,8 +15093,8 @@
       ["Your Oxide", [
         ["sync", "Your Oxide Sync — Encrypted", syncPairLabel(), () => openPanel(win, "sync")],
         ["history", "History", "Ctrl+H", () => openPanel(win, "history")],
-        ["download", "Downloads", "Ctrl+Shift+Y", () => openPanel(win, "downloads")],
         ["bookmark", "Bookmarks", "", () => openPanel(win, "bookmarks")],
+        ["download", "Downloads", "Ctrl+Shift+Y", () => openPanel(win, "downloads")],
         ["library", "Library", "", () => openPanel(win, "library")],
         ["key", "Passwords", "", () => openPanel(win, "vault")],
         ["puzzle", "Extensions", "", () => openPanel(win, "extensions")],
@@ -15515,10 +15581,10 @@
             () => openPanel(win, "sync")],
           ["oxide-appmenu-history", "history", "History", "Ctrl+H",
             () => openPanel(win, "history")],
-          ["oxide-appmenu-downloads", "download", "Downloads", "Ctrl+Shift+Y",
-            () => openPanel(win, "downloads")],
           ["oxide-appmenu-bookmarks", "bookmark", "Bookmarks", "",
             () => openPanel(win, "bookmarks")],
+          ["oxide-appmenu-downloads", "download", "Downloads", "Ctrl+Shift+Y",
+            () => openPanel(win, "downloads")],
           ["oxide-appmenu-library", "library", "Library", "",
             () => openPanel(win, "library")],
           ["oxide-appmenu-passwords", "key", "Passwords", "",
@@ -21836,7 +21902,8 @@
             setBool("oxide.sync.enabled", v);
             try { await syncSend(win,
               { type: "sync:setEnabled", enabled: v }); }
-            catch (e) { say(e.message); }
+            catch (e) { say(e.message);
+              oxideStateAnnounce(win, e.message, true); }
             if (v) pushSyncNativeData(win);
             else setStr("oxide.sync.pairLabel", "Not paired");
           }),
@@ -21848,7 +21915,8 @@
         setStr("oxide.sync.deviceName", nameInput.value.slice(0, 40));
         try { await syncSend(win, { type: "sync:setSettings",
           patch: { deviceName: nameInput.value } }); }
-        catch (e) { say(e.message); }
+        catch (e) { say(e.message);
+          oxideStateAnnounce(win, e.message, true); }
       };
       nameInput.addEventListener("input", () => {
         win.clearTimeout(nameTimer);
@@ -21885,7 +21953,13 @@
         if (id) b.id = id;
         b.addEventListener("click", async () => {
           b.disabled = true;
-          try { await fn(b); } catch (e) { say(e.message); }
+          try {
+            await oxideStateBusy(win, b,
+              (async () => fn(b))(), label + "…");
+          } catch (e) {
+            say(e.message);
+            oxideStateAnnounce(win, e.message, true);
+          }
           b.disabled = b.dataset.keepDisabled === "1";
         });
         return b;
@@ -22439,7 +22513,8 @@
         drawPeers(); drawPair();
         refreshing = false;
       };
-      drawPeers(); drawPair(); refresh();
+      drawPeers(); drawPair();
+      oxideStateBusy(win, status, refresh(), "Checking sync…");
       if (pendingSync && OxideCore.syncChoiceTarget(pendingSync)) {
         const target = OxideCore.syncChoiceTarget(pendingSync);
         scrollFocus(win, target.sectionId, target.focusId);
@@ -22698,9 +22773,6 @@
           "Fingerprint protection button beside the address bar"),
         toolbarToggle("burn_oxide_orin-browser-action", "Burn button",
           "Burn flame beside the address bar (asks first)"),
-        toolbarToggle("library_oxide_orin-browser-action",
-          "Bookmark button",
-          "Bookmark / Library button beside the address bar"),
         toolbarToggle("downloads-button", "Downloads button",
           "Downloads button beside the address bar"),
         toolbarToggle("unified-extensions-button",
@@ -28299,6 +28371,10 @@
         const pop = win.document.getElementById("oxide-vault-popwrap");
         if (pop && root.style.display !== "none")
           pop.dispatchEvent(new win.CustomEvent("oxide-vault-autolock"));
+        // State/edge: stale error banners never greet the user
+        // when they come back to Settings/Sync (batch4 slice B).
+        root.querySelectorAll(".ox-state-error")
+          .forEach((n) => n.remove());
         root.style.display = "none";
       }
     } catch (e) {}
@@ -28613,7 +28689,25 @@
       // surface, but its bar is empty too -- handle it here so
       // both display layers agree, not oxide.cfg alone.
       const surface = oxideSurfaceOfSpec(spec) ||
-        (isOxideHomeSpec(spec) ? "home" : null);
+        (isOxideHomeSpec(spec) ? "home" : null) ||
+        // Vault slice page stays a slice page, but its address
+        // is the Autofill & Password category -- without this
+        // the bar kept whatever category was shown before
+        // (oxide://settings/appearance on the Vault page).
+        (isOxidePageSpec(spec, "vault.html") ? "vault" : null) ||
+        (settingsCategoryForSpec(spec) === "autofill"
+          ? "vault" : null);
+      // The oxide.cfg display layer maps vault.html to
+      // settings/<category pref>; pin the pref to autofill so
+      // both layers read oxide://settings/autofill instead of
+      // fighting (appearance in screenshots, autofill in probes).
+      if (surface === "vault" &&
+          getStr("oxide.settings.category", "appearance") !==
+            "autofill") {
+        setStr("oxide.settings.category", "autofill");
+        if (win.__oxideNative)
+          win.__oxideNative.settingsCat = "autofill";
+      }
       if (!surface) {
         if (win.gURLBar) {
           win.gURLBar.removeAttribute("oxide-internal");
@@ -28680,6 +28774,16 @@
     // Settings categories: small heading only, bigger main
     // heading removed (Qasim 2026-12-27).
     root.classList.toggle("ox-settings-surface", surface === "settings");
+    // State/edge layer scope (batch4 slice B): Settings/Sync +
+    // Private/Tor Home only; other surfaces drop the stamp and
+    // any banners left over from a scoped surface.
+    if (oxideStateSurface(surface))
+      root.setAttribute("data-ox-state", surface);
+    else {
+      root.removeAttribute("data-ox-state");
+      root.querySelectorAll(":scope > .ox-state-stack," +
+        ":scope > .ox-visually-hidden").forEach((n) => n.remove());
+    }
     buildNav(win, root, surface);
     // 260px labelled sidebar is the default (defect 13): re-apply
     // the pin on every render, not only at root creation, so a
@@ -28715,18 +28819,34 @@
     const token = ++renderToken;
     body.innerHTML = "";
     const sw = win;
+    oxideStateInit(win, surface);
+    const stateScoped = oxideStateSurface(surface);
+    const surfaceFailed = (e) => {
+      if (token !== renderToken) return;
+      const detail = String(e && e.message || e);
+      body.innerHTML = '<div class="empty"' +
+        (stateScoped ? ' role="alert"' : "") +
+        ">This surface could not load." +
+        (detail ? "<br/>" + esc(detail) : "") + "</div>";
+      if (stateScoped)
+        oxideStateAnnounce(win,
+          "This surface could not load. " + detail, true);
+    };
     try {
       const r = (SURFACES[surface] || SURFACES.settings)(sw, body);
-      if (r && r.catch) r.catch((e) => {
-        log("surface " + surface + ": " + e);
-        if (token === renderToken)
-          body.innerHTML = '<div class="empty">This surface could not load.<br/>' +
-            esc(String(e && e.message || e)) + "</div>";
-      });
+      if (r && r.catch) {
+        if (stateScoped)
+          oxideStateBusy(win, body, r,
+            "Loading " + (TITLES[surface] || "Oxide") + "…");
+        r.catch((e) => {
+          log("surface " + surface + ": " + e);
+          surfaceFailed(e);
+        });
+      }
     } catch (e) {
       log("surface " + surface + ": " + e);
       setStr("oxide.native.error", "surface " + surface + " error: " + e + " " + (e && e.stack || ""));
-      body.innerHTML = '<div class="empty">This surface could not load.</div>';
+      surfaceFailed(e);
     }
     try { wrapOxSections(win, body, surface); }
     catch (e) { log("wide sections: " + e); }
@@ -29691,8 +29811,11 @@
   // Plain tooltips; clicks open native full-window pages.
   // Designed header (Qasim 2026-12-26): back, forward, refresh,
   // Oxide Home | address bar (Oxide logo Shield inside it, lock +
-  // share/star on web pages only) | Identity, Burn, Library
-  // (bookmarks/history), Downloads, Extensions, three-dot menu.
+  // share/star on web pages only) | Identity, Burn, Downloads,
+  // Extensions, three-dot menu. No bookmark icon in the toolbar
+  // (Qasim 2026-12-28): Bookmarks lives in the three-dot menu
+  // under History; bookmarking a page is the address-bar star /
+  // Ctrl+D.
   // Nothing seeded this before, so every Oxide slice button landed
   // in the extensions menu and the header looked empty on Home.
   // Seeded ONCE (oxide.toolbar.layout.v1): hiding/moving a button
@@ -29704,16 +29827,25 @@
     "back-button", "forward-button", "stop-reload-button",
     "home_oxide_orin-browser-action", "urlbar-container",
     "identity_oxide_orin-browser-action",
-    "burn_oxide_orin-browser-action",
-    "library_oxide_orin-browser-action", "downloads-button",
+    "burn_oxide_orin-browser-action", "downloads-button",
     "unified-extensions-button",
   ];
   function ensureToolbarLayout(win) {
     try {
-      if (getBool("oxide.toolbar.layout.v1", false)) return;
+      if (getBool("oxide.toolbar.layout.v2", false)) return;
       const CUI = importMod(
         "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs", "CustomizableUI");
       if (!CUI || !CUI.addWidgetToArea) return;
+      if (getBool("oxide.toolbar.layout.v1", false)) {
+        // Existing profile (Qasim 2026-12-28): take the bookmark
+        // icon out of the toolbar once; Bookmarks is in the
+        // three-dot menu under History now.
+        try { CUI.removeWidgetFromArea(
+          "library_oxide_orin-browser-action"); } catch (e) {}
+        setBool("oxide.toolbar.layout.v2", true);
+        log("toolbar layout v2: bookmark icon removed");
+        return;
+      }
       // Slice buttons register after startup; wait until every
       // designed widget exists, then seed in one go (poll retries).
       const missing = TOOLBAR_LAYOUT.filter((id) => {
@@ -29730,7 +29862,8 @@
       for (const id of ["home-button", "fxa-toolbar-menu-button",
         "reset-pbm-toolbar-button", "customizableui-special-spring1",
         "customizableui-special-spring2", "vertical-spacer",
-        "shield_oxide_orin-browser-action"]) {
+        "shield_oxide_orin-browser-action",
+        "library_oxide_orin-browser-action"]) {
         try { CUI.removeWidgetFromArea(id); } catch (e) {}
       }
       TOOLBAR_LAYOUT.forEach((id, i) => {
@@ -29740,6 +29873,7 @@
       // download (stock autohide). One-time: user can re-enable.
       setBool("browser.download.autohideButton", false);
       setBool("oxide.toolbar.layout.v1", true);
+      setBool("oxide.toolbar.layout.v2", true);
       log("toolbar layout seeded");
     } catch (e) { log("toolbar layout: " + e); }
   }
@@ -30471,7 +30605,7 @@
           shieldBtn.title = "Oxide Shield";
           shieldBtn.setAttribute("aria-label", "Oxide Shield");
           shieldBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" ' +
-            'viewBox="0 0 200 200" width="19" height="19" aria-hidden="true">' +
+            'viewBox="0 0 200 200" width="19.5" height="19.5" aria-hidden="true">' +
             '<g fill="none" stroke-width="24">' +
             '<path d="M33.2 88A60 60 0 0 1 150.8 88" stroke="#FF6B2B"/>' +
             '<path d="M49.2 112A60 60 0 0 0 166.8 112" stroke="#E04F16"/>' +
@@ -30988,7 +31122,9 @@
                   globalThis.OxideOnboarding.show(win,
                     { rerun: true });
                 else openPanel(win, "settings");
-              } else if (surface === "settings" &&
+              } else if (/\/vault\.html/i.test(spec))
+                openSettingsCategory(win, "autofill");
+              else if (surface === "settings" &&
                   settingsCategoryForSpec(spec))
                 openSettingsCategory(win,
                   settingsCategoryForSpec(spec));
@@ -31453,6 +31589,14 @@
       getDefaultZoom: () => getDefaultZoom(),
     },
     sleepNow: (win) => sleepInactiveTabs(win, true),
+    state: {
+      init: (win, surface) => oxideStateInit(win, surface),
+      announce: (win, msg, isError) =>
+        oxideStateAnnounce(win, msg, isError),
+      busy: (win, node, promise, label) =>
+        oxideStateBusy(win, node, promise, label),
+      offline: (win) => oxideStateOffline(win),
+    },
     search: {
       apply: (win, scope, id) => applySearchChoice(win, scope, id),
       chosen: (win, scope) => chosenSearchEngine(win, scope),

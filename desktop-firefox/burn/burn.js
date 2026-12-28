@@ -74,6 +74,8 @@ document.getElementById("confirm-burn").addEventListener("click", async () => {
     return;
   }
   status.textContent = "Burning…";
+  document.querySelector("main").setAttribute("aria-busy", "true");
+  window.OxideState?.announce("Burning browsing data");
   try {
     const from = since();
     if (from === 0) await ext.history.deleteAll();
@@ -94,8 +96,12 @@ document.getElementById("confirm-burn").addEventListener("click", async () => {
       { cookies: true, cache: true, localStorage: true, indexedDB: true,
         serviceWorkers: true, downloads: true, formData: true });
     status.textContent = "Burned: " + scopeText();
+    window.OxideState?.announce(status.textContent);
   } catch (err) {
     status.textContent = "Burn could not finish: " + (err && err.message ? err.message : err);
+    window.OxideState?.announce(status.textContent, true);
+  } finally {
+    document.querySelector("main").removeAttribute("aria-busy");
   }
 });
-load();
+OxideState.busy(document.querySelector("main"), load(), "Loading Burn");

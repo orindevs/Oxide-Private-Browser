@@ -9,8 +9,10 @@ let pass = 0, fail = 0;
 const check = (n, ok) => { ok ? pass++ : fail++;
   console.log(ok ? "PASS" : "FAIL", n); };
 
-check("panel has gap padding + gap between sidebar and content",
-  /\.panel\{[^}]*padding:14px;gap:14px/.test(native));
+check("panel gap padding: Settings sp-3, other panels 10px",
+  /\.panel\.settings-search-top\{\s*padding:var\(--sp-3\) !important;gap:var\(--sp-3\) !important;/.test(native) &&
+  /#oxide-native-root \.panel\{padding:10px;gap:10px\}/.test(native) &&
+  native.includes("--sp-3:12px;"));
 check("nav rounded 16px all corners incl right side",
   /\.nav\{[^}]*border-radius:16px/.test(native));
 check("nav own border + shadow, no border-right-only join",

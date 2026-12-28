@@ -20,9 +20,12 @@ check("hover row only subtle highlight",
 check("userChrome no thick menuitem background",
   !uc.includes("menupopup,menuitem,menu{background") &&
   has(uc, "menupopup menuitem,menupopup menu{background:transparent!important"));
-check("HTML context + dropdown rows flat full-width",
-  has(native, "#oxide-context-menu .citem:hover", "padding:6px 10px;border-radius:6px",
-    "#oxide-menu-sheet .mitem:hover{background:#2A2A2E}"));
+check("HTML context + dropdown rows flat full-width, brand hover",
+  has(native, "#oxide-context-menu .citem:hover",
+    "padding:var(--sp-1) var(--sp-3) !important;",
+    "border-radius:var(--r-md) !important;min-height:var(--sp-8) !important;",
+    "#oxide-menu-sheet .mitem:hover,#oxide-menu-sheet .mitem:focus{",
+    "background:var(--brand-hover) !important;color:var(--text-c) !important;"));
 check("app menu rebuilt single Oxide menu, stock duplicates gone",
   has(native, "oxide-appmenu-root", "while (body.firstChild) body.firstChild.remove()",
     '"oxide-appmenu-print"', '"oxide-appmenu-translate"') &&

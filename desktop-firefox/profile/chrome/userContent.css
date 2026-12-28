@@ -57,3 +57,20 @@
   button{background:#FFFFFF!important;color:#17171A!important;border-color:#D8D8E0!important}
   a{color:#B34700!important}
 }}
+
+/* Print preview (about:print): Oxide ember accent instead of
+   stock teal primary/focus (Qasim tools test 2026-12-28). */
+@-moz-document url-prefix("about:print"),
+  url-prefix("chrome://browser/content/print") {
+  :root{
+    --in-content-primary-button-background:#FF6B2B !important;
+    --in-content-primary-button-background-hover:#E55A1F !important;
+    --in-content-primary-button-background-active:#E55A1F !important;
+    --in-content-primary-button-text-color:#FFFFFF !important;
+    --in-content-focus-outline-color:#FF6B2B !important;
+    --in-content-border-focus:#FF6B2B !important;
+    --color-accent-primary:#FF6B2B !important;
+    --color-accent-primary-hover:#E55A1F !important;
+    --color-accent-primary-active:#E55A1F !important;
+  }
+}

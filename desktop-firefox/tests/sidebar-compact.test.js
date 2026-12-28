@@ -11,14 +11,24 @@ const check = (n, ok) => { ok ? pass++ : fail++;
 const has = (...x) => x.every((y) => native.includes(y));
 
 check("sidebar back to 260px",
-  has("#oxide-native-root .nav{width:260px;flex:0 0 260px;") &&
+  has("#oxide-native-root .nav{flex:0 0 260px;",
+    ".panel.settings-search-top .nav{",
+    "margin-top:60px !important;max-height:calc(100% - 60px) !important;",
+    "width:260px !important;flex:0 0 260px !important;",
+    "#oxide-native-root .nav{width:260px;flex-basis:260px;padding:12px 10px}") &&
   !native.includes(".nav{width:212px"));
 check("collapsed hover expands to same 260px",
   has(".panel.sidebar-collapsed .nav:hover{width:260px;"));
-check("original padding", has("padding:16px 12px;overflow-y:auto"));
-check("rows compact 13px (Brave/Chrome scale, 2026-12-27)",
-  has("gap:10px;width:100%", "font-size:13px;line-height:18px;" +
-    "padding:7px 10px;border-radius:8px"));
+check("nav padding winner 16/12 tokens, scrollable",
+  has("padding:var(--sp-4) var(--sp-3) !important}",
+    "--sp-4:16px;", "overflow-y:auto;overflow-x:hidden;min-height:0;"));
+check("rows compact 13px token (Brave/Chrome scale, 2026-12-27)",
+  has(".panel.settings-search-top .nav button{",
+    "gap:var(--sp-3) !important;font-size:var(--text) !important;",
+    "line-height:var(--lh) !important;",
+    "padding:var(--sp-2) var(--sp-3) !important;",
+    "border-radius:var(--r-md) !important;margin-bottom:0 !important;",
+    "--text:13px;--text-sm:12px;--lh:18px;"));
 check("nav icons 19px",
   has('icon(ic, 19) + "<span>" + esc(label)'));
 check("brand compact 26px/16px",

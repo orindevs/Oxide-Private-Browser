@@ -2,7 +2,7 @@
 /* One-time splash (2026-12-28): fresh profile only, before
    onboarding, oxide.splash.seen gate, system Light/Dark, real
    two-arc logo, Beta pill, pineapple footer, ember bottom
-   progress, fade <=300ms, min 700ms / max 1.8s, click/Esc/Enter
+   indeterminate bar, fade <=200ms, min 700ms / max 1.8s, click/Esc/Enter
    skip, reduced-motion static, never rerun/Private/Tor/update.
    Run: node tests/splash.test.js */
 const fs = require("fs"), path = require("path");
@@ -21,10 +21,11 @@ check("timing constants: min 700ms, max 1.8s",
     "win.setTimeout(handOff, SPLASH_MIN_MS)",
     "win.setTimeout(handOff, SPLASH_MAX_MS)",
     "win.requestAnimationFrame(() =>"));
-check("fade <=300ms (240ms), background paints first frame",
-  splash.includes("animation:oxide-splash-in .24s ease both") &&
+check("fade <=200ms cap (160ms), background paints first frame",
+  splash.includes("animation:oxide-splash-in .16s ease both") &&
   splash.includes("background:var(--bg)") &&
-  !/oxide-splash-in \.(3[1-9]|[4-9])/.test(splash));
+  !splash.includes(".24s") &&
+  !/oxide-splash-in \.(2[1-9]|[3-9])/.test(splash));
 check("gate: seen + done + onboarding-step user value + Private/Tor",
   has('getBool("oxide.splash.seen", false)',
     'getBool("oxide.onboarding.done", false)',
@@ -61,10 +62,18 @@ check("real two-arc LOGO, wordmark, tagline, Beta pill, footer",
     "Made in Love with Pineapple 🍍",
     "© 2026 Orin Developers",
     "Click anywhere to skip"));
-check("ember progress on bottom edge",
+check("ember indeterminate bar on bottom edge, transform only",
   splash.includes("#oxide-splash .bar{position:absolute;left:0;right:0;bottom:0") &&
   splash.includes("background:var(--ember)") &&
-  splash.includes("oxide-splash-progress"));
+  splash.includes("oxide-splash-indeterminate") &&
+  splash.includes("from{transform:translateX(-100%)}") &&
+  splash.includes("to{transform:translateX(286%)}") &&
+  splash.includes('class="bar" aria-hidden="true"'));
+check("no fake timer progress: no width sweep, no --splash-ms",
+  !splash.includes("oxide-splash-progress") &&
+  !splash.includes("--splash-ms") &&
+  !/@keyframes oxide-splash-indeterminate\{[^}]*width/.test(splash) &&
+  !splash.includes("animation:none;width:100%"));
 check("click / Esc / Enter skip, key swallowed from onboarding",
   has('root.addEventListener("click", handOff)',
     'e.key !== "Escape" && e.key !== "Enter"',
@@ -74,7 +83,9 @@ check("click / Esc / Enter skip, key swallowed from onboarding",
 check("reduced motion + animations-off are static",
   splash.includes("@media (prefers-reduced-motion:reduce)") &&
   splash.includes('#oxide-splash[data-animations="off"] .inner{animation:none}') &&
-  splash.includes('#oxide-splash[data-animations="off"] .bar i{animation:none;width:100%}') &&
+  splash.includes('#oxide-splash[data-animations="off"] .bar i{animation:none;') &&
+  splash.includes("#oxide-splash .bar i{animation:none;transform:translateX(93%)}") &&
+  splash.includes("transform:translateX(93%)}") &&
   splash.includes('getBool("oxide.appearance.animations", true)'));
 check("full window: inset:0 cover + toolbox hidden, no header/tab/URL",
   splash.includes("#oxide-splash{position:fixed;inset:0;") &&

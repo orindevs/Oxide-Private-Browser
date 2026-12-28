@@ -37,7 +37,7 @@ h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-.2px}
 .note{margin:9px 2px 0;font-size:11.5px;color:#9E9EA8;text-align:center}
 .rows{margin-top:10px;border-radius:12px;overflow:hidden;
  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.10);
- transition:opacity .08s}
+ transition:opacity var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1))}
 .panel.off .rows,.panel.off .stats{opacity:.42;pointer-events:none}
 .row{display:flex;align-items:center;gap:12px;padding:12px 14px}
 .row+.row{border-top:1px solid rgba(255,255,255,.07)}
@@ -48,10 +48,10 @@ h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-.2px}
 .icon svg{width:19px;height:19px}
 .switch{position:relative;flex:none;width:46px;height:27px;cursor:pointer}
 .switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
-.switch>span{position:absolute;inset:0;border-radius:999px;transition:background .12s;
+.switch>span{position:absolute;inset:0;border-radius:999px;transition:background-color var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1)),border-color var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1));
  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.14)}
 .switch>span::after{content:"";position:absolute;top:2px;left:2px;width:21px;height:21px;
- border-radius:50%;background:#F4F4F6;transition:transform .12s}
+ border-radius:50%;background:#F4F4F6;transition:transform var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1)),background-color var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1))}
 .switch input:checked+span{background:#FF6B2B;border-color:#FF6B2B}
 .switch input:checked+span::after{transform:translateX(19px);background:#1C1C1F}
 .switch input:focus-visible+span{outline:2px solid #F4F4F6;outline-offset:2px}
@@ -92,7 +92,108 @@ button:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visib
 /* Deep-research: 360px sheet. */
 .panel{width:min(360px,94vw);padding:16px}
 /* Chrome press grammar: darker fill only (active rule above),
-   never scale; toggle thumb 80ms. */
+   never scale; toggle thumb 100ms token. */
 button:not(:disabled):active{transform:none}
-.switch span,.switch i,.toggle i,.toggle-wrap i,.switch span::after,.toggle-wrap i::after{transition:all .08s linear}
+.switch span,.switch i,.toggle i,.toggle-wrap i{transition:background-color var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1)),border-color var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1))}
+.switch span::after,.toggle-wrap i::after,.toggle i::after,.switch i::after{transition:transform var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1)),background-color var(--dur-state,100ms) var(--ease,cubic-bezier(0,0,.2,1))}
+@media (hover:none){button:hover{box-shadow:none}}
+
+/* ---- Audit batch 1: Shield token block (2026-12-28) ----
+   Mirrors profile/chrome/tokens.css (extension page cannot import
+   it): spacing 4/8/12/16/24/32, radius 6/8/12+pill, text 13/12,
+   neutral surfaces, motion 100/160ms + reduced motion.
+   Batch-1 contrast: --faint #8A8A96 (was #686873, 3.4:1), accent
+   #FF6B2B, on-accent #FFFFFF (Qasim: white on orange).
+   Chrome-like sheet: orange brand hover/pressed; no gradients/
+   glows, no scale/lift, no cards-in-cards. h1/stat numbers are
+   display, exempt from 13/12. */
+:root{
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-6:24px; --sp-8:32px;
+  --r-sm:6px; --r-md:8px; --r-lg:12px; --r-pill:999px;
+  --text:13px; --text-sm:12px; --lh:18px; --lh-sm:16px;
+  --bg:#121214; --surface:#17171A; --raised:#1C1C1F; --menu-bg:#1C1C1F; --border:#2C2C32;
+  --text-c:#F4F4F6; --muted:#9E9EA8; --faint:#8A8A96;
+  --hover:rgba(255,255,255,.06); --pressed:rgba(255,255,255,.10);
+  --brand-hover:rgba(255,107,43,.16); --brand-pressed:rgba(255,107,43,.26);
+  --brand-tab-hover:rgba(255,107,43,.10);
+  --accent:#FF6B2B; --on-accent:#FFFFFF; --danger:#FF4D2A; --success:#22C55E;
+  --dur-state:100ms; --dur-menu:160ms; --ease:cubic-bezier(0,0,.2,1);
+  --shadow-menu:0 12px 36px rgba(0,0,0,.45);
+  --shadow-sheet:0 18px 44px rgba(0,0,0,.5);
+  --icon:16px; --icon-lg:20px;
+}
+/* Surfaces/type: flat scrim (gradient removed), neutral panel */
+body{background-color:var(--bg);color:var(--text-c);
+  font-size:var(--text);line-height:var(--lh);padding:var(--sp-8) var(--sp-4)}
+body::before{background:rgba(18,18,20,.55)}
+.panel{padding:var(--sp-4);border-radius:var(--r-lg);
+  background:var(--raised);border-color:var(--border);box-shadow:var(--shadow-sheet)}
+header{gap:var(--sp-3)}
+.badge{width:40px;height:40px;border-radius:var(--r-lg);color:var(--accent);
+  background:var(--brand-tab-hover);border-color:var(--border)}
+.badge svg{width:var(--icon-lg);height:var(--icon-lg)}
+.titles p{margin-top:var(--sp-1);font-size:var(--text-sm);
+  line-height:var(--lh-sm);color:var(--muted)}
+.pill{gap:var(--sp-2);font-size:var(--text-sm);line-height:var(--lh-sm);
+  padding:var(--sp-1) var(--sp-2);border-radius:var(--r-pill)}
+.pill i{width:8px;height:8px}
+/* No cards-in-cards: master/stats/rows flatten into the panel */
+.master{gap:var(--sp-3);margin:var(--sp-4) 0 0;padding:var(--sp-3);
+  border-radius:var(--r-lg);background:var(--brand-tab-hover);
+  border:1px solid transparent}
+.master strong{font-size:var(--text);line-height:var(--lh)}
+.master span{margin-top:var(--sp-1);font-size:var(--text-sm);
+  line-height:var(--lh-sm);color:var(--muted)}
+.stats{gap:var(--sp-2);margin:var(--sp-3) 0 0}
+.stats>div{padding:var(--sp-2);border-radius:var(--r-md);
+  background:transparent;border:0}
+.stats span{margin-top:var(--sp-1);font-size:var(--text-sm);
+  line-height:var(--lh-sm);color:var(--muted)}
+.note{margin:var(--sp-2) 0 0;font-size:var(--text-sm);
+  line-height:var(--lh-sm);color:var(--faint)}
+.rows{margin:var(--sp-3) 0 0;border-radius:0;background:transparent;border:0}
+.row{gap:var(--sp-3);padding:var(--sp-3) var(--sp-2);border-radius:var(--r-md)}
+.row+.row{border-top-color:var(--border)}
+.row strong{font-size:var(--text);line-height:var(--lh)}
+.row div span{margin-top:var(--sp-1);font-size:var(--text-sm);
+  line-height:var(--lh-sm);color:var(--muted)}
+.icon{width:var(--sp-8);height:var(--sp-8);border-radius:var(--r-md);
+  color:var(--accent);background:var(--brand-tab-hover)}
+.icon svg{width:var(--icon);height:var(--icon)}
+/* Switch 40x22, flat accent, dark thumb on orange */
+.switch{width:40px;height:22px;flex:0 0 40px}
+.switch>span{border-radius:var(--r-pill);background:var(--border);
+  border-color:var(--border)}
+.switch>span::after{top:1px;left:1px;width:18px;height:18px;
+  background:var(--text-c)}
+.switch input:checked+span{background:var(--accent);border-color:var(--accent)}
+.switch input:checked+span::after{transform:translateX(18px);
+  background:var(--on-accent)}
+.switch input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+/* Controls 32px, orange brand hover/pressed (replaces grey
+   currentColor inset overlay); containers get no hover tint */
+.settings{gap:var(--sp-3);min-height:var(--sp-8);margin:var(--sp-3) 0 0;
+  padding:0 var(--sp-3);border-radius:var(--r-md);
+  font-size:var(--text);line-height:var(--lh);color:var(--text-c);
+  background:transparent;border-color:var(--border)}
+.settings+.settings{margin-top:var(--sp-2)}
+.settings .chev{width:var(--icon);height:var(--icon);color:var(--faint)}
+footer{margin-top:var(--sp-4);font-size:var(--text-sm);
+  line-height:var(--lh-sm);color:var(--faint)}
+button:not(:disabled):hover,button:not(:disabled):active{box-shadow:none}
+.master:hover,.stats:hover,.rows:hover{box-shadow:none}
+.row:hover{background:var(--brand-tab-hover)}
+.settings:hover{background:var(--brand-hover);border-color:var(--accent)}
+button:not(:disabled):active{box-shadow:inset 0 0 0 999px var(--brand-pressed)}
+button:active:not(:disabled),.row:hover{transform:none}
+button:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px}
+/* Motion token + reduced motion */
+.row,.settings,button{transition:background-color var(--dur-state) var(--ease),
+  color var(--dur-state) var(--ease),border-color var(--dur-state) var(--ease)}
+.switch>span,.switch>span::after{transition:background-color var(--dur-state) var(--ease),
+  transform var(--dur-state) var(--ease)}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none !important;animation:none !important}
+}
 @media (hover:none){button:hover{box-shadow:none}}
